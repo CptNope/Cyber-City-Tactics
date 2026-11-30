@@ -10,6 +10,7 @@
   <a href="https://youtube.com/shorts/3gRvIEijyrs"><img alt="Watch the Short" src="https://img.shields.io/badge/%E2%96%B6%20SHORT-30%20seconds-b98cff?style=for-the-badge&labelColor=0c0a14&logo=youtubeshorts&logoColor=white"></a>
   <a href="https://cptnope.itch.io/cyber-city-tactics"><img alt="Play on itch.io" src="https://img.shields.io/badge/itch.io-play%20free-fa5c5c?style=for-the-badge&labelColor=0c0a14&logo=itchdotio&logoColor=white"></a>
   <a href="https://cptnope.itch.io/cyber-city-tactics/donate"><img alt="Support the game" src="https://img.shields.io/badge/%E2%99%A5%20SUPPORT-donate%20on%20itch-ffc63d?style=for-the-badge&labelColor=0c0a14"></a>
+  <a href="https://discord.gg/eXWcYpUf4T"><img alt="Join the Discord" src="https://img.shields.io/badge/DISCORD-chat%20%26%20voice-5865F2?style=for-the-badge&logo=discord&logoColor=white&labelColor=0c0a14"></a>
 </p>
 <p align="center">
   <a href="https://github.com/CptNope/Cyber-City-Tactics/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/CptNope/Cyber-City-Tactics/actions/workflows/ci.yml/badge.svg"></a>
