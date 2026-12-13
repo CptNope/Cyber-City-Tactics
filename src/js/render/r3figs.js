@@ -101,6 +101,24 @@ function r3Mat(hex, rough, emis) {
   return m;
 }
 const R3ROLES = ['skin', 'coat', 'coat2', 'pants', 'boot', 'hair', 'acc', 'arm', 'dark'];
+const R3_NOSHADOW = [
+  'bHand',
+  'bKnee',
+  'fKnee',
+  'neck',
+  'eyes',
+  'fElbow',
+  'fHand',
+  'wpn2',
+  'orb',
+  'shield',
+  'belt',
+  'buckle',
+  'collar',
+  'padF',
+  'padB',
+  'spine'
+];
 /* ---------- the puppet ---------- */
 function r3Puppet() {
   const T = THREE,
@@ -165,6 +183,10 @@ function r3Puppet() {
     padB: m(G3.gem, mats.acc),
     spine: m(G3.box, new T.MeshBasicMaterial({ color: '#45d2ff', toneMapped: false }))
   };
+  // only the limbs, body, head and weapon cast shadows: the small parts (joints, hands, eyes, belt, buckle,
+  // collar, pads, glows) lie inside the limbs' own shadow, and each caster is one more draw call in the
+  // shadow pass, about half of each puppet's
+  for (const k of R3_NOSHADOW) P[k].castShadow = false;
   P.sec = { tail: 0, hair: 0, recoil: 0, px: null, pz: 0, fl: 0 };
   const shadow = new T.Mesh(G3.disc, R3.shadowMat);
   shadow.renderOrder = 1;
@@ -349,11 +371,12 @@ function r3Pose(P, e) {
   r3Extras(P, e, hd, sh0, hip, fh);
   P.eyes.position.set(hd[0] + 4.2, hd[1] + 0.6, 0.6);
   P.eyes.scale.set(1.6, e.kind === 'player' || helm ? 1.5 : 1, e.kind === 'player' || helm ? 5.4 : 4.2);
-  // arms: elbows bend back, as in 2D
+  // arms: elbows bend back, as in 2D. knee() already flips joint() for y up, so the bend keeps joint()'s
+  // sign: the 2D figure's +3 (knees pass -bkb to both). A -3 here bent every elbow forward and up.
   const shF = [sh0[0] + 2, sh0[1] - 1],
     shB = [sh0[0] - 2, sh0[1] - 1],
-    eb = knee(shB, bh, -3),
-    ef = knee(shF, fh, -3);
+    eb = knee(shB, bh, 3),
+    ef = knee(shF, fh, 3);
   r3Seg(P.bArmU, shB[0], shB[1], ZB - 1, eb[0], eb[1], ZB - 1, 2.1);
   r3Seg(P.bArmL, eb[0], eb[1], ZB - 1, bh[0], bh[1], ZB - 1, 1.8);
   P.bHand.position.set(bh[0], bh[1], ZB - 1);

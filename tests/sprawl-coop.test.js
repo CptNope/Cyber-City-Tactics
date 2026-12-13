@@ -103,7 +103,13 @@ ok(
   __PL().length === 2 && G.ents.filter(e => e.kind === 'player').length === 2,
   'co-op: two runners on the street'
 );
-const gb = B.find(b => b.type !== 'safe' && __api.isGood(b));
+// the easiest fair building on the block: this test is about two runners clearing one together, and only the
+// first runner is driven by the bot, so a tier-2 black site (an archmage behind corp security) wiped the pair
+// about half the times the random street put one first
+const gb =
+  B.filter(b => b.type !== 'safe' && b.type !== 'blacksite' && __api.isGood(b)).sort(
+    (a, b) => a.tier - b.tier
+  )[0] || B.find(b => b.type !== 'safe' && __api.isGood(b));
 goDoor(gb);
 click('hack');
 let n = 0;
