@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-pc1rbCnKEPQiY0EPz1YuVVLgSk9IqANskq//ZKOPe5Q='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self' https://cct-lobby.jca2016satx.workers.dev http://localhost:* http://127.0.0.1:*; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-CgdLnyAetM44ofOpoKlLgNcfPpSZml5ZUZvHUJEpxzA='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self' https://cct-lobby.jca2016satx.workers.dev http://localhost:* http://127.0.0.1:*; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
 <title>Cyber City Tactics</title>
 <meta name="description" content="A vector brawler RPG for one to four players, couch or online: a six-district campaign, an open-world Sprawl, Arena waves, driving, drone and flight jobs, skill trees, legendaries and secrets. Plays offline.">
 <meta property="og:title" content="Cyber City Tactics">
@@ -1348,7 +1348,7 @@ const BUNDLED = true;
 /* ===== src/js/version.js ===== */
 /* Cyber City Tactics · src/js/version.js
  * Written by tools/build.mjs. Do not edit by hand. */
-const APP_VERSION = '2.0.0+c482e25';
+const APP_VERSION = '2.0.0+b161af1';
 
 /* ===== src/js/core/canvas.js ===== */
 /* Cyber City Tactics · src/js/core/canvas.js
@@ -29932,6 +29932,10 @@ function r3Render(shx, shy) {
   r3UpdateWorld(S);
   r3UpdateFigs();
   r3UpdateFx();
+  r3Decals();
+  // the 2D street's reflection list is filled by the drawers above and only read by the 2D view: empty it
+  // every frame, or it grows without end while the Sprawl is drawn in 3D
+  REFL.length = 0;
   R3.r.render(R3.scene, R3.cam);
   // the game canvas above it starts each frame clear, then takes the overlays and the HUD
   ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -29943,17 +29947,8 @@ function r3Render(shx, shy) {
 // The 2D game's overlays, drawn over the 3D picture: each at its own object's spot and scale
 const R3ONE = [];
 function r3Overlays() {
-  const cl = e => e.cloaked && e.state !== 'dead',
-    base = FY0 - 14;
-  // doors, name signs and markers on the Sprawl's buildings and the Den's shops, each on its own 3D facade
-  if (G.world && !G.dun && G.wd)
-    for (const b of G.wd.street.buildings)
-      if (Math.abs(b.x - G.camX - W / 2) < W && r3Affine(b.x, base)) drawBuilding(b, base);
-  if (G.den) for (const n of NPCS) if (n.front && r3Affine(n.x, base)) drawStorefronts(base, n);
-  if (G.world && G.wd && !G.dun) {
-    const tr = traderOf(G.wd);
-    if (tr && r3Affine(tr.x, FY0 - 6)) drawTrader(FY0 - 6);
-  }
+  const cl = e => e.cloaked && e.state !== 'dead';
+  // (doors, name signs, shopfronts and the trader are in the 3D scene itself: r3Decals in render/r3world.js)
   for (const T of G.totems || []) if (r3Affine(T.x, T.y)) drawTotem(T);
   // a driving job's lane lines and finish gantry; a flight's searchlights and flak
   if (G.drive && r3Affine(G.camX + W / 2, R3_MIDY)) drawRoad();
@@ -30164,6 +30159,24 @@ function r3Mat(hex, rough, emis) {
   return m;
 }
 const R3ROLES = ['skin', 'coat', 'coat2', 'pants', 'boot', 'hair', 'acc', 'arm', 'dark'];
+const R3_NOSHADOW = [
+  'bHand',
+  'bKnee',
+  'fKnee',
+  'neck',
+  'eyes',
+  'fElbow',
+  'fHand',
+  'wpn2',
+  'orb',
+  'shield',
+  'belt',
+  'buckle',
+  'collar',
+  'padF',
+  'padB',
+  'spine'
+];
 /* ---------- the puppet ---------- */
 function r3Puppet() {
   const T = THREE,
@@ -30228,6 +30241,10 @@ function r3Puppet() {
     padB: m(G3.gem, mats.acc),
     spine: m(G3.box, new T.MeshBasicMaterial({ color: '#45d2ff', toneMapped: false }))
   };
+  // only the limbs, body, head and weapon cast shadows: the small parts (joints, hands, eyes, belt, buckle,
+  // collar, pads, glows) lie inside the limbs' own shadow, and each caster is one more draw call in the
+  // shadow pass, about half of each puppet's
+  for (const k of R3_NOSHADOW) P[k].castShadow = false;
   P.sec = { tail: 0, hair: 0, recoil: 0, px: null, pz: 0, fl: 0 };
   const shadow = new T.Mesh(G3.disc, R3.shadowMat);
   shadow.renderOrder = 1;
@@ -30412,11 +30429,12 @@ function r3Pose(P, e) {
   r3Extras(P, e, hd, sh0, hip, fh);
   P.eyes.position.set(hd[0] + 4.2, hd[1] + 0.6, 0.6);
   P.eyes.scale.set(1.6, e.kind === 'player' || helm ? 1.5 : 1, e.kind === 'player' || helm ? 5.4 : 4.2);
-  // arms: elbows bend back, as in 2D
+  // arms: elbows bend back, as in 2D. knee() already flips joint() for y up, so the bend keeps joint()'s
+  // sign: the 2D figure's +3 (knees pass -bkb to both). A -3 here bent every elbow forward and up.
   const shF = [sh0[0] + 2, sh0[1] - 1],
     shB = [sh0[0] - 2, sh0[1] - 1],
-    eb = knee(shB, bh, -3),
-    ef = knee(shF, fh, -3);
+    eb = knee(shB, bh, 3),
+    ef = knee(shF, fh, 3);
   r3Seg(P.bArmU, shB[0], shB[1], ZB - 1, eb[0], eb[1], ZB - 1, 2.1);
   r3Seg(P.bArmL, eb[0], eb[1], ZB - 1, bh[0], bh[1], ZB - 1, 1.8);
   P.bHand.position.set(bh[0], bh[1], ZB - 1);
@@ -32484,6 +32502,105 @@ function r3Dispose(o) {
     }
   });
 }
+/* ---------- 2D drawings standing in the 3D street ----------
+ * Doors, name signs and markers on the Sprawl's buildings, the Den's shopfronts and the trader's cart are drawn
+ * by the 2D game. They used to be painted on the game canvas over the 3D picture, which put every door in
+ * front of every fighter, prop and effect. Now each is painted onto its own small canvas and shown on an
+ * upright plane at its own depth in the scene, so whatever stands in front of it hides it.
+ *
+ * A decal is anchored at street x and lane y (the 2D drawer's ground line): the drawing's y = ay sits at
+ * height `lift`, `up` units of drawing above that and `down` below, `hw` either side of x. That is the same
+ * place r3Affine put the overlay, so the drawings keep their look. */
+function r3Decal(id, x, ay, hw, up, down, lift, draw) {
+  const T = THREE,
+    F = R3,
+    geo = F.geo.decal || (F.geo.decal = new T.PlaneGeometry(1, 1).translate(0, 0.5, 0));
+  // texture pixels per world unit: about what the 3D canvas shows there, so text stays sharp
+  const res = Math.max(1, Math.min(3, Math.round(((SCALE * (F.gw || 1)) / (F.w || 1)) * 2) / 2));
+  let d = F.decals.get(id);
+  if (!d || d.res !== res || d.hw !== hw) {
+    if (d) {
+      d.mesh.parent.remove(d.mesh);
+      d.tex.dispose();
+      d.mesh.material.dispose();
+    }
+    const cv = document.createElement('canvas');
+    cv.width = Math.ceil(2 * hw * res);
+    cv.height = Math.ceil((up + down) * res);
+    const tex = new T.CanvasTexture(cv);
+    tex.colorSpace = T.SRGBColorSpace;
+    tex.anisotropy = 4;
+    // the drawings are full of faint washes (a 10% tint over a shopfront, soft glows): blended straight they
+    // come out several times too strong, so keep the canvas's own premultiplied alpha all the way through
+    tex.premultiplyAlpha = true;
+    const mesh = new T.Mesh(
+      geo,
+      new T.MeshBasicMaterial({
+        map: tex,
+        transparent: true,
+        depthWrite: false,
+        premultipliedAlpha: true,
+        toneMapped: false,
+        fog: false,
+        // it sits a hair in front of the facade: pull it forward in depth too, so it never flickers
+        polygonOffset: true,
+        polygonOffsetFactor: -1,
+        polygonOffsetUnits: -4
+      })
+    );
+    mesh.scale.set(2 * hw, up + down, 1);
+    F.world.add(mesh);
+    d = { cv, g: cv.getContext('2d'), tex, mesh, res, hw, last: -1e9 };
+    F.decals.set(id, d);
+  }
+  d.mesh.position.set(x, lift - down, zOf(ay) + 0.5);
+  d.mesh.visible = true;
+  d.used = F.decalT;
+  // repaint a few times a second (the club's chasing lights, a siren, a pulsing door) and at once when shown
+  if (G.t - d.last < 4 && d.last <= G.t) return;
+  d.last = G.t;
+  const g = d.g,
+    keep = ctx,
+    cam = G.camX;
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.clearRect(0, 0, d.cv.width, d.cv.height);
+  g.setTransform(res, 0, 0, res, 0, -res * (ay - up));
+  // the 2D drawers place things at (worldX - G.camX): shift the camera so this decal's left edge is 0
+  ctx = g;
+  G.camX = x - hw;
+  try {
+    draw();
+  } finally {
+    ctx = keep;
+    G.camX = cam;
+  }
+  d.tex.needsUpdate = true;
+}
+/** Each frame: the decals near the view, painted and placed; the rest hidden. */
+function r3Decals() {
+  const F = R3;
+  if (!F.decals) return;
+  F.decalT++;
+  const near = x => Math.abs(x - G.camX - W / 2) < W * 0.75,
+    base = FY0 - 14;
+  if (G.world && !G.dun && G.wd) {
+    for (const b of G.wd.street.buildings)
+      if (near(b.x)) {
+        // wide enough for the club's glow and the runner's tag to the left of the door; tall enough for a
+        // precinct's siren on the roof
+        const hw = Math.max(b.w * 0.6 + 4, 58);
+        r3Decal('b' + b.id, b.x, base, hw, 136, 12, 3, () => drawBuilding(b, base));
+      }
+    const tr = traderOf(G.wd);
+    // the cart's wheels and Sable's feet stand at about FY0 + 12, on the edge of the road
+    if (tr && near(tr.x)) r3Decal('trader', tr.x, FY0 + 12, 52, 72, 8, 0, () => drawTrader(FY0 - 6));
+  }
+  if (G.den)
+    for (const n of NPCS)
+      if (n.front && near(n.x))
+        r3Decal('n' + n.x, n.x, base, n.front.w / 2 + 8, 80, 6, 3, () => drawStorefronts(base, n));
+  for (const d of F.decals.values()) if (d.used !== F.decalT) d.mesh.visible = false;
+}
 // Buildings at fixed spots: the Sprawl block's doors and the Den's shopfronts, in the order they stand
 const R3_BTYPE = {
   safe: ['#18261e', 86],
@@ -32533,6 +32650,8 @@ function r3BuildWorld(S) {
   F.signBack = F.signBack || new T.MeshStandardMaterial({ color: '#0b0812', roughness: 0.6 });
   F.moon = F.rain = F.refl = F.dance = F.exitDoor = null;
   F.signs = [];
+  F.decals = new Map(); // their planes live in W3, so they are freed with it
+  F.decalT = 0;
   F.facades = [];
   F.fac = F.roofLights = F.city = null;
   // the edge light on every figure takes the district's first neon colour

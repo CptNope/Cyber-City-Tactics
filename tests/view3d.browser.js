@@ -108,6 +108,20 @@ const sample = () => {
         s.kinds.some(k => k[0] === 'hound' && k[2] === 'hound'),
         'a hound is its own 3D model'
       );
+      // elbows bend back, as the 2D figure draws them: seen from the side, each elbow sits on the back side of
+      // the line from shoulder to hand (the 3D pose once flipped the bend and every elbow pointed forward)
+      const elbows = await page.evaluate(() => {
+        const P = R3.pool.get(PL[0]),
+          side = (sh, el, h) => (h.x - sh.x) * (el.y - sh.y) - (h.y - sh.y) * (el.x - sh.x),
+          mid2 = (m, p) => ({ x: 2 * m.position.x - p.x, y: 2 * m.position.y - p.y });
+        const fe = P.fElbow.position,
+          be = mid2(P.bArmL, P.bHand.position);
+        return [side(mid2(P.fArmU, fe), fe, P.fHand.position), side(mid2(P.bArmU, be), be, P.bHand.position)];
+      });
+      ok(
+        elbows.every(c => c < 0),
+        `elbows bend back on both arms (${elbows.map(c => c.toFixed(1)).join(', ')})`
+      );
       const t = await page.evaluate(() => {
         const t0 = performance.now();
         for (let i = 0; i < 10; i++) render();
@@ -196,6 +210,35 @@ const sample = () => {
             : `${name} is drawn in 3D (${why || 'timed out after 90 s waiting for it to build'})`
         );
       }
+      // a Sprawl door is part of the scene, behind a runner standing at it, not painted over the whole picture;
+      // and the 2D street's reflection list doesn't pile up while the block is drawn in 3D
+      await page.evaluate(`(${places.block})()`);
+      await page
+        .waitForFunction(() => (render(), R3.on && R3.key.startsWith('block')), null, {
+          timeout: 90000,
+          polling: 250
+        })
+        .catch(() => {});
+      const door = await page.evaluate(() => {
+        const b = G.wd.street.buildings.find(x => x.type !== 'secret'),
+          P = PL[0];
+        P.x = b.x;
+        P.y = FY0 + 6;
+        G.camX = Math.max(0, b.x - W / 2);
+        for (let i = 0; i < 30; i++) render();
+        const d = R3.decals && R3.decals.get('b' + b.id);
+        return {
+          on: R3.on,
+          inScene: !!d && d.mesh.visible && d.mesh.parent === R3.world,
+          behind: !!d && d.mesh.position.z < zOf(P.y),
+          refl: REFL.length
+        };
+      });
+      ok(
+        door.on && door.inScene && door.behind,
+        `a Sprawl door stands in the 3D street, behind the runner at it (${JSON.stringify(door)})`
+      );
+      ok(door.refl < 64, `the street's reflection list stays small in 3D (${door.refl})`);
       ok(
         !flat.length,
         'every district and place draws a lit scene' + (flat.length ? ': ' + flat.join(', ') : '')

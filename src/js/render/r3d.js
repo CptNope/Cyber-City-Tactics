@@ -252,6 +252,10 @@ function r3Render(shx, shy) {
   r3UpdateWorld(S);
   r3UpdateFigs();
   r3UpdateFx();
+  r3Decals();
+  // the 2D street's reflection list is filled by the drawers above and only read by the 2D view: empty it
+  // every frame, or it grows without end while the Sprawl is drawn in 3D
+  REFL.length = 0;
   R3.r.render(R3.scene, R3.cam);
   // the game canvas above it starts each frame clear, then takes the overlays and the HUD
   ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -263,17 +267,8 @@ function r3Render(shx, shy) {
 // The 2D game's overlays, drawn over the 3D picture: each at its own object's spot and scale
 const R3ONE = [];
 function r3Overlays() {
-  const cl = e => e.cloaked && e.state !== 'dead',
-    base = FY0 - 14;
-  // doors, name signs and markers on the Sprawl's buildings and the Den's shops, each on its own 3D facade
-  if (G.world && !G.dun && G.wd)
-    for (const b of G.wd.street.buildings)
-      if (Math.abs(b.x - G.camX - W / 2) < W && r3Affine(b.x, base)) drawBuilding(b, base);
-  if (G.den) for (const n of NPCS) if (n.front && r3Affine(n.x, base)) drawStorefronts(base, n);
-  if (G.world && G.wd && !G.dun) {
-    const tr = traderOf(G.wd);
-    if (tr && r3Affine(tr.x, FY0 - 6)) drawTrader(FY0 - 6);
-  }
+  const cl = e => e.cloaked && e.state !== 'dead';
+  // (doors, name signs, shopfronts and the trader are in the 3D scene itself: r3Decals in render/r3world.js)
   for (const T of G.totems || []) if (r3Affine(T.x, T.y)) drawTotem(T);
   // a driving job's lane lines and finish gantry; a flight's searchlights and flak
   if (G.drive && r3Affine(G.camX + W / 2, R3_MIDY)) drawRoad();

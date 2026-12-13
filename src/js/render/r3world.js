@@ -163,6 +163,105 @@ function r3Dispose(o) {
     }
   });
 }
+/* ---------- 2D drawings standing in the 3D street ----------
+ * Doors, name signs and markers on the Sprawl's buildings, the Den's shopfronts and the trader's cart are drawn
+ * by the 2D game. They used to be painted on the game canvas over the 3D picture, which put every door in
+ * front of every fighter, prop and effect. Now each is painted onto its own small canvas and shown on an
+ * upright plane at its own depth in the scene, so whatever stands in front of it hides it.
+ *
+ * A decal is anchored at street x and lane y (the 2D drawer's ground line): the drawing's y = ay sits at
+ * height `lift`, `up` units of drawing above that and `down` below, `hw` either side of x. That is the same
+ * place r3Affine put the overlay, so the drawings keep their look. */
+function r3Decal(id, x, ay, hw, up, down, lift, draw) {
+  const T = THREE,
+    F = R3,
+    geo = F.geo.decal || (F.geo.decal = new T.PlaneGeometry(1, 1).translate(0, 0.5, 0));
+  // texture pixels per world unit: about what the 3D canvas shows there, so text stays sharp
+  const res = Math.max(1, Math.min(3, Math.round(((SCALE * (F.gw || 1)) / (F.w || 1)) * 2) / 2));
+  let d = F.decals.get(id);
+  if (!d || d.res !== res || d.hw !== hw) {
+    if (d) {
+      d.mesh.parent.remove(d.mesh);
+      d.tex.dispose();
+      d.mesh.material.dispose();
+    }
+    const cv = document.createElement('canvas');
+    cv.width = Math.ceil(2 * hw * res);
+    cv.height = Math.ceil((up + down) * res);
+    const tex = new T.CanvasTexture(cv);
+    tex.colorSpace = T.SRGBColorSpace;
+    tex.anisotropy = 4;
+    // the drawings are full of faint washes (a 10% tint over a shopfront, soft glows): blended straight they
+    // come out several times too strong, so keep the canvas's own premultiplied alpha all the way through
+    tex.premultiplyAlpha = true;
+    const mesh = new T.Mesh(
+      geo,
+      new T.MeshBasicMaterial({
+        map: tex,
+        transparent: true,
+        depthWrite: false,
+        premultipliedAlpha: true,
+        toneMapped: false,
+        fog: false,
+        // it sits a hair in front of the facade: pull it forward in depth too, so it never flickers
+        polygonOffset: true,
+        polygonOffsetFactor: -1,
+        polygonOffsetUnits: -4
+      })
+    );
+    mesh.scale.set(2 * hw, up + down, 1);
+    F.world.add(mesh);
+    d = { cv, g: cv.getContext('2d'), tex, mesh, res, hw, last: -1e9 };
+    F.decals.set(id, d);
+  }
+  d.mesh.position.set(x, lift - down, zOf(ay) + 0.5);
+  d.mesh.visible = true;
+  d.used = F.decalT;
+  // repaint a few times a second (the club's chasing lights, a siren, a pulsing door) and at once when shown
+  if (G.t - d.last < 4 && d.last <= G.t) return;
+  d.last = G.t;
+  const g = d.g,
+    keep = ctx,
+    cam = G.camX;
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.clearRect(0, 0, d.cv.width, d.cv.height);
+  g.setTransform(res, 0, 0, res, 0, -res * (ay - up));
+  // the 2D drawers place things at (worldX - G.camX): shift the camera so this decal's left edge is 0
+  ctx = g;
+  G.camX = x - hw;
+  try {
+    draw();
+  } finally {
+    ctx = keep;
+    G.camX = cam;
+  }
+  d.tex.needsUpdate = true;
+}
+/** Each frame: the decals near the view, painted and placed; the rest hidden. */
+function r3Decals() {
+  const F = R3;
+  if (!F.decals) return;
+  F.decalT++;
+  const near = x => Math.abs(x - G.camX - W / 2) < W * 0.75,
+    base = FY0 - 14;
+  if (G.world && !G.dun && G.wd) {
+    for (const b of G.wd.street.buildings)
+      if (near(b.x)) {
+        // wide enough for the club's glow and the runner's tag to the left of the door; tall enough for a
+        // precinct's siren on the roof
+        const hw = Math.max(b.w * 0.6 + 4, 58);
+        r3Decal('b' + b.id, b.x, base, hw, 136, 12, 3, () => drawBuilding(b, base));
+      }
+    const tr = traderOf(G.wd);
+    // the cart's wheels and Sable's feet stand at about FY0 + 12, on the edge of the road
+    if (tr && near(tr.x)) r3Decal('trader', tr.x, FY0 + 12, 52, 72, 8, 0, () => drawTrader(FY0 - 6));
+  }
+  if (G.den)
+    for (const n of NPCS)
+      if (n.front && near(n.x))
+        r3Decal('n' + n.x, n.x, base, n.front.w / 2 + 8, 80, 6, 3, () => drawStorefronts(base, n));
+  for (const d of F.decals.values()) if (d.used !== F.decalT) d.mesh.visible = false;
+}
 // Buildings at fixed spots: the Sprawl block's doors and the Den's shopfronts, in the order they stand
 const R3_BTYPE = {
   safe: ['#18261e', 86],
@@ -212,6 +311,8 @@ function r3BuildWorld(S) {
   F.signBack = F.signBack || new T.MeshStandardMaterial({ color: '#0b0812', roughness: 0.6 });
   F.moon = F.rain = F.refl = F.dance = F.exitDoor = null;
   F.signs = [];
+  F.decals = new Map(); // their planes live in W3, so they are freed with it
+  F.decalT = 0;
   F.facades = [];
   F.fac = F.roofLights = F.city = null;
   // the edge light on every figure takes the district's first neon colour
