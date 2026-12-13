@@ -247,12 +247,14 @@ const sample = () => {
       // until a phone (or CI's software WebGL) drops the context and the game falls back to 2D. Build every
       // place a second time: the second round must end where the first did.
       // measured in the Den both times: it holds the same things every visit (the corp floor's layout is random)
-      // each build gets 45 s; one that doesn't come up stops the round and says why, instead of every place
-      // after it waiting out its own timeout (that ran CI past its time limit once)
+      // each build gets 90 s, as in the first round: a place built again compiles its shaders again (the old
+      // ones go with the old world), and on a slow CI runner the Den alone took 37 s the first time, so 45 s
+      // failed main once with nothing wrong. One that doesn't come up still stops the round and says why,
+      // instead of every place after it waiting out its own timeout (that ran CI past its time limit once)
       const build = async (name, fn) => {
         await page.evaluate(`(${fn})()`);
         const up = await page
-          .waitForFunction(() => (render(), R3.on || R3.ok === false), null, { timeout: 45000, polling: 250 })
+          .waitForFunction(() => (render(), R3.on || R3.ok === false), null, { timeout: 90000, polling: 250 })
           .then(() => page.evaluate(() => R3.on))
           .catch(() => false);
         if (up) return null;
