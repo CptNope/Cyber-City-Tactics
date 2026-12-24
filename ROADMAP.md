@@ -266,12 +266,12 @@ The wave after Horizon two's open items (which stay where they are). Release wor
 
 ### 3D, round three
 - [ ] **Real-device performance pass (M).** Profile on a mid-range Android phone and an older iPhone. Merge each fighter's twenty-odd parts into one mesh or a shared instanced set, keep a draw-call budget per frame, and test losing and recovering the WebGL context mid-fight.
-- [ ] **Street-level life (M).** Pedestrians who scatter when a fight starts, parked cars that take a dent, glowing vending machines, a dog that barks at you. Bring the sky traffic and billboards down into a landscape view.
-- [ ] **Light you can see (M).** Shafts of light through fog and steam under the lamps, sign colour spilling onto fighters as they pass (light probes along the street), and puddles that ripple when it rains or someone lands in one.
-- [ ] **Camera choices (S).** In Settings: the three-quarter view, a classic side view, or a higher brawler angle, plus a "steady camera" switch for anyone the push-ins bother, separate from reduced motion.
+- [ ] **Street-level life (M).** *(Onlookers who film the fight and run from explosions, parked cars, awnings, fire escapes and cables are in.)* Still to come: cars that take a dent, a dog that barks at you. Bring the sky traffic and billboards down into a landscape view.
+- [x] ~~**Light you can see (M).**~~ Shipped: cones and pools of light under the lamps, and a wet road that mirrors the whole street, fighters and signs included, at full quality.
+- [ ] **Camera choices (S).** *(A camera that moves in on the fight, with Close and Wide in Settings, is in.)* Still to come: a classic side view, or a higher brawler angle, plus a "steady camera" switch for anyone the push-ins bother, separate from reduced motion.
 - [ ] **Photo mode in 3D (S).** The Horizon two item, now with a free camera that orbits the frozen fight, depth of field, and the neon, noir and VHS filters.
 - [ ] **Signature moves as keyframed animation (M).** Pile drivers, grand slams and boss finishers as authored clips (three.js `AnimationMixer`) blended over the game's pose for those moments. Faces get a blink and a grimace on hits.
-- [ ] **Breakables in pieces (S).** Crates, drums and vending machines burst into chunks that tumble and settle, and fade under the quality ladder.
+- [x] ~~**Breakables in pieces (S).**~~ Shipped: crates, drums, bins and vending machines burst into tumbling pieces, and heavy blows kick chips off the road (`render/r3street.js`).
 - [ ] **3D boss entrances and endings (M).** Camera cuts and a slow orbit for each boss's name card, and the four epilogues staged in 3D on the place they talk about.
 - [ ] **A 3D block map (S).** The Sprawl's M map as a tilted diorama of the block, with turf colours, tags and Sable's cart.
 

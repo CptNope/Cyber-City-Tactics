@@ -357,11 +357,13 @@ function drawTimeOfDay() {
     ctx.fillRect(0, 0, W, H);
     ctx.globalCompositeOperation = 'lighter';
     for (const p of alive()) {
-      const g = ctx.createRadialGradient(p.x - G.camX, p.y - 30, 4, p.x - G.camX, p.y - 30, 70);
+      const x = viewX(p.x, p.y),
+        y = viewY(p.x, p.y, 30),
+        g = ctx.createRadialGradient(x, y, 4, x, y, 70);
       g.addColorStop(0, `rgba(255,210,160,${0.08 * edge})`);
       g.addColorStop(1, 'rgba(0,0,0,0)');
       ctx.fillStyle = g;
-      ctx.fillRect(p.x - G.camX - 70, p.y - 100, 140, 140);
+      ctx.fillRect(x - 70, y - 70, 140, 140);
     }
     ctx.globalCompositeOperation = 'source-over';
   } else {
@@ -376,11 +378,13 @@ function drawDark() {
   ctx.fillRect(0, 0, W, H);
   ctx.globalCompositeOperation = 'lighter';
   for (const p of alive()) {
-    const g = ctx.createRadialGradient(p.x - G.camX, p.y - 30, 4, p.x - G.camX, p.y - 30, 90);
+    const x = viewX(p.x, p.y),
+      y = viewY(p.x, p.y, 30),
+      g = ctx.createRadialGradient(x, y, 4, x, y, 90);
     g.addColorStop(0, 'rgba(255,230,180,.16)');
     g.addColorStop(1, 'rgba(0,0,0,0)');
     ctx.fillStyle = g;
-    ctx.fillRect(p.x - G.camX - 90, p.y - 120, 180, 180);
+    ctx.fillRect(x - 90, y - 90, 180, 180);
   }
   ctx.globalCompositeOperation = 'source-over';
 }
@@ -499,15 +503,15 @@ function drawHud() {
     drawMinimap();
     if (G.traderPrompt && !G.doorPrompt) {
       const t = traderOf(G.wd);
-      txt('▼ SABLE · BLACK MARKET', t.x - G.camX, 140, 13, '#b98cff', 'center');
+      txt('▼ SABLE · BLACK MARKET', viewX(t.x, FY0), 140, 13, '#b98cff', 'center');
       ctx.font = '10px "Chakra Petch", sans-serif';
       ctx.fillStyle = '#efe9ff';
       ctx.textAlign = 'center';
-      ctx.fillText(ctl('Tap TRADE', 'J to trade'), t.x - G.camX, 152);
+      ctx.fillText(ctl('Tap TRADE', 'J to trade'), viewX(t.x, FY0), 152);
     }
     if (G.doorPrompt) {
       const b = G.doorPrompt,
-        sx = b.x - G.camX,
+        sx = viewX(b.x, FY0),
         lo = G.wd.looted.includes(b.id);
       txt(
         '▼ ' + (b.type === 'safe' ? 'SAFEHOUSE' : b.name.toUpperCase()),
@@ -526,7 +530,7 @@ function drawHud() {
   if (G.den) {
     if (G.denPrompt) {
       const n = G.denPrompt,
-        sx = n.x - G.camX;
+        sx = viewX(n.x, 208);
       txt('▼ ' + n.name.toUpperCase(), sx, 140, 13, '#ffc63d', 'center');
       ctx.font = '10px "Chakra Petch", sans-serif';
       ctx.fillStyle = '#efe9ff';

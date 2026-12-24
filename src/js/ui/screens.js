@@ -362,10 +362,20 @@ function settingsHtml() {
         ? '3D needs WebGL 2, which this browser doesn’t offer: showing the classic view'
         : R3.soft
           ? 'This device draws 3D without a graphics chip, so it shows the classic view'
-          : 'Street fights in 3D: neon, rain and reflections. Interiors, the Sprawl and minigames stay flat',
+          : 'The whole city in 3D: neon, rain and reflections',
     seg('view', [
       ['3d', '3D'],
       ['2d', 'Classic 2D']
+    ])
+  )}
+  ${row(
+    'Camera',
+    prefs.cam === 'wide'
+      ? 'Always the full width of the street'
+      : 'In 3D, moves in on the fight and back out as it spreads',
+    seg('cam', [
+      ['close', 'Close'],
+      ['wide', 'Wide']
     ])
   )}
   ${row('Frame rate counter', 'Shows frames per second, game speed and the quality step', onoff('fps'))}

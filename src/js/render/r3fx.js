@@ -13,18 +13,26 @@
  * Loaded as a classic script: every file shares one global scope, in the order listed in index.html. */
 'use strict';
 /* ---------- rim light ---------- */
-const R3_RIMU = { uRim: { value: null }, uRimK: { value: 0.55 } };
-// added to fighter and model materials: a fresnel edge in the district's accent colour
+const R3_RIMU = { uRim: { value: null }, uRimK: { value: 1.25 }, uLift: { value: 0.2 } };
+// added to fighter and model materials: a fresnel edge in their side's colour (r3TeamLight in r3street.js; the
+// district's accent for anything on neither side), and a little of their own colour given back in the dark.
+// three.js calls this as a method of the material
 function r3Rim(sh) {
   if (!R3_RIMU.uRim.value) R3_RIMU.uRim.value = new THREE.Color('#45d2ff');
-  sh.uniforms.uRim = R3_RIMU.uRim;
+  sh.uniforms.uRim = (this && this.userData && this.userData.rim) || R3_RIMU.uRim;
+  sh.uniforms.uLift = R3_RIMU.uLift;
   sh.uniforms.uRimK = R3_RIMU.uRimK;
   sh.fragmentShader = sh.fragmentShader
-    .replace('#include <common>', '#include <common>\nuniform vec3 uRim; uniform float uRimK;')
+    .replace(
+      '#include <common>',
+      '#include <common>\nuniform vec3 uRim; uniform float uRimK; uniform float uLift;'
+    )
     .replace(
       '#include <opaque_fragment>',
-      `float rimF = pow(1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), 3.0);
-      outgoingLight += uRim * rimF * uRimK;
+      `float rimF = pow(1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), 2.4);
+      // strongest from above and behind, where the signs are
+      outgoingLight += uRim * rimF * uRimK * (0.55 + 0.45 * normal.y);
+      outgoingLight += diffuseColor.rgb * uLift * (0.75 + 0.25 * normal.y);
       #include <opaque_fragment>`
     );
 }
@@ -49,6 +57,24 @@ function r3FxInit() {
   g.fillStyle = gr;
   g.fillRect(0, 0, 64, 64);
   F.glowTex = new T.CanvasTexture(c);
+  const sc = document.createElement('canvas');
+  sc.width = sc.height = 128;
+  const sg = sc.getContext('2d');
+  sg.translate(64, 64);
+  for (let i = 0; i < 9; i++) {
+    const L = [62, 34, 48][i % 3];
+    sg.rotate((Math.PI * 2) / 9);
+    const lg = sg.createLinearGradient(0, 0, L, 0);
+    lg.addColorStop(0, 'rgba(255,255,255,1)');
+    lg.addColorStop(1, 'rgba(255,255,255,0)');
+    sg.fillStyle = lg;
+    sg.beginPath();
+    sg.moveTo(0, -5);
+    sg.lineTo(L, 0);
+    sg.lineTo(0, 5);
+    sg.fill();
+  }
+  F.spikeTex = new T.CanvasTexture(sc);
   F.fxGroup = new T.Group();
   F.scene.add(F.fxGroup);
   F.sprites = [];
@@ -86,10 +112,18 @@ function r3Glow(i, x, y, z, size, col, k) {
     F.fxGroup.add(s);
   }
   s.visible = true;
+  s.material.map = F.glowTex; // the same sprites draw the spikes of an impact
+  s.material.rotation = 0;
   s.position.set(x, y, z);
   s.scale.set(size, size, 1);
   r3Col(col, s.material.color).multiplyScalar(k);
   return s;
+}
+// the spikes of an impact: a hard white star, turned its own way each time, snapping out and gone
+function r3Spike(i, f, z, k) {
+  const s = r3Glow(i, f.x, f.z, z, f.r * (2 + (1 - k) * 3), '#ffffff', 1.9 * k);
+  s.material.map = R3.spikeTex;
+  s.material.rotation = f.rot || 0;
 }
 /* ---------- each frame ---------- */
 const R3_SHOTCOL = {
@@ -129,8 +163,8 @@ function r3UpdateFx() {
       z = zOf(f.y);
     if (f.k === 'star') {
       if (k > 0.4) {
-        r3Glow(n++, f.x, f.z, z + 4, f.r * 2.6 * k, f.c, 3 * k);
-        r3Glow(n++, f.x, f.z, z + 5, f.r * 1.1 * k, '#ffffff', 3 * k);
+        r3Glow(n++, f.x, f.z, z + 4, f.r * 2.4 * k, f.c, 1.5 * k);
+        r3Spike(n++, f, z + 5, k);
         lights.push([f.x, f.z, z + 20, f.c, k]);
       }
     } else if (f.k === 'ring') {
@@ -185,7 +219,7 @@ function r3UpdateFx() {
   lights.sort((a, b) => b[4] - a[4]);
   (F.fxl || []).forEach((L, i) => {
     const c = lights[i];
-    L.intensity = c ? 220 * c[4] : 0;
+    L.intensity = c ? 130 * c[4] : 0;
     if (c) {
       L.position.set(c[0], c[1] + 6, c[2] + 12);
       r3Col(c[3], L.color);

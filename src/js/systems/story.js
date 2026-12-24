@@ -162,8 +162,8 @@ function drawCut() {
   const e = cutSpeaker();
   let x, y;
   if (e) {
-    x = clamp(e.x - G.camX - w / 2, 6, W - w - 6);
-    y = clamp(e.y - e.z - 92 * ((e.d && e.d.scale) || 1) - h, bh + 6, H - bh - h - 10);
+    x = clamp(viewX(e.x, e.y) - w / 2, 6, W - w - 6);
+    y = clamp(viewY(e.x, e.y, e.z + 92 * ((e.d && e.d.scale) || 1)) - h, bh + 6, H - bh - h - 10);
   } else {
     // comms: a radio box along the bottom, clear of the HUD
     x = (W - w) / 2;
@@ -179,7 +179,7 @@ function drawCut() {
   ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
   if (e) {
     // the bubble's tail, pointing at the speaker
-    const tx = clamp(e.x - G.camX, x + 10, x + w - 10);
+    const tx = clamp(viewX(e.x, e.y), x + 10, x + w - 10);
     ctx.fillStyle = 'rgba(11,8,18,.94)';
     ctx.beginPath();
     ctx.moveTo(tx - 5, y + h - 1);

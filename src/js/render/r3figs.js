@@ -117,7 +117,9 @@ const R3_NOSHADOW = [
   'collar',
   'padF',
   'padB',
-  'spine'
+  'spine',
+  'pipe',
+  'cuff'
 ];
 /* ---------- the puppet ---------- */
 function r3Puppet() {
@@ -183,6 +185,8 @@ function r3Puppet() {
     padB: m(G3.gem, mats.acc),
     spine: m(G3.box, new T.MeshBasicMaterial({ color: '#45d2ff', toneMapped: false }))
   };
+  P.pipe = m(G3.box, P.spine.material);
+  P.cuff = m(G3.cyl, P.spine.material);
   // only the limbs, body, head and weapon cast shadows: the small parts (joints, hands, eyes, belt, buckle,
   // collar, pads, glows) lie inside the limbs' own shadow, and each caster is one more draw call in the
   // shadow pass, about half of each puppet's
@@ -234,9 +238,10 @@ function r3Paint(P, e, rig) {
   for (const r of R3ROLES) {
     const mt = P.mats[r];
     if (fl) {
-      mt.color.set('#ffffff');
-      mt.emissive.set('#ffffff');
-      mt.emissiveIntensity = 0.8;
+      // a warm flash, not a blinding one: the punch that caused it has to stay visible
+      mt.color.set('#ffe9d8');
+      mt.emissive.set('#ff9a6a');
+      mt.emissiveIntensity = 0.42;
     } else {
       mt.color.set(want[r]);
       if (ch) mt.color.lerp(R3.col.set('#1a1418'), ch);
@@ -289,18 +294,18 @@ function r3Pose(P, e) {
     hf = [hip[0] + 2, hip[1]],
     kb = knee(hb, bf, -bkb),
     kf = knee(hf, ff, -fkb);
-  r3Seg(P.bThigh, hb[0], hb[1], ZB, kb[0], kb[1], ZB, 2.5);
-  r3Seg(P.bShin, kb[0], kb[1], ZB, bf[0], bf[1] + 1.5, ZB, 2.2);
+  r3Seg(P.bThigh, hb[0], hb[1], ZB, kb[0], kb[1], ZB, 3);
+  r3Seg(P.bShin, kb[0], kb[1], ZB, bf[0], bf[1] + 1.5, ZB, 2.6);
   P.bKnee.position.set(kb[0], kb[1], ZB);
-  P.bKnee.scale.setScalar(2.5);
+  P.bKnee.scale.setScalar(3);
   P.bBoot.position.set(bf[0] + 0.8, bf[1] + 1.4, ZB);
-  P.bBoot.scale.set(7.5, 3.2, 4.6);
-  r3Seg(P.fThigh, hf[0], hf[1], ZF, kf[0], kf[1], ZF, 2.5);
-  r3Seg(P.fShin, kf[0], kf[1], ZF, ff[0], ff[1] + 1.5, ZF, 2.2);
+  P.bBoot.scale.set(8.4, 3.8, 5.4);
+  r3Seg(P.fThigh, hf[0], hf[1], ZF, kf[0], kf[1], ZF, 3);
+  r3Seg(P.fShin, kf[0], kf[1], ZF, ff[0], ff[1] + 1.5, ZF, 2.6);
   P.fKnee.position.set(kf[0], kf[1], ZF);
-  P.fKnee.scale.setScalar(2.5);
+  P.fKnee.scale.setScalar(3);
   P.fBoot.position.set(ff[0] + 0.8, ff[1] + 1.4, ZF);
-  P.fBoot.scale.set(7.5, 3.2, 4.6);
+  P.fBoot.scale.set(8.4, 3.8, 5.4);
   // hips and torso: a tapered block from the hips to the shoulders
   P.hips.position.set(hip[0], hip[1] - 1, 0);
   P.hips.scale.set(11, 5, 9);
@@ -309,14 +314,14 @@ function r3Pose(P, e) {
     ty = sh0[1] - hip[1];
   r3Seg(P.torso, hip[0], hip[1] - 1, 0, sh0[0], sh0[1] + 1, 0, 1);
   const breathe = st === 'idle' ? 1 + 0.025 * Math.sin(G.t * 0.07 + (e.x || 0)) : 1;
-  P.torso.scale.set(6.6 * breathe, Math.hypot(tx, ty) + 2, 5.2 * breathe);
+  P.torso.scale.set(7.6 * breathe, Math.hypot(tx, ty) + 2, 6.4 * breathe);
   // belt and buckle at the hips, a collar at the neck, plates on the shoulders of the armoured
   const isP = e.kind === 'player',
     acc = (e.pal && e.pal.acc) || '#45d2ff';
   P.belt.position.set(hip[0], hip[1] + 1.6, 0);
   P.belt.rotation.z = P.torso.rotation.z;
   P.belt.scale.set(12, 1.8, 10);
-  P.buckle.position.set(hip[0] + 6, hip[1] + 1.6, 0);
+  P.buckle.position.set(hip[0] + 6.4, hip[1] + 1.6, 0);
   P.buckle.scale.set(0.8, 1.6, 3);
   if (P.bucKey !== acc) {
     P.bucKey = acc;
@@ -339,11 +344,15 @@ function r3Pose(P, e) {
     P.padB.scale.set(3.6, 2.6, 3);
   }
   // a runner's cyberware: a lit line down the spine
-  P.spine.visible = isP;
+  P.spine.visible = P.pipe.visible = P.cuff.visible = isP;
   if (isP) {
-    P.spine.position.set((hip[0] + sh0[0]) / 2 - 5.6, (hip[1] + sh0[1]) / 2, 0);
+    P.spine.position.set((hip[0] + sh0[0]) / 2 - 6.4, (hip[1] + sh0[1]) / 2, 0);
     P.spine.rotation.z = P.torso.rotation.z;
     P.spine.scale.set(0.8, Math.hypot(tx, ty) * 0.7, 1.4);
+    // and lit piping down the front of the jacket
+    P.pipe.position.set((hip[0] + sh0[0]) / 2 + 5.1, (hip[1] + sh0[1]) / 2 + 1, 2.4);
+    P.pipe.rotation.z = P.torso.rotation.z;
+    P.pipe.scale.set(0.8, Math.hypot(tx, ty) * 0.75, 0.9);
   }
   // a long coat's tails, swinging with the stride
   P.tails.visible = !!LONGCOAT[style];
@@ -377,16 +386,22 @@ function r3Pose(P, e) {
     shB = [sh0[0] - 2, sh0[1] - 1],
     eb = knee(shB, bh, 3),
     ef = knee(shF, fh, 3);
-  r3Seg(P.bArmU, shB[0], shB[1], ZB - 1, eb[0], eb[1], ZB - 1, 2.1);
-  r3Seg(P.bArmL, eb[0], eb[1], ZB - 1, bh[0], bh[1], ZB - 1, 1.8);
+  r3Seg(P.bArmU, shB[0], shB[1], ZB - 1, eb[0], eb[1], ZB - 1, 2.6);
+  r3Seg(P.bArmL, eb[0], eb[1], ZB - 1, bh[0], bh[1], ZB - 1, 2.3);
   P.bHand.position.set(bh[0], bh[1], ZB - 1);
-  P.bHand.scale.setScalar(2.2);
-  r3Seg(P.fArmU, shF[0], shF[1], ZF + 1, ef[0], ef[1], ZF + 1, 2.2);
-  r3Seg(P.fArmL, ef[0], ef[1], ZF + 1, fh[0], fh[1], ZF + 1, 1.9);
+  P.bHand.scale.setScalar(2.9);
+  r3Seg(P.fArmU, shF[0], shF[1], ZF + 1, ef[0], ef[1], ZF + 1, 2.8);
+  r3Seg(P.fArmL, ef[0], ef[1], ZF + 1, fh[0], fh[1], ZF + 1, 2.4);
   P.fElbow.position.set(ef[0], ef[1], ZF + 1);
-  P.fElbow.scale.setScalar(2.2);
+  P.fElbow.scale.setScalar(2.7);
   P.fHand.position.set(fh[0], fh[1], ZF + 1);
-  P.fHand.scale.setScalar(2.5);
+  P.fHand.scale.setScalar(3.2);
+  // a runner's lit cuff: the punch you follow with your eye
+  if (isP) {
+    P.cuff.position.set(ef[0] + (fh[0] - ef[0]) * 0.62, ef[1] + (fh[1] - ef[1]) * 0.62, ZF + 1);
+    P.cuff.quaternion.copy(P.fArmL.quaternion);
+    P.cuff.scale.set(2.9, 1.3, 2.9);
+  }
   // what's in hand
   r3Held(P, e, rig, fh, ef, st, t);
   return true;
@@ -671,6 +686,7 @@ function r3Place(o, e) {
   } finally {
     ctx = keep;
   }
+  r3TeamLight(o, e);
   const ok = r3Pose(o, e);
   o.root.visible = ok && vis;
   const big = (e.state === 'down' || dead) && e.z === 0;

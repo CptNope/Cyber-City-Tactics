@@ -46,6 +46,58 @@ A.setS(P, 'down');
 A.drawFig(P);
 ok(P._rig.sq === null, 'no squash and stretch while lying down');
 
+/* ---------- the fight camera ---------- */
+{
+  A.startStage(0);
+  A.setMode('play');
+  const PLs = __PL(),
+    W = A.W,
+    p = PLs[0],
+    foe = x => {
+      const e = A.spawnEnemy('ganger', 1);
+      e.x = x;
+      e.y = 215;
+      return e;
+    },
+    seen = (w, x) => Math.abs(x - (G.camX + W / 2 + w.px)) <= W / 2 / w.z;
+  const clear = () => (G.ents = G.ents.filter(e => e.team !== 1));
+  G.camX = 300;
+  p.x = 500;
+  clear();
+  foe(540);
+  const close = A.r3FightWant();
+  ok(
+    close.z > 1.4 && seen(close, 500) && seen(close, 540),
+    `one foe at arm's length: moves in (${close.z.toFixed(2)}x)`
+  );
+  clear();
+  foe(540).state = 'idle';
+  foe(330).state = 'shoot';
+  const wide = A.r3FightWant();
+  ok(wide.z < close.z && seen(wide, 330), 'a foe shooting from further off is kept in the picture');
+  // a runner is in view wherever they stand, whatever the foes do
+  let lost = 0;
+  for (let x = G.camX + 10; x <= G.camX + W - 10; x += 10)
+    for (let f = G.camX + 20; f < G.camX + W; f += 60) {
+      clear();
+      foe(f);
+      p.x = x;
+      const w = A.r3FightWant();
+      if (!seen(w, x) || w.z < 1 || w.z > 1.5) lost++;
+      // and never shows anything outside the full-width view
+      if (Math.abs(w.px) + W / 2 / w.z > W / 2 + 0.001) lost++;
+    }
+  ok(!lost, 'the runner stays in view everywhere on the street');
+  A.prefs.cam = 'wide';
+  const off = A.r3FightWant();
+  A.prefs.cam = 'close';
+  ok(off.z === 1 && off.px === 0, 'Settings → Camera: Wide keeps the whole street in view');
+  ok(
+    A.viewX(400) === 400 - G.camX && A.viewY(400, 200, 30) === 170,
+    'in 2D, HUD labels sit where they always did'
+  );
+}
+
 /* ---------- the vendored library ---------- */
 const ROOT = path.join(__dirname, '..');
 const index = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');

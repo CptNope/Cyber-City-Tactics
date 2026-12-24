@@ -29,18 +29,24 @@ function r3Facade(opts) {
     uShop: { value: opts.shop ? 1 : 0 },
     uEra: { value: 0 },
     uWire: { value: opts.wire ? 1 : 0 },
-    uYOff: { value: opts.yoff || 0 }
+    uYOff: { value: opts.yoff || 0 },
+    uPlain: { value: opts.wire || opts.plain ? 1 : 0 }
   };
   m.userData.U = U;
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, U);
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vWP; varying vec3 vON;')
+      .replace(
+        '#include <common>',
+        '#include <common>\nvarying vec3 vWP; varying vec3 vON; varying float vBid;'
+      )
       .replace(
         '#include <worldpos_vertex>',
         `#include <worldpos_vertex>
         vec4 wq = vec4(transformed, 1.0);
+        vBid = 0.0;
         #ifdef USE_INSTANCING
+        vBid = fract(sin(instanceMatrix[3].x * 12.9898) * 43758.5453); // each building its own number
         wq = instanceMatrix * wq;
         #endif
         vWP = (modelMatrix * wq).xyz; vON = objectNormal;`
@@ -49,7 +55,7 @@ function r3Facade(opts) {
       .replace(
         '#include <common>',
         `#include <common>
-        varying vec3 vWP; varying vec3 vON;
+        varying vec3 vWP; varying vec3 vON; varying float vBid; uniform float uPlain;
         uniform vec2 uCell; uniform vec3 uWinCol; uniform vec3 uShopCol; uniform float uDensity;
         uniform float uShop; uniform float uEra; uniform float uWire; uniform vec3 uAlt; uniform float uYOff;
         float h21(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }`
@@ -59,13 +65,36 @@ function r3Facade(opts) {
         `#include <emissivemap_fragment>
         if (abs(vON.y) < 0.5) {
           vec2 p = abs(vON.z) > 0.5 ? vec2(vWP.x, vWP.y - uYOff) : vec2(vWP.z, vWP.y - uYOff);
-          vec2 c = floor(p / uCell), f = fract(p / uCell);
-          float win = step(0.22, f.x) * step(f.x, 0.78) * step(0.25, f.y) * step(f.y, 0.75);
+          // three kinds of building: office floors lit in long strips, flats with paired panes, tall slots
+          vec2 cell = uCell; vec4 pane = vec4(0.22, 0.78, 0.25, 0.75);
+          float kind = uPlain > 0.5 ? 3.0 : floor(vBid * 2.999);
+          if (kind < 0.5) { cell *= vec2(1.9, 1.05); pane = vec4(0.05, 0.95, 0.3, 0.8); }
+          else if (kind < 1.5) { cell *= vec2(1.35, 1.15); pane = vec4(0.16, 0.84, 0.24, 0.8); }
+          else if (kind < 2.5) { cell *= vec2(0.75, 1.7); pane = vec4(0.26, 0.74, 0.12, 0.86); }
+          vec2 c = floor(p / cell), f = fract(p / cell);
+          float win = step(pane.x, f.x) * step(f.x, pane.y) * step(pane.z, f.y) * step(f.y, pane.w);
           float shopTop = 30.0 * uShop;
           float up = step(shopTop + 4.0, p.y);
-          float on = win * up * step(1.0 - uDensity, h21(c)) * step(0.06, h21(c * 1.37 + uEra));
-          totalEmissiveRadiance += mix(uWinCol, uAlt, step(0.84, h21(c * 5.3))) * on * (0.35 + 0.9 * h21(c * 3.1));
+          // people keep the same hours as their neighbours: whole floors are awake or asleep
+          float awake = uPlain > 0.5 ? 1.0 : 0.25 + 2.1 * h21(vec2(c.y, floor(vBid * 91.0))) * h21(vec2(c.y * 3.0, 4.0 + floor(vBid * 57.0))) * 1.6;
+          float on = win * up * step(1.0 - uDensity * awake, h21(c)) * step(0.06, h21(c * 1.37 + uEra));
+          vec2 g = (f - pane.xz) / (pane.yw - pane.xz); // across the pane, 0 to 1
+          float lamp = 1.0, bars = 1.0;
+          if (uPlain < 0.5) {
+            // light falls from the ceiling, a blind is half down here and there, and thin bars split the glass
+            lamp = 0.45 + 0.75 * g.y;
+            lamp *= 1.0 - 0.75 * step(1.0 - 0.6 * step(0.6, h21(c * 2.3)) * h21(c * 7.7), g.y);
+            float nb = kind < 0.5 ? 4.0 : kind < 1.5 ? 2.0 : 1.0;
+            bars = 1.0 - 0.8 * step(0.93, fract(g.x * nb)) * step(g.x, 0.97);
+          }
+          totalEmissiveRadiance += mix(uWinCol, uAlt, step(0.84, h21(c * 5.3))) * on * lamp * bars * (0.35 + 0.9 * h21(c * 3.1)) * (uPlain > 0.5 ? 1.0 : 0.8);
           diffuseColor.rgb *= 1.0 - win * up * 0.45;
+          if (uPlain < 0.5) {
+            // dark glass still catches a little of the street's colour; ledges mark the floors; grime below
+            totalEmissiveRadiance += mix(uAlt, uWinCol, h21(c * 1.9)) * win * up * (1.0 - on) * 0.022 * (0.3 + g.y);
+            diffuseColor.rgb *= 1.0 + 0.55 * step(0.93, f.y) * up - 0.3 * step(f.y, 0.05) * up;
+            diffuseColor.rgb *= 0.72 + 0.28 * smoothstep(26.0, 120.0, p.y);
+          }
           if (uShop > 0.5 && abs(vON.z) > 0.5 && p.y < shopTop) {
             // a lit shopfront under each building: glass with mullions, a dark door now and then
             float bay = floor(vWP.x / 18.0), fx = fract(vWP.x / 18.0);
@@ -310,6 +339,7 @@ function r3BuildWorld(S) {
   F.scene.add(W3);
   F.signBack = F.signBack || new T.MeshStandardMaterial({ color: '#0b0812', roughness: 0.6 });
   F.moon = F.rain = F.refl = F.dance = F.exitDoor = null;
+  F.road = F.dashes = F.crowd = F.shafts = F.pools = null;
   F.signs = [];
   F.decals = new Map(); // their planes live in W3, so they are freed with it
   F.decalT = 0;
@@ -355,7 +385,7 @@ function r3BuildWorld(S) {
     new T.HemisphereLight(
       r3Hex(S.sky[1]).lerp(new T.Color('#9a8cff'), 0.35),
       new T.Color(S.ground[1]),
-      tunnel ? 0.9 : 0.3
+      tunnel ? 1.7 : 0.34
     )
   );
   const moon = new T.DirectionalLight(S.moon, 1.4);
@@ -385,7 +415,7 @@ function r3BuildWorld(S) {
     rg = rc.getContext('2d');
   g.fillStyle = S.ground[0];
   g.fillRect(0, 0, gw, gh);
-  rg.fillStyle = wet ? '#8c8c8c' : '#cfcfcf';
+  rg.fillStyle = wet || tunnel ? '#8c8c8c' : '#cfcfcf'; // the tunnels never quite dry
   rg.fillRect(0, 0, gw, gh);
   for (let i = 0; i < 2600; i++) {
     g.fillStyle = r() < 0.5 ? 'rgba(255,255,255,0.035)' : 'rgba(0,0,0,0.12)';
@@ -402,7 +432,7 @@ function r3BuildWorld(S) {
     for (let k = 0; k < 6; k++) g.lineTo((x += rr(-40, 40)), (y += rr(-18, 18)));
     g.stroke();
   }
-  if (wet)
+  if (wet || tunnel)
     for (let i = 0; i < 12; i++) {
       const x = r() * gw,
         y = r() * gh,
@@ -437,15 +467,18 @@ function r3BuildWorld(S) {
   const depth = (FY1 - FY0) * DZ + 260;
   const road = new T.Mesh(
     new T.PlaneGeometry(len, depth),
-    new T.MeshStandardMaterial({
-      map: gt,
-      roughnessMap: rt,
-      roughness: 1,
-      metalness: matrix ? 0.4 : 0.15,
-      envMapIntensity: wet ? 0.9 : 0.4,
-      color: matrix ? '#203040' : wet ? '#5a5466' : '#8a8494'
-    })
+    r3WetRoad(
+      new T.MeshStandardMaterial({
+        map: gt,
+        roughnessMap: rt,
+        roughness: 1,
+        metalness: matrix ? 0.4 : 0.15,
+        envMapIntensity: wet ? 0.9 : 0.4,
+        color: matrix ? '#203040' : wet ? '#5a5466' : '#8a8494'
+      })
+    )
   );
+  F.road = road;
   road.rotation.x = -Math.PI / 2;
   road.receiveShadow = true;
   road.position.set(len / 2 - 300, 0, depth / 2 - 4);
@@ -463,6 +496,7 @@ function r3BuildWorld(S) {
     dm.setMatrixAt(i, M);
   }
   W3.add(dm);
+  F.dashes = dm;
   // the kerb and the pavement under the shopfronts
   const back = -14 * DZ;
   const kerb = new T.Mesh(
@@ -520,7 +554,7 @@ function r3BuildWorld(S) {
   }
   const alt = S.signs && S.signs.length ? S.signs[0][1] : S.moon;
   const frontMat = tunnel
-    ? r3Facade({ alt, cw: 9, ch: 9, win: S.win, glow: 0.5, density: 0.012, wire: false })
+    ? r3Facade({ alt, cw: 9, ch: 9, win: S.win, glow: 0.5, density: 0.012, wire: false, plain: true })
     : r3Facade({ alt, cw: 11, ch: 13, win: S.win, glow: 0.9, density: 0.16, shop: S.win, wire: matrix });
   F.facades = [frontMat];
   if (!tunnel) {
@@ -650,6 +684,15 @@ function r3BuildWorld(S) {
   if (S.grid || matrix) r3Grid(W3, S, len, depth);
   if (!tunnel) r3Moon(W3, S);
   if (!tunnel) r3BuildCity(W3, S, len, r);
+  // its own dice, so dressing the street never moves a building or a sign
+  if (!matrix) r3Dress(W3, S, front, len, srng(len * 31 + (S.name || '').length), fixed.length > 0);
+  if (!matrix)
+    r3Shafts(
+      W3,
+      F.lamps.filter(l => !l.sign).map(l => ({ x: l.x, y: l.y + 4, z: l.z, col: l.col })),
+      110,
+      tunnel ? 0.12 : 0.3
+    );
   r3Rain(W3, S);
   // the exit: a gate of light at the end of the street
   const gate = new T.Mesh(
@@ -886,6 +929,7 @@ function r3UpdateWorld(S) {
     F.rain.geometry.setDrawRange(0, lowFx() ? 900 : 2800);
   }
   if (F.refl) F.refl.visible = wet;
+  F.wetNow = wet || !!S.matrix || !!S.grid || !!S.tunnel; // polished floors mirror too
   const fog = wx === 'fog';
   F.scene.fog.near = fog ? 380 : F.fogNear;
   F.scene.fog.far = fog ? 1300 : 2600;

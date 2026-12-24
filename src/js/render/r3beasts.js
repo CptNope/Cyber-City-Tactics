@@ -724,6 +724,7 @@ function r3PlaceBeast(o, e) {
             ? 1
             : sc,
     Zw = zOf(e.y);
+  if (!passive) r3TeamLight(o, e);
   o.root.visible = fa > 0 && !blink && !gone;
   o.shadow.visible = fa > 0 && !gone;
   o.shadow.position.set(e.x, 0.4, Zw);
