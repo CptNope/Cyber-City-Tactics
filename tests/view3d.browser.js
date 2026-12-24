@@ -122,6 +122,44 @@ const sample = () => {
         elbows.every(c => c < 0),
         `elbows bend back on both arms (${elbows.map(c => c.toFixed(1)).join(', ')})`
       );
+      // the street layer: the road mirrors the scene, figures carry their side's light, a broken crate bursts
+      const street = await page.evaluate(() => {
+        const keep = prefs.gfx;
+        prefs.gfx = 'high';
+        G.props.push({ kind: 'crate', x: PL[0].x + 60, y: 220, z: 0 });
+        render();
+        render();
+        const mirror = R3_MIRROR.uMirK.value;
+        G.props.pop();
+        G.t++;
+        render();
+        const foe = G.ents.find(e => e.kind === 'ganger'),
+          o = {
+            mirror,
+            chunks: R3.chunks.list.length,
+            crowd: R3.crowd && R3.crowd.list.length,
+            sides: [R3.pool.get(PL[0]).teamCol, R3.pool.get(foe).teamCol]
+          };
+        const gl = R3.r.getContext();
+        o.err = gl.getError();
+        prefs.gfx = 'low';
+        render();
+        o.low = R3_MIRROR.uMirK.value;
+        prefs.gfx = keep;
+        render();
+        return o;
+      });
+      ok(
+        street.mirror === 1 && street.low === 0,
+        'a wet road mirrors the street at full quality, and not on Low'
+      );
+      ok(street.chunks > 5, `a broken crate bursts into pieces (${street.chunks})`);
+      ok(street.crowd > 5, `onlookers line the pavement (${street.crowd})`);
+      ok(
+        street.sides[0] !== street.sides[1],
+        `runners and foes are lit in different colours (${street.sides})`
+      );
+      ok(street.err === 0, 'with no WebGL errors');
       const t = await page.evaluate(() => {
         const t0 = performance.now();
         for (let i = 0; i < 10; i++) render();

@@ -121,7 +121,7 @@ function r3Ready() {
     r.setPixelRatio(1);
     r.shadowMap.type = THREE.PCFShadowMap;
     r.toneMapping = THREE.ACESFilmicToneMapping;
-    r.toneMappingExposure = 0.95;
+    r.toneMappingExposure = 1.05;
     r.outputColorSpace = THREE.SRGBColorSpace;
     R3.r = r;
     R3.cv = cv;
@@ -133,7 +133,7 @@ function r3Ready() {
     cvs.parentNode.insertBefore(cv, cvs);
     R3.scene = new THREE.Scene();
     R3.cam = new THREE.PerspectiveCamera(R3_FOV, 16 / 9, 8, 6000);
-    R3.bloom = new THREE.UnrealBloomPass(new THREE.Vector2(256, 256), 0.85, 0.55, 0.82);
+    R3.bloom = new THREE.UnrealBloomPass(new THREE.Vector2(256, 256), 0.6, 0.5, 0.9);
     R3.bloomOn = null;
     R3.v = new THREE.Vector3();
     R3.v2 = new THREE.Vector3();
@@ -204,14 +204,19 @@ function r3Camera(shx, shy) {
     tz = zOf(R3_MIDY),
     d = VH / (2 * Math.tan((R3_FOV * Math.PI) / 360)),
     fx = r3CamFx(),
-    sx = tx + fx.sway + fx.px;
+    fc = r3FightCam(), // in on the fight (render/r3street.js)
+    zoom = fx.zoom * fc.z,
+    // closer in, the lane rides higher on the screen, so the nearest lane's feet stay in the picture
+    ly = R3_MIDY - (FY1 - R3_MIDY) * Math.max(0, zoom - 1),
+    ax = fx.px + fc.px,
+    sx = tx + fx.sway + ax;
   cam.aspect = W / VH;
   cam.position.set(sx, d * Math.sin(TILT) + fx.dy, tz + d * Math.cos(TILT));
-  cam.lookAt(tx + fx.px, fx.dy * 0.4, tz);
-  cam.zoom = fx.zoom;
+  cam.lookAt(tx + ax, fx.dy * 0.4, tz);
+  cam.zoom = zoom;
   // the middle lane sits BAND + 216 down the view, not at its centre: shift the frustum, not the camera,
   // so the picture keeps its angle
-  cam.setViewOffset(W, VH, 0, -(BAND + R3_MIDY - VH / 2) + shy, W, VH);
+  cam.setViewOffset(W, VH, 0, -(BAND + ly - VH / 2) + shy, W, VH);
   cam.updateProjectionMatrix();
   cam.updateMatrixWorld();
   R3.k = Math.cos(TILT); // how much shorter heights look than in 2D
@@ -253,6 +258,9 @@ function r3Render(shx, shy) {
   r3UpdateFigs();
   r3UpdateFx();
   r3Decals();
+  r3UpdateCrowd();
+  r3UpdateChunks();
+  r3Mirror();
   // the 2D street's reflection list is filled by the drawers above and only read by the 2D view: empty it
   // every frame, or it grows without end while the Sprawl is drawn in 3D
   REFL.length = 0;
@@ -261,6 +269,7 @@ function r3Render(shx, shy) {
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.clearRect(0, 0, cvs.width, cvs.height);
   ctx.setTransform(SCALE, 0, 0, SCALE, 0, 0);
+  r3Vignette();
   r3Overlays();
   ctx.setTransform(SCALE, 0, 0, SCALE, 0, 0);
 }

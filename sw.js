@@ -10,7 +10,7 @@
  */
 
 /* BUILD:MANIFEST */
-const VERSION = 'b161af19f1cb';
+const VERSION = '503540cc6bfd';
 const PRECACHE = [
   './',
   'index.html',
@@ -78,6 +78,7 @@ const PRECACHE = [
   'src/js/render/r3beasts.js',
   'src/js/render/r3fx.js',
   'src/js/render/r3world.js',
+  'src/js/render/r3street.js',
   'src/js/ui/attract.js',
   'src/js/ui/screens.js',
   'src/js/ui/overlay.js',
