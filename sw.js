@@ -10,7 +10,7 @@
  */
 
 /* BUILD:MANIFEST */
-const VERSION = 'b64edea62638';
+const VERSION = '9c104d6dccad';
 const PRECACHE = [
   './',
   'index.html',
@@ -32,6 +32,7 @@ const PRECACHE = [
   'src/js/data/legend-data.js',
   'src/js/systems/legend.js',
   'src/js/systems/story.js',
+  'src/js/systems/soundscape.js',
   'src/js/systems/skills.js',
   'src/js/systems/haggle.js',
   'src/js/game/state.js',

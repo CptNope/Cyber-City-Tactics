@@ -145,6 +145,7 @@ const NET = {
   rIn: null,
   rCnt: {},
   sfxQ: [],
+  sfxAt: '',
   inUpd: false,
   hmode: '',
   // guest
@@ -1007,6 +1008,7 @@ function netHostTick() {
   }
   if (tick % 2) return;
   NET.sfxOut = NET.sfxQ.splice(0);
+  NET.sfxAt = '';
   for (const q of NET.peers) {
     const dc = q.dc;
     if (!dc || dc.readyState !== 'open' || dc.bufferedAmount > 1 << 20) continue;
@@ -1017,9 +1019,12 @@ function netHostTick() {
 function netHookSfx() {
   for (const k of Object.keys(sfx)) {
     const f = sfx[k];
-    if (typeof f !== 'function') continue;
+    if (typeof f !== 'function' || k === 'at') continue;
     sfx[k] = function () {
-      if (NET.inUpd && NET.live && NET.sfxQ.length < 24) {
+      if (NET.inUpd && NET.live && NET.sfxQ.length < 40) {
+        // where it came from, whenever that changes (sfx.at on the other side)
+        const at = A.at == null ? '' : Math.round(A.at);
+        if (at !== NET.sfxAt) NET.sfxQ.push(['at', (NET.sfxAt = at)]);
         const a = [k];
         for (const x of arguments) if (typeof x === 'number' || typeof x === 'string') a.push(x);
         NET.sfxQ.push(a);
@@ -1139,6 +1144,7 @@ function netApply(s) {
   if (!!s.rn !== G.rain.length > 0) makeRain(!!s.rn);
   if (s.mu && typeof M !== 'undefined' && M.cur !== s.mu) musicPlay(s.mu);
   for (const a of s.sx) if (typeof sfx[a[0]] === 'function') sfx[a[0]].apply(sfx, a.slice(1));
+  A.at = null;
   NET.hm = s.hm;
   // first picture: say which runner is yours
   const me = PL[NET.me];

@@ -65,6 +65,7 @@ function frame(now) {
       n++;
     }
     if (acc >= STEP) acc = acc % STEP; // drop the backlog instead of fast-forwarding
+    soundFrame(n);
     lerpRender(acc / STEP);
     if (tick % 6 === 0) updateTouchUI();
     loopErr = 0; // a clean frame

@@ -929,6 +929,7 @@ function renderHud(r3) {
     drawHud();
     drawCut();
     drawToasts();
+    drawCaptions();
     ctx.restore();
     drawHudTop();
   }

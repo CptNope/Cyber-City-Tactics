@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-fZM1GFRUs30V9Ac3Xin2zQddwqk6+rZ94b4IJzfcPc8='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self' https://cct-lobby.jca2016satx.workers.dev http://localhost:* http://127.0.0.1:*; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-paA3dd3ts0yQpERS+AF7oPxPCRTRxuXjEkqiXzE9eAM='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self' https://cct-lobby.jca2016satx.workers.dev http://localhost:* http://127.0.0.1:*; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
 <title>Cyber City Tactics</title>
 <meta name="description" content="A vector brawler RPG for one to four players, couch or online: a six-district campaign, an open-world Sprawl, Arena waves, driving, drone and flight jobs, skill trees, legendaries and secrets. Plays offline.">
 <meta property="og:title" content="Cyber City Tactics">
@@ -1754,7 +1754,7 @@ const BUNDLED = true;
 /* ===== src/js/version.js ===== */
 /* Cyber City Tactics · src/js/version.js
  * Written by tools/build.mjs. Do not edit by hand. */
-const APP_VERSION = '2.0.0+b64edea';
+const APP_VERSION = '2.0.0+9c104d6';
 
 /* ===== src/js/core/canvas.js ===== */
 /* Cyber City Tactics · src/js/core/canvas.js
@@ -2043,6 +2043,11 @@ store.load = k => {
 const prefs = Object.assign(
   {
     sound: true,
+    vsfx: 'mid', // effects: 'low', 'mid' or 'high'
+    vmus: 'mid', // and the music
+    city: 'mid', // the city around you (rain, crowds, engines): or 'off'
+    mono: false, // everything in the middle, for one ear or one speaker
+    captions: false, // warnings written on the screen
     music: true,
     shake: true,
     haptics: true,
@@ -2071,6 +2076,7 @@ const prefs = Object.assign(
 const goodCol = () => (prefs.cb ? '#45d2ff' : '#7dffb0');
 const badCol = () => (prefs.cb ? '#ffa630' : '#ff3d8b');
 function applyPrefs() {
+  if (typeof A !== 'undefined') A.mix();
   if (!isObj(prefs.keys)) prefs.keys = {};
   RM =
     prefs.motion === 'reduced'
@@ -2169,30 +2175,138 @@ function savePrefs() {
 /* ===== src/js/core/audio.js ===== */
 /* Cyber City Tactics · src/js/core/audio.js
  * Web Audio setup and the sound effects (sfx.*). Everything is synthesized; there are no audio files.
+ *
+ *   effects ─┬─ pan ─ master ─┬──────────── limiter ─ speakers
+ *            │                └─ echo of the place ─┘
+ *   the city ┘ (systems/soundscape.js)      music ─ muffle ─┘   (then a soft ceiling)
+ *
+ * Where a sound comes from: the game sets A.at to a spot on the street (from(e)) while it steps a fighter, a
+ * shot or a car, and whatever that thing plays is panned to it. With A.at null a sound is in the middle.
  * Loaded as a classic script: every file shares one global scope, in the order listed in index.html. */
 /* ================= audio ================= */
+const VOLS = { off: 0, low: 0.45, mid: 1, high: 1.5 }; // Settings: Quiet, Normal, Loud
+const PANS = 9; // left to right, in steps: a panner each, shared by every sound there
 const A = {
   ac: null,
   master: null,
   mus: null,
+  at: null, // street x of whatever is being stepped, or null
+  place: '',
   unlock() {
     if (!this.ac) {
       try {
-        this.ac = new (window.AudioContext || window.webkitAudioContext)();
-        this.master = this.ac.createGain();
-        this.master.gain.value = 1;
-        this.master.connect(this.ac.destination);
-        this.mus = this.ac.createGain();
-        this.mus.gain.value = prefs.music ? 0.55 : 0;
-        // music runs through a low-pass that closes down when a runner is close to flatlining
-        this.lp = this.ac.createBiquadFilter();
-        this.lp.type = 'lowpass';
-        this.lp.frequency.value = 20000;
-        this.mus.connect(this.lp).connect(this.ac.destination);
+        this.build(new (window.AudioContext || window.webkitAudioContext)());
       } catch (e) {}
     }
     // iOS reports 'interrupted' after a call or a trip to the background: anything but running gets a resume
     if (this.ac && this.ac.state !== 'running' && this.ac.state !== 'closed') this.ac.resume();
+  },
+  /** The whole graph, on any context: the page's own, or an offline one (tools/capture.mjs). */
+  build(ac) {
+    const gain = (v, to) => {
+      const g = ac.createGain();
+      g.gain.value = v;
+      if (to) g.connect(to);
+      return g;
+    };
+    this.ac = ac;
+    this.place = '';
+    this.noiseBuf = null;
+    // a limiter on everything, so a room full of explosions gets dense instead of distorted
+    const lim = ac.createDynamicsCompressor();
+    lim.threshold.value = -9;
+    lim.knee.value = 8;
+    lim.ratio.value = 12;
+    lim.attack.value = 0.003;
+    lim.release.value = 0.16;
+    // (browsers boost a compressor's output by themselves: this takes it back off)
+    // and a soft ceiling after it, for the first few milliseconds the limiter is too slow to catch: a straight
+    // line up to 0.7, then rounded over so nothing ever goes past 1
+    const top = ac.createWaveShaper(),
+      curve = new Float32Array(4097);
+    for (let i = 0; i < curve.length; i++) {
+      const x = (i / 2048 - 1) * 4,
+        m = Math.abs(x);
+      curve[i] = Math.sign(x) * (m < 0.7 ? m : 0.7 + 0.29 * Math.tanh((m - 0.7) / 0.29));
+    }
+    top.curve = curve;
+    top.connect(ac.destination);
+    this.end = gain(0.94 / 4, top); // (the curve covers four times full volume)
+    this.end.channelCountMode = 'explicit';
+    lim.connect(this.end);
+    this.out = lim;
+    this.master = gain(1, lim);
+    this.amb = gain(1, lim);
+    // the echo: every effect sends a little to it, and how much depends on where you are
+    this.wet = gain(0, lim);
+    this.verb = ac.createConvolver();
+    this.verb.connect(this.wet);
+    this.master.connect(this.verb);
+    // music runs through a low-pass that closes down when a runner is close to flatlining
+    this.lp = ac.createBiquadFilter();
+    this.lp.type = 'lowpass';
+    this.lp.frequency.value = 20000;
+    this.lp.connect(lim);
+    this.mus = gain(0, this.lp);
+    this.pans = [];
+    this.mix();
+  },
+  /** Volumes from Settings. */
+  mix() {
+    if (!this.end) return;
+    this.end.channelCount = prefs.mono ? 1 : 2; // Mono sound folds everything to the middle, the echo included
+    this.master.gain.value = VOLS[prefs.vsfx] || 1;
+    this.mus.gain.value = prefs.music ? 0.72 * (VOLS[prefs.vmus] || 1) : 0;
+    this.amb.gain.value = prefs.sound ? 0.3 * (prefs.city in VOLS ? VOLS[prefs.city] : 1) : 0; // well under the fight
+  },
+  /** The echo of a kind of place (PLACES in systems/soundscape.js): a burst of noise dying away. */
+  echo(id, P) {
+    if (!this.ac || this.place === id) return;
+    this.place = id;
+    const ac = this.ac,
+      n = Math.max(1, Math.floor(ac.sampleRate * P.len)),
+      b = ac.createBuffer(2, n, ac.sampleRate);
+    for (let ch = 0; ch < 2; ch++) {
+      const c = b.getChannelData(ch);
+      let lp = 0;
+      for (let i = 0; i < n; i++) {
+        const k = i / n;
+        // the tail loses its top end as it dies, the way real rooms do
+        lp += (Math.random() * 2 - 1 - lp) * (P.bright * (1 - k * 0.75));
+        c[i] = lp * Math.pow(1 - k, P.fall || 3);
+      }
+      // a slap or two off the nearest walls
+      for (const [t, v] of P.slaps || []) {
+        const j = Math.floor(ac.sampleRate * (t + ch * 0.007));
+        for (let i = 0; i < 40 && j + i < n; i++) c[j + i] += v * (1 - i / 40) * (i % 2 ? -1 : 1);
+      }
+    }
+    this.wet.gain.value = 0;
+    this.verb.buffer = b;
+    this.wet.gain.setTargetAtTime(P.wet, ac.currentTime + 0.05, 0.2);
+  },
+  /** Which side a sound at street x is on (-1 to 1), and how loud: it fades once it's off the screen. */
+  where(x) {
+    if (x == null || typeof G === 'undefined') return [0, 1];
+    const off = x - (G.camX || 0) - W / 2,
+      past = Math.max(0, Math.abs(off) - W / 2);
+    return [clamp(off / (W / 2), -1, 1) * 0.8, 1 / (1 + past / 140)];
+  },
+  spot(x) {
+    const [pan, k] = this.where(x);
+    return [this.side(pan), k];
+  },
+  /** A panner from -1 (left) to 1 (right). Mono in Settings puts everything in the middle. */
+  side(pan) {
+    if (prefs.mono || !this.ac.createStereoPanner) return this.master;
+    const i = Math.round(((pan + 1) / 2) * (PANS - 1));
+    if (i === (PANS - 1) / 2) return this.master;
+    if (!this.pans[i]) {
+      const p = (this.pans[i] = this.ac.createStereoPanner());
+      p.pan.value = (i / (PANS - 1)) * 2 - 1;
+      p.connect(this.master);
+    }
+    return this.pans[i];
   },
   osc(dest, f, t, d, type, v, slide) {
     const a = this.ac;
@@ -2200,132 +2314,204 @@ const A = {
       g = a.createGain();
     o.type = type || 'square';
     o.frequency.setValueAtTime(f, t);
-    if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, f + slide), t + d);
+    if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(24, f + slide), t + d);
     g.gain.setValueAtTime(v, t);
     g.gain.exponentialRampToValueAtTime(0.0001, t + d);
     o.connect(g).connect(dest);
     o.start(t);
     o.stop(t + d + 0.02);
   },
-  nz(dest, t, d, v, cut, hp) {
-    const a = this.ac;
-    const n = Math.max(1, Math.floor(a.sampleRate * d)),
-      b = a.createBuffer(1, n, a.sampleRate),
-      c = b.getChannelData(0);
-    for (let i = 0; i < n; i++) c[i] = (Math.random() * 2 - 1) * (1 - i / n);
-    const s = a.createBufferSource(),
+  /** Two seconds of white noise, made once: every noisy sound plays a piece of it. */
+  white() {
+    return this.noiseBuf || (this.noiseBuf = this.static(1, 2));
+  },
+  /** Noise with its own left and right, for the weather and the crowd: it sounds all around you. */
+  static(chans, secs) {
+    const n = Math.floor(this.ac.sampleRate * secs),
+      b = this.ac.createBuffer(chans, n, this.ac.sampleRate);
+    for (let ch = 0; ch < chans; ch++) {
+      const c = b.getChannelData(ch);
+      for (let i = 0; i < n; i++) c[i] = Math.random() * 2 - 1;
+    }
+    return b;
+  },
+  /** Filtered noise. hp: true for a high-pass, or a filter type; to: where the filter slides to by the end. */
+  nz(dest, t, d, v, cut, hp, to, q) {
+    const a = this.ac,
+      s = a.createBufferSource(),
       f = a.createBiquadFilter(),
       g = a.createGain();
-    s.buffer = b;
-    f.type = hp ? 'highpass' : 'lowpass';
-    f.frequency.value = cut || 2400;
-    g.gain.value = v;
+    s.buffer = this.white();
+    f.type = typeof hp === 'string' ? hp : hp ? 'highpass' : 'lowpass';
+    f.frequency.setValueAtTime(cut || 2400, t);
+    if (to) f.frequency.exponentialRampToValueAtTime(to, t + d);
+    if (q) f.Q.value = q;
+    g.gain.setValueAtTime(v, t);
+    g.gain.linearRampToValueAtTime(0, t + d);
     s.connect(f).connect(g).connect(dest);
-    s.start(t);
+    s.start(t, Math.random() * Math.max(0, 1.9 - d));
+    s.stop(t + d + 0.02);
   },
   muffle(on) {
     if (!this.lp || this.muffled === on) return;
     this.muffled = on;
     this.lp.frequency.setTargetAtTime(on ? 700 : 20000, this.ac.currentTime, on ? 0.25 : 0.6);
   },
-  tone(f, d, type, v, slide) {
+  /** A note. wait: seconds from now. */
+  tone(f, d, type, v, slide, wait) {
     if (!this.ac || !prefs.sound) return;
-    this.osc(this.master, f, this.ac.currentTime, d, type, v || 0.06, slide);
+    const [to, k] = this.spot(this.at);
+    this.osc(to, f, this.ac.currentTime + (wait || 0), d, type, (v || 0.06) * k, slide);
   },
-  noise(d, v, cut) {
+  /** A noise, filtered as in nz(). */
+  noise(d, v, cut, hp, to, wait, q) {
     if (!this.ac || !prefs.sound) return;
-    this.nz(this.master, this.ac.currentTime, d, v || 0.12, cut);
+    const [dst, k] = this.spot(this.at);
+    this.nz(dst, this.ac.currentTime + (wait || 0), d, (v || 0.12) * k, cut, hp, to, q);
   }
 };
+/** How loud to play something that may be repeating fast (a machine gun, a flurry): each repeat sits further back. */
+function again(k, gap) {
+  const t = A.ac ? A.ac.currentTime : 0,
+    was = again[k] || [-9, 1],
+    v = t - was[0] < gap ? Math.max(0.28, was[1] * 0.7) : 1;
+  again[k] = [t, v];
+  return v;
+}
+/** What's being stepped now: its sounds come from where it stands. from(null) puts them back in the middle. */
+function from(e) {
+  A.at = e ? e.x : null;
+}
+// no two punches land alike: a few percent either way
+const vary = n => 1 + (Math.random() * 2 - 1) * (n || 0.06);
 const sfx = {
+  // where the next sounds come from; only used to tell a friend online (modes/net.js)
+  at(x) {
+    A.at = typeof x === 'number' ? x : null;
+  },
   // rise: how far into a combo (0-40); each hit lands a little higher, so a long combo sings
   hit(rise) {
-    const p = 1 + (rise || 0) * 0.015;
-    A.noise(0.07, 0.18, 1800 * p);
-    A.tone(160 * p, 0.08, 'square', 0.05, -80);
+    const p = (1 + (rise || 0) * 0.015) * vary(),
+      v = again('hit', 0.06);
+    A.noise(0.045, 0.3 * v, 2300 * p, 'bandpass', 900 * p, 0, 0.8); // knuckles
+    A.tone(210 * p, 0.1, 'sine', 0.2 * v, -145 * p); // the body behind them
+    A.tone(160 * p, 0.05, 'square', 0.035, -80);
   },
   heavy(rise) {
-    const p = 1 + (rise || 0) * 0.012;
-    A.noise(0.14, 0.25, 900 * p);
-    A.tone(110 * p, 0.15, 'square', 0.07, -60);
-    A.tone(55, 0.22, 'sine', 0.09, -25); // the body of it
+    const p = (1 + (rise || 0) * 0.012) * vary();
+    A.noise(0.05, 0.34, 3000 * p, 'bandpass', 1100, 0, 0.7);
+    A.noise(0.2, 0.3, 1100 * p, false, 180);
+    A.tone(135 * p, 0.24, 'sine', 0.34, -98 * p);
+    A.tone(110 * p, 0.12, 'square', 0.045, -60);
   },
   // a crit's bright crack on top of the hit
   crack() {
-    A.noise(0.04, 0.12, 6500);
-    A.tone(2200, 0.04, 'square', 0.025, -1400);
+    A.noise(0.035, 0.2, 5200, true);
+    A.tone(2400 * vary(), 0.05, 'square', 0.025, -1500);
+    A.noise(0.12, 0.05, 6500, true, 3000, 0.03);
   },
   // the blow that drops them: a low thump under everything
   ko() {
-    A.tone(70, 0.32, 'sine', 0.12, -45);
-    A.noise(0.2, 0.16, 500);
+    A.tone(82, 0.5, 'sine', 0.36, -52);
+    A.noise(0.3, 0.26, 700, false, 90);
+    A.noise(0.09, 0.1, 380, false, 120, 0.2); // and they hit the ground
   },
   // combo callouts: a rising sting, one note more each time
   beat(i) {
     const notes = [523, 659, 784, 1047, 1319];
     for (let k = 0; k <= Math.min(i + 1, 4); k++)
-      setTimeout(() => A.tone(notes[k], 0.12 + (k === i + 1 ? 0.15 : 0), 'square', 0.035), k * 55);
+      A.tone(notes[k], 0.12 + (k === i + 1 ? 0.15 : 0), 'square', 0.035, 0, k * 0.055);
   },
   whiff() {
-    A.noise(0.05, 0.05, 4000);
+    const p = vary(0.15);
+    A.noise(0.11, 0.09, 700 * p, 'bandpass', 2600 * p, 0, 1.4);
   },
   shot() {
-    A.noise(0.13, 0.22, 3200);
-    A.tone(520, 0.07, 'square', 0.04, -420);
+    const p = vary(),
+      v = again('shot', 0.3);
+    A.noise(0.025, 0.4 * v, 2500, true); // the crack
+    A.noise(0.17, 0.3 * v, 3200 * p, false, 300); // the report
+    A.tone(230 * p, 0.1, 'sine', 0.22 * v, -180 * p);
+    if (v > 0.9) A.noise(0.32, 0.05, 900, false, 200, 0.05); // rolling away down the street
   },
   click() {
     A.tone(1400, 0.03, 'square', 0.03);
   },
   clank() {
-    A.tone(1800, 0.06, 'square', 0.04, -900);
-    A.noise(0.05, 0.08, 5000);
+    const p = vary(0.1);
+    for (const [f, v, d] of [
+      [1240, 0.055, 0.22],
+      [1973, 0.045, 0.16],
+      [3170, 0.03, 0.1]
+    ])
+      A.tone(f * p, d, 'triangle', v, -f * 0.02);
+    A.noise(0.04, 0.16, 4200, true);
   },
   spell() {
-    A.tone(260, 0.35, 'sawtooth', 0.05, 700);
-    A.tone(390, 0.35, 'triangle', 0.04, 900);
+    A.tone(260, 0.35, 'sawtooth', 0.04, 700);
+    A.tone(263, 0.35, 'sawtooth', 0.03, 712);
+    A.tone(390, 0.38, 'triangle', 0.045, 900);
+    A.noise(0.4, 0.07, 500, 'bandpass', 4500, 0, 2);
   },
   heal() {
     A.tone(523, 0.2, 'triangle', 0.05);
-    setTimeout(() => A.tone(784, 0.3, 'triangle', 0.05), 120);
+    A.tone(784, 0.3, 'triangle', 0.05, 0, 0.12);
+    A.tone(1046, 0.4, 'sine', 0.025, 0, 0.2);
   },
   boom() {
-    A.noise(0.35, 0.3, 700);
-    A.tone(90, 0.3, 'sawtooth', 0.06, -50);
+    const p = vary(),
+      v = again('boom', 0.25);
+    A.noise(0.05, 0.4 * v, 1800, true);
+    A.noise(0.75, 0.42 * v, 1500 * p, false, 90);
+    A.tone(95 * p, 0.7, 'sine', 0.42 * v, -70);
+    for (let i = 0; i < 4; i++)
+      A.noise(0.05, 0.06, 2600 * vary(0.4), 'bandpass', 0, 0.22 + i * 0.09 * vary(0.5), 3); // debris
   },
   coin() {
     A.tone(988, 0.06, 'square', 0.04);
-    setTimeout(() => A.tone(1480, 0.1, 'square', 0.04), 55);
+    A.tone(1480, 0.1, 'square', 0.04, 0, 0.055);
   },
   jump() {
     A.tone(300, 0.12, 'triangle', 0.05, 250);
+    A.noise(0.09, 0.05, 500, 'bandpass', 1500, 0, 1.2);
   },
   roll() {
-    A.noise(0.12, 0.08, 1200);
+    A.noise(0.16, 0.11, 500, 'bandpass', 1500, 0, 0.9);
+    A.tone(90, 0.1, 'sine', 0.08, -40, 0.1);
   },
   hurt() {
-    A.tone(220, 0.18, 'sawtooth', 0.06, -140);
+    const p = vary();
+    A.tone(220 * p, 0.18, 'sawtooth', 0.05, -140);
+    A.tone(120 * p, 0.16, 'sine', 0.2, -80);
+    A.noise(0.06, 0.16, 1400, false, 400);
   },
   zap() {
-    A.tone(880, 0.12, 'sawtooth', 0.035, -600);
+    A.tone(880 * vary(), 0.12, 'sawtooth', 0.035, -600);
+    for (let i = 0; i < 3; i++) A.noise(0.025, 0.09, 5000 * vary(0.3), 'bandpass', 0, i * 0.035, 4);
   },
   grab() {
-    A.tone(200, 0.06, 'square', 0.05, 80);
+    A.tone(200, 0.06, 'square', 0.04, 80);
+    A.noise(0.08, 0.12, 900, false, 300);
   },
   buy() {
     A.tone(660, 0.07, 'square', 0.04);
-    setTimeout(() => A.tone(990, 0.12, 'square', 0.04), 70);
+    A.tone(990, 0.12, 'square', 0.04, 0, 0.07);
   },
   loot() {
     A.tone(740, 0.08, 'triangle', 0.05);
-    setTimeout(() => A.tone(1110, 0.08, 'triangle', 0.05), 80);
-    setTimeout(() => A.tone(1480, 0.14, 'triangle', 0.05), 160);
+    A.tone(1110, 0.08, 'triangle', 0.05, 0, 0.08);
+    A.tone(1480, 0.14, 'triangle', 0.05, 0, 0.16);
   },
   level() {
-    [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => A.tone(f, 0.18, 'square', 0.05), i * 90));
+    [523, 659, 784, 1047].forEach((f, i) => A.tone(f, 0.18, 'square', 0.05, 0, i * 0.09));
   },
   talk() {
     A.tone(700, 0.04, 'triangle', 0.03);
-    setTimeout(() => A.tone(560, 0.05, 'triangle', 0.03), 50);
+    A.tone(560, 0.05, 'triangle', 0.03, 0, 0.05);
+  },
+  // a sound that is a warning: played, and written on the screen if captions are on (systems/soundscape.js)
+  cue(name) {
+    cuePlay(name);
   }
 };
 
@@ -2474,6 +2660,52 @@ function musicPlay(name) {
   M.step = 0;
   if (A.ac) M.next = A.ac.currentTime + 0.08;
 }
+/** One sixteenth of a song at time t, into `out`: the bass in the middle, the arpeggio stepping side to side. */
+function songStep(S, step, t, out, calm) {
+  const spb = 60 / S.bpm / 4,
+    st = step % 16,
+    root = S.root + S.prog[Math.floor(step / 16) % S.prog.length];
+  const b = S.bass[st];
+  if (b && b !== '.') {
+    const f = midi(root - 12 + ({ r: 0, f: 7, o: 12 }[b] || 0));
+    A.osc(out, f, t, spb * 1.7, 'triangle', 0.11);
+    if (!calm) A.osc(out, f * 2.005, t, spb * 0.9, 'sawtooth', 0.012); // a little edge, so small speakers have a bass line
+  }
+  const ar = S.arp[st];
+  if (ar && ar !== '.')
+    A.osc(
+      musicSide(out, st % 4 < 2 ? 0 : 1),
+      midi(root + 12 + MINOR[+ar]),
+      t,
+      spb * 0.8,
+      'square',
+      calm ? 0.014 : 0.022
+    );
+  const L = S.lead[step % S.lead.length];
+  if (!calm && L && L !== '.') {
+    const f = midi(root + 24 + MINOR[+L]);
+    A.osc(out, f, t, spb * 2.2, 'square', 0.026);
+    A.osc(musicSide(out, 1), f * 1.004, t + spb * 3, spb * 1.6, 'square', 0.007); // its echo, off to one side
+  }
+  if (!calm && S.kick[st] === 'x') A.osc(out, 150, t, 0.16, 'sine', 0.38, -112);
+  if (!calm && S.snare[st] === 's') {
+    A.nz(out, t, 0.14, 0.12, 1900);
+    A.osc(out, 190, t, 0.07, 'triangle', 0.06, -60);
+  }
+  if (S.hat[st] === 'h' && (!calm || st % 4 === 2))
+    A.nz(musicSide(out, 0), t, 0.03, st % 4 === 2 ? 0.045 : 0.03, 7000, true);
+}
+/** The left (0) or right (1) of a music bus, made the first time it's asked for. */
+function musicSide(out, right) {
+  if (prefs.mono || !A.ac.createStereoPanner) return out;
+  const k = right ? '_r' : '_l';
+  if (!out[k]) {
+    out[k] = A.ac.createStereoPanner();
+    out[k].pan.value = right ? 0.45 : -0.45;
+    out[k].connect(out);
+  }
+  return out[k];
+}
 function musicTick() {
   const a = A.ac;
   if (!a || !M.cur || !prefs.music) return;
@@ -2481,24 +2713,8 @@ function musicTick() {
   const spb = 60 / S.bpm / 4;
   if (M.next < a.currentTime - 0.2) M.next = a.currentTime + 0.05;
   while (M.next < a.currentTime + 0.15) {
-    const st = M.step % 16;
-    if (st === 0) M.calm = musicCalmNow();
-    const calm = M.calm,
-      bar = Math.floor(M.step / 16) % S.prog.length,
-      t = M.next,
-      root = S.root + S.prog[bar],
-      out = A.mus;
-    const b = S.bass[st];
-    if (b && b !== '.')
-      A.osc(out, midi(root - 12 + ({ r: 0, f: 7, o: 12 }[b] || 0)), t, spb * 1.7, 'triangle', 0.11);
-    const ar = S.arp[st];
-    if (ar && ar !== '.')
-      A.osc(out, midi(root + 12 + MINOR[+ar]), t, spb * 0.8, 'square', calm ? 0.014 : 0.022);
-    const L = S.lead[M.step % S.lead.length];
-    if (!calm && L && L !== '.') A.osc(out, midi(root + 24 + MINOR[+L]), t, spb * 2.2, 'square', 0.03);
-    if (!calm && S.kick[st] === 'x') A.osc(out, 140, t, 0.14, 'sine', 0.35, -100);
-    if (!calm && S.snare[st] === 's') A.nz(out, t, 0.12, 0.12, 1800);
-    if (S.hat[st] === 'h' && (!calm || st % 4 === 2)) A.nz(out, t, 0.03, 0.04, 7000, true);
+    if (M.step % 16 === 0) M.calm = musicCalmNow();
+    songStep(S, M.step, M.next, A.mus, M.calm);
     M.next += spb;
     M.step++;
   }
@@ -2507,7 +2723,7 @@ setInterval(musicTick, 25);
 function setMusic(on) {
   prefs.music = on;
   savePrefs();
-  if (A.mus) A.mus.gain.value = on ? 0.55 : 0;
+  A.mix();
 }
 
 /* ===== src/js/core/input.js ===== */
@@ -6380,6 +6596,558 @@ function drawCut() {
   else txt(hint, W - 10, H - 9, 11, '#a79dc2', 'right');
 }
 
+/* ===== src/js/systems/soundscape.js ===== */
+/* Cyber City Tactics · src/js/systems/soundscape.js
+ * What a place sounds like, around the fight: how it echoes, its weather, the crowd, the sea, engines, footsteps
+ * on whatever is underfoot, and the warnings, each with a caption for anyone playing without sound.
+ *
+ * soundFrame() runs once a drawn frame (main.js) and only listens: it reads the game and never changes it, so a
+ * friend online hears their own version of the same street without anything being sent.
+ * Loaded as a classic script: every file shares one global scope, in the order listed in index.html. */
+/** Echoes: length in seconds, how much of it you hear, how bright, how fast it falls, and the first slaps. */
+const PLACES = {
+  street: {
+    len: 0.9,
+    wet: 0.16,
+    bright: 0.5,
+    fall: 3.5,
+    slaps: [
+      [0.06, 0.25],
+      [0.11, 0.14]
+    ]
+  },
+  tunnel: {
+    len: 2.4,
+    wet: 0.5,
+    bright: 0.35,
+    fall: 2.4,
+    slaps: [
+      [0.03, 0.4],
+      [0.075, 0.3],
+      [0.13, 0.2]
+    ]
+  },
+  room: {
+    len: 0.4,
+    wet: 0.3,
+    bright: 0.6,
+    fall: 3,
+    slaps: [
+      [0.012, 0.4],
+      [0.021, 0.3]
+    ]
+  },
+  hall: {
+    len: 1.5,
+    wet: 0.36,
+    bright: 0.65,
+    fall: 2.8,
+    slaps: [
+      [0.028, 0.35],
+      [0.05, 0.25]
+    ]
+  },
+  docks: {
+    len: 1.8,
+    wet: 0.2,
+    bright: 0.45,
+    fall: 3,
+    slaps: [
+      [0.14, 0.35],
+      [0.31, 0.18]
+    ]
+  },
+  host: {
+    len: 1.7,
+    wet: 0.4,
+    bright: 0.95,
+    fall: 2,
+    slaps: [
+      [0.09, 0.3],
+      [0.18, 0.25],
+      [0.27, 0.2]
+    ]
+  },
+  open: { len: 0.3, wet: 0.05, bright: 0.4, fall: 4 }
+};
+function soundPlace() {
+  const S = curS() || {};
+  if (G.flight) return 'open';
+  if (G.stealth || heistRoom()) return 'hall';
+  if (G.dun) return 'room';
+  if (S.matrix) return 'host';
+  if (S.docks) return 'docks';
+  if (S.tunnel) return 'tunnel';
+  return 'street';
+}
+/** What's underfoot at x. */
+function footing(x) {
+  const S = curS() || {};
+  if (S.matrix) return 'glass';
+  if (S.docks) return x > DOCK_SHIP ? 'metal' : 'wet';
+  if (G.flight) return 'metal';
+  if (G.dun) return 'tile';
+  if (S.rain || S.weather === 'sleet') return 'wet';
+  return S.tunnel ? 'stone' : 'road';
+}
+const STEPS = {
+  road(v, p) {
+    A.noise(0.05, 0.05 * v, 900 * p, 'bandpass', 500, 0, 1);
+  },
+  stone(v, p) {
+    A.noise(0.04, 0.07 * v, 1500 * p, 'bandpass', 800, 0, 1.4);
+    A.tone(150 * p, 0.04, 'sine', 0.05 * v, -60);
+  },
+  wet(v, p) {
+    A.noise(0.03, 0.05 * v, 900 * p, 'bandpass', 600, 0, 1);
+    A.noise(0.1, 0.05 * v, 2600 * p, 'bandpass', 5200, 0.015, 0.8);
+  },
+  metal(v, p) {
+    A.tone(410 * p, 0.12, 'triangle', 0.03 * v, -20);
+    A.tone(673 * p, 0.08, 'triangle', 0.018 * v, -20);
+    A.noise(0.03, 0.06 * v, 1800, 'bandpass', 900, 0, 1);
+  },
+  tile(v, p) {
+    A.noise(0.03, 0.06 * v, 2100 * p, 'bandpass', 1300, 0, 1.6);
+  },
+  glass(v, p) {
+    A.tone(1320 * p, 0.09, 'sine', 0.012 * v, 200);
+  }
+};
+const SC = { f: 0, steps: new WeakMap(), next: {}, layers: null, storm: -1 };
+/** Every fighter in sight, one footfall per swing of a leg. Something heavy shakes the floor instead. */
+function footsteps() {
+  let n = 0;
+  for (const e of G.ents) {
+    if (e.state === 'dead' || (e.d && (e.d.fly || e.d.passive)) || e.veh || e.ride || e.drone || e.air)
+      continue;
+    const phase = Math.floor(((e.walk || 0) * 0.15) / Math.PI),
+      was = SC.steps.get(e);
+    SC.steps.set(e, phase);
+    if (was === undefined || was === phase || e.z > 2 || n > 3) continue;
+    if (e.state !== 'walk' && !e.sprint) continue;
+    if (e.x < G.camX - 20 || e.x > G.camX + W + 20) continue;
+    n++;
+    from(e);
+    const big = ((e.d && e.d.scale) || 1) > 1.3 || e.kind === 'mech',
+      p = vary(0.12);
+    if (big) {
+      A.tone(64 * p, 0.16, 'sine', 0.13, -30);
+      if (e.kind === 'mech') A.tone(300 * p, 0.09, 'triangle', 0.02, 120);
+    }
+    STEPS[footing(e.x)](e.team === 0 ? 1 : 0.5, p);
+  }
+  from(null);
+}
+
+/* ---------- the layers that never stop ---------- */
+// each is made once and turned up or down; frames only move their volume and filter
+/** Four seconds of rain: thousands of separate drops, a few of them close, over a soft wash. */
+function rainBuffer(ac) {
+  const n = Math.floor(ac.sampleRate * 4),
+    b = ac.createBuffer(2, n, ac.sampleRate);
+  for (let ch = 0; ch < 2; ch++) {
+    const c = b.getChannelData(ch);
+    let lp = 0;
+    for (let i = 0; i < n; i++) {
+      lp += (Math.random() * 2 - 1 - lp) * 0.12;
+      c[i] = lp * 0.22;
+    }
+    for (let d = 0; d < 5200; d++) {
+      const at = Math.floor(Math.random() * n),
+        v = Math.pow(Math.random(), 5) * 0.9 + 0.03,
+        len = 30 + Math.random() * 130,
+        w = 0.16 + Math.random() * 0.8; // each drop has its own little note
+      for (let i = 0; i < len; i++) c[(at + i) % n] += Math.sin(i * w) * v * (1 - i / len) ** 2;
+    }
+  }
+  return b;
+}
+function cityBuild() {
+  const ac = A.ac,
+    L = (SC.layers = {}),
+    wide = A.static(2, 3);
+  const noise = (k, type, freq, q, rate, buf) => {
+    const s = ac.createBufferSource(),
+      f = ac.createBiquadFilter(),
+      g = ac.createGain();
+    s.buffer = buf || wide;
+    s.loop = true;
+    s.playbackRate.value = rate || 1;
+    f.type = type;
+    f.frequency.value = freq;
+    if (q) f.Q.value = q;
+    g.gain.value = 0;
+    s.connect(f).connect(g).connect(A.amb);
+    s.start(0, Math.random());
+    L[k] = { g: g.gain, f: f.frequency };
+  };
+  const voice = (k, waves, cut) => {
+    const f = ac.createBiquadFilter(),
+      g = ac.createGain();
+    f.type = 'lowpass';
+    f.frequency.value = cut;
+    g.gain.value = 0;
+    f.connect(g).connect(A.amb);
+    L[k] = { g: g.gain, f: f.frequency, o: [] };
+    for (const [type, freq] of waves) {
+      const o = ac.createOscillator();
+      o.type = type;
+      o.frequency.value = freq;
+      o.connect(f);
+      o.start();
+      L[k].o.push([o.frequency, freq]);
+    }
+  };
+  noise('rain', 'lowpass', 5200, 0, 1, rainBuffer(ac)); // drops on the road
+  noise('roof', 'bandpass', 520, 0.6, 0.71); // and the weight of it on awnings and roofs
+  noise('wind', 'bandpass', 380, 1.1, 0.53);
+  noise('crowd', 'bandpass', 560, 1.6, 0.61);
+  noise('sea', 'lowpass', 260, 0, 0.37);
+  noise('road', 'bandpass', 900, 0.5, 0.83); // tyres
+  voice(
+    'hum',
+    [
+      ['sine', 55],
+      ['sine', 110.4],
+      ['triangle', 164.2]
+    ],
+    300
+  ); // transformers, vents, a city's floor
+  voice(
+    'engine',
+    [
+      ['sawtooth', 48],
+      ['square', 72.4]
+    ],
+    500
+  );
+  voice(
+    'rotor',
+    [
+      ['sawtooth', 31],
+      ['sawtooth', 93.6]
+    ],
+    420
+  );
+}
+function cityLevels() {
+  const S = curS() || {},
+    place = soundPlace(),
+    live = G.mode === 'play' || G.mode === 'den',
+    t = G.t,
+    out = { rain: 0, roof: 0, wind: 0, crowd: 0, sea: 0, road: 0, hum: 0, engine: 0, rotor: 0 },
+    f = {};
+  const rain =
+    place !== 'room' && place !== 'hall' && place !== 'host' && !S.tunnel && (S.rain || G.rain.length > 0);
+  if (rain) {
+    out.rain = S.weather === 'storm' ? 0.15 : 0.11;
+    out.roof = 0.05;
+  } else if (place === 'room' || place === 'hall') out.roof = 0.012; // the weather, through the walls
+  if (S.weather === 'sleet' || S.weather === 'storm' || G.flight) {
+    out.wind = G.flight ? 0.11 : 0.06;
+    f.wind = 380 + 170 * Math.sin(t * 0.011) + 90 * Math.sin(t * 0.029);
+  }
+  if (S.docks) {
+    out.sea = 0.13 + 0.07 * Math.sin(t * 0.013); // the swell against the quay
+    out.wind = Math.max(out.wind, 0.035);
+  }
+  const club = G.dun && G.dun.b && G.dun.b.type === 'club',
+    folk = club ? 1 : S.market || G.den ? 0.75 : place === 'street' && !G.drive ? 0.28 : 0;
+  if (folk) {
+    // voices rise and fall
+    out.crowd = 0.045 * folk * (0.75 + 0.25 * Math.sin(t * 0.05) * Math.sin(t * 0.017));
+    f.crowd = 540 + 120 * Math.sin(t * 0.031);
+  }
+  out.hum = place === 'hall' || place === 'host' ? 0.05 : place === 'room' || S.tunnel ? 0.035 : 0.014;
+  // your own engine: a bike or the car, pitched by its speed
+  const me = PL[netGuest() ? NET.me : 0],
+    bk = G.drive && me && ((me.bk && me.bk.pass && PL[0].bk) || me.bk);
+  if (bk) {
+    const v = clamp((bk.v || 0) / 6, 0, 1.4),
+      car = !!driveJob().car;
+    out.engine = 0.035 + 0.035 * v;
+    out.road = 0.05 * v;
+    f.engine = 260 + 900 * v;
+    f.pitch = (car ? 0.8 : 1.25) * (0.7 + v * (1.1 + 0.03 * Math.sin(t * 0.7)));
+  }
+  if (G.flight && !G.flight.roof) out.rotor = 0.07 + 0.02 * Math.sin(t * 0.9);
+  if (!live) for (const k in out) out[k] *= G.mode === 'title' ? 0.7 : 0.35;
+  return [out, f];
+}
+function cityTick() {
+  if (!A.ac || !A.amb) return;
+  const on = prefs.sound && prefs.city !== 'off';
+  if (!on) {
+    if (SC.layers) for (const k in SC.layers) SC.layers[k].g.setTargetAtTime(0, A.ac.currentTime, 0.2);
+    return;
+  }
+  if (!SC.layers) cityBuild();
+  const [out, f] = cityLevels(),
+    now = A.ac.currentTime;
+  for (const k in out) SC.layers[k].g.setTargetAtTime(out[k], now, 0.35);
+  if (f.wind) SC.layers.wind.f.setTargetAtTime(f.wind, now, 0.4);
+  if (f.crowd) SC.layers.crowd.f.setTargetAtTime(f.crowd, now, 0.3);
+  if (f.engine) {
+    SC.layers.engine.f.setTargetAtTime(f.engine, now, 0.12);
+    for (const [o, base] of SC.layers.engine.o) o.setTargetAtTime(base * f.pitch, now, 0.1);
+  }
+}
+
+/* ---------- things that happen a long way off ---------- */
+const FAR = {
+  // a police siren a few blocks over
+  siren: {
+    every: [1500, 4200],
+    at: p => p === 'street',
+    go(v) {
+      for (let i = 0; i < 8; i++)
+        A.tone(i % 2 ? 622 : 784, 0.36, 'triangle', 0.009 * v * (i < 4 ? 1 : 0.6), 0, i * 0.37);
+    }
+  },
+  dog: {
+    every: [1400, 5200],
+    at: p => p === 'street' && !G.drive,
+    go(v) {
+      for (let i = 0; i < 2 + ((Math.random() * 2) | 0); i++) {
+        A.tone(430 * vary(), 0.09, 'sawtooth', 0.012 * v, -190, i * 0.27);
+        A.noise(0.07, 0.02 * v, 1100, 'bandpass', 600, i * 0.27, 2);
+      }
+    }
+  },
+  drip: {
+    every: [40, 260],
+    at: p => p === 'tunnel',
+    go(v) {
+      const f = 1250 * vary(0.3);
+      A.tone(f, 0.06, 'sine', 0.035 * v, f * 0.5);
+    }
+  },
+  train: {
+    every: [1300, 3600],
+    at: p => p === 'tunnel',
+    go(v) {
+      A.noise(1.9, 0.3 * v, 60, false, 190);
+      A.noise(1.9, 0.3 * v, 190, false, 45, 1.7);
+    }
+  },
+  horn: {
+    every: [1500, 4000],
+    at: p => p === 'docks',
+    go(v) {
+      for (const f of [87, 110, 131]) A.tone(f, 2.1, 'triangle', 0.04 * v, -2);
+    }
+  },
+  gull: {
+    every: [500, 1900],
+    at: p => p === 'docks',
+    go(v) {
+      for (let i = 0; i < 3; i++) A.tone(1650 * vary(0.08), 0.17, 'triangle', 0.012 * v, -620, i * 0.21);
+    }
+  },
+  data: {
+    every: [90, 420],
+    at: p => p === 'host',
+    go(v) {
+      for (let i = 0; i < 5; i++)
+        A.tone(pick([880, 1175, 1318, 1760, 2093]), 0.05, 'sine', 0.012 * v, 0, i * 0.06);
+    }
+  }
+};
+function farTick(place, steps) {
+  if (!prefs.sound || prefs.city === 'off' || (G.mode !== 'play' && G.mode !== 'den')) return;
+  for (const k in FAR) {
+    const F = FAR[k];
+    if (SC.next[k] === undefined) SC.next[k] = F.every[0] * Math.random();
+    if (!F.at(place) || (SC.next[k] -= steps) > 0) continue;
+    SC.next[k] = rand(F.every[0], F.every[1]);
+    A.at = G.camX + W / 2 + (Math.random() - 0.5) * W * 1.1;
+    F.go(VOLS[prefs.city] || 1);
+  }
+  A.at = null;
+}
+/** The thunder, a beat after the flash the storm draws (render/atmos.js, render/r3world.js). */
+function thunderTick() {
+  const S = curS() || {};
+  if (S.weather !== 'storm' || G.dun || G.mode !== 'play') return;
+  const n = Math.floor((G.t - 40) / 470);
+  if (n === SC.storm) return;
+  const first = SC.storm < 0;
+  SC.storm = n;
+  if (first || G.t % 470 > 60) return;
+  const near = Math.random();
+  A.noise(0.3, 0.1 * near, 2600, false, 500);
+  A.noise(1.9, 0.26, 420, false, 50, 0.08);
+  A.noise(1.9, 0.14, 160, false, 40, 0.9);
+}
+let beatT = 0;
+/** Close to flatlining, you hear your own heart. */
+function heartTick(steps) {
+  const me = PL[netGuest() ? NET.me : 0];
+  if (!me || G.mode !== 'play' || me.out || me.state === 'dead' || me.drone || !(me.hp < me.maxHp * 0.25)) {
+    beatT = 0;
+    return;
+  }
+  beatT -= steps;
+  if (beatT > 0) return;
+  beatT = me.hp < me.maxHp * 0.12 ? 38 : 54;
+  A.tone(58, 0.14, 'sine', 0.2, -18);
+  A.tone(52, 0.16, 'sine', 0.14, -18, 0.17);
+}
+
+/* ---------- warnings ---------- */
+// what each one sounds like, and what it says with captions on
+const CUES = {
+  alarm: {
+    s: 'Alarm',
+    go() {
+      for (let i = 0; i < 3; i++) {
+        A.tone(740, 0.16, 'square', 0.035, 0, i * 0.34);
+        A.tone(555, 0.16, 'square', 0.035, 0, i * 0.34 + 0.17);
+      }
+    }
+  },
+  lockdown: {
+    s: 'Lockdown siren',
+    go() {
+      for (let i = 0; i < 3; i++) {
+        A.tone(330, 0.55, 'sawtooth', 0.04, 330, i * 0.6);
+        A.tone(333, 0.55, 'square', 0.02, 330, i * 0.6);
+      }
+    }
+  },
+  shutter: {
+    s: 'Shutters slam',
+    go() {
+      A.noise(0.7, 0.2, 1800, 'bandpass', 700, 0, 1);
+      A.noise(0.25, 0.4, 900, false, 80, 0.62);
+      A.tone(70, 0.4, 'sine', 0.35, -40, 0.62);
+    }
+  },
+  load: {
+    s: 'Crane load coming down',
+    go() {
+      for (let i = 0; i < 4; i++) A.tone(1050, 0.13, 'square', 0.028, 0, i * 0.33);
+      A.tone(520, 1.3, 'sawtooth', 0.012, -260);
+    }
+  },
+  hook: {
+    s: 'Crane hook overhead',
+    go() {
+      A.tone(300, 0.7, 'sawtooth', 0.02, 220);
+      A.tone(1400, 0.12, 'square', 0.025, 0, 0.1);
+      A.tone(1400, 0.12, 'square', 0.025, 0, 0.35);
+    }
+  },
+  horn: {
+    s: 'Forklift horn',
+    go() {
+      for (const w of [0, 0.22]) {
+        A.tone(415, 0.17, 'square', 0.04, 0, w);
+        A.tone(523, 0.17, 'square', 0.035, 0, w);
+      }
+    }
+  },
+  grabbed: {
+    s: 'Grabbed: break free',
+    go() {
+      A.noise(0.12, 0.2, 700, false, 250);
+      A.tone(170, 0.2, 'sawtooth', 0.05, 90);
+    }
+  },
+  breath: {
+    s: 'The dragon breathes in',
+    go() {
+      A.noise(0.9, 0.2, 260, 'bandpass', 2200, 0, 0.8);
+      A.tone(62, 0.9, 'sawtooth', 0.06, 50);
+    }
+  },
+  missile: {
+    s: 'Missile lock',
+    go() {
+      for (let i = 0; i < 4; i++) A.tone(1760, 0.05, 'square', 0.03, 0, i * 0.1);
+    }
+  },
+  flak: {
+    s: 'Flak: move',
+    go() {
+      A.tone(980, 0.1, 'square', 0.035);
+      A.tone(980, 0.1, 'square', 0.035, 0, 0.16);
+    }
+  },
+  siren: {
+    s: 'Police sirens',
+    go() {
+      for (let i = 0; i < 6; i++) A.tone(i % 2 ? 660 : 880, 0.24, 'square', 0.022, 0, i * 0.25);
+    }
+  },
+  boss: {
+    s: 'A boss arrives',
+    go() {
+      for (const [f, w] of [
+        [98, 0],
+        [92.5, 0.3]
+      ]) {
+        A.tone(f, 0.55, 'sawtooth', 0.06, -2, w);
+        A.tone(f * 1.5, 0.55, 'sawtooth', 0.03, -3, w);
+        A.tone(f / 2, 0.5, 'sine', 0.28, -8, w);
+      }
+    }
+  }
+};
+let CAPS = [];
+/** Play a warning, and caption it. It comes from A.at, like any other sound. */
+function cuePlay(name) {
+  const C = Object.prototype.hasOwnProperty.call(CUES, name) && CUES[name];
+  if (!C) return;
+  C.go();
+  if (!prefs.captions) return;
+  const x = A.at == null ? 0 : A.at - G.camX - W / 2,
+    side = x < -W * 0.22 ? -1 : x > W * 0.22 ? 1 : 0;
+  CAPS = CAPS.filter(c => c.s !== C.s);
+  CAPS.push({ s: C.s, side, life: 130 });
+  if (CAPS.length > 3) CAPS.shift();
+}
+/** Captions, over the bottom of the street, with an arrow to the side the sound came from (render/hud.js). */
+function drawCaptions() {
+  if (!CAPS.length) return;
+  // read at arm's length on a phone, so bigger there than on a desk
+  const px = clamp((13 * W) / (window.innerWidth || W), 11, 17),
+    gap = px * 1.55;
+  CAPS.forEach((c, i) => {
+    const s = (c.side < 0 ? '◀  ' : '') + '[' + c.s + ']' + (c.side > 0 ? '  ▶' : ''),
+      y = H - 32 - (CAPS.length - 1 - i) * gap;
+    ctx.globalAlpha = Math.min(1, c.life / 16);
+    ctx.font = `600 ${px}px "Chakra Petch", sans-serif`;
+    const w = ctx.measureText(s).width + 16;
+    ctx.fillStyle = 'rgba(11,8,18,.86)';
+    ctx.fillRect(W / 2 - w / 2, y - px, w, px * 1.4);
+    ctx.fillStyle = '#ffffff';
+    ctx.textAlign = 'center';
+    ctx.fillText(s, W / 2, y + 1);
+    ctx.globalAlpha = 1;
+  });
+}
+/** Once a drawn frame, on every player's own device. steps: game steps since the last one. */
+function soundFrame(steps) {
+  if (!steps) return;
+  for (const c of CAPS) c.life -= steps;
+  CAPS = CAPS.filter(c => c.life > 0);
+  if (!A.ac || !A.master || !A.wet) return;
+  const place = soundPlace();
+  // a phone that is already dropping detail to keep up skips the echo
+  if (lowFx()) {
+    A.wet.gain.value = 0;
+    A.place = '';
+  } else if (SC.f % 20 === 0) A.echo(place, PLACES[place]);
+  if (SC.f++ % 6 === 0) cityTick();
+  if (!prefs.sound) return;
+  if (G.mode === 'play' || G.mode === 'den') footsteps();
+  farTick(place, steps);
+  thunderTick();
+  heartTick(steps);
+}
+
 /* ===== src/js/systems/skills.js ===== */
 /* Cyber City Tactics · src/js/systems/skills.js
  * The five skill trees (Brawler, Gunslinger, Mage, Decker, Shaman), unlock rules and helpers like has(p, id).
@@ -7603,6 +8371,7 @@ function comboBeat(src) {
 function hurt(t, dmg, dir, o) {
   o = o || {};
   if (t.state === 'dead' || t.inv > 0) return false;
+  from(t); // a hit is heard where it lands
   if (t.vault && !t.vaultDone) {
     // a vault doesn't break: you hack it, once the room is clear
     if (o.src && o.src.kind === 'player' && G.mode === 'play') {
@@ -8528,6 +9297,7 @@ function burst(x, y, z, col, n) {
 function explode(pr, o) {
   o = o || {};
   const big = !o.gun && pr.src && has(pr.src, 'over') ? 1.6 : 1;
+  from(pr);
   sfx.boom();
   G.shake = 7;
   burst(pr.x, pr.y, pr.z, '#ff6a3d', 18);
@@ -11827,7 +12597,7 @@ function dragonTick(e, cd) {
       const safe = Math.floor(Math.random() * LANES);
       e.br = { t: 0, lanes: [0, 1, 2].filter(l => l !== safe) };
       setS(e, 'breath');
-      sfx.spell();
+      sfx.cue('breath');
       return;
     }
     if (br) {
@@ -12203,7 +12973,7 @@ function streetTick(e, d, cd) {
         p.struggle = 0;
         e.holdP = p;
         setS(e, 'hold');
-        sfx.grab();
+        sfx.cue('grabbed');
         say(
           p,
           G.mode === 'play' && isTouch() ? 'TAP TO BREAK FREE' : 'MASH TO BREAK FREE',
@@ -12359,7 +13129,8 @@ function docksTick() {
   const L = G.load;
   if (L) {
     L.t++;
-    if (L.t < LOAD.warn && L.t % 21 === 1) sfx.click(); // the crane's reversing beep
+    from(L);
+    if (L.t === 1) sfx.cue('load'); // the crane's reversing beep
     if (L.t === LOAD.warn) dockCrush(L.x, L.y, LOAD.rx, LOAD.ry, 26);
     if (L.t >= LOAD.up) G.load = null;
     return;
@@ -12414,7 +13185,7 @@ function forkTick(e, cd) {
     if (e.cool <= 0 && far && Math.abs(p.y - e.y) < 5 && Math.abs(p.x - e.x) > 60) {
       go('horn');
       G.texts.push({ x: e.x, y: e.y, z: 66, s: 'HONK', c: '#ffc63d', life: 34 });
-      sfx.clank();
+      sfx.cue('horn');
     }
     return;
   }
@@ -12526,7 +13297,7 @@ function craneTick(e, cd) {
   }
   if (e.cs === 'aim') {
     // it hangs over its spot for two thirds of a second: that's the time to leave
-    if (e.ct % 14 === 1) sfx.click();
+    if (e.ct === 1) sfx.cue('hook');
     if (e.ct < 14 && p) e.x = clamp(e.x + clamp(p.x - e.x, -1.2, 1.2), lo, hi);
     if (e.ct >= 42) go('fall');
     return;
@@ -12638,6 +13409,7 @@ function craneFall(e) {
 /* ================= world update ================= */
 function update() {
   G.t++;
+  from(null); // (each thing that's stepped says where it is: core/audio.js)
   if (G.banner > 0) G.banner--;
   else if (G.banner < 0) G.banner++;
   if (G.goT > 0 && !G.waveLive) G.goT--;
@@ -12653,11 +13425,20 @@ function update() {
   for (const p of PL) {
     if (p.parryT > 0) p.parryT--;
     if (p.chiT > 0) p.chiT--;
-    if (!p.out) upRunner(p);
+    if (!p.out) {
+      from(p);
+      upRunner(p);
+    }
   }
+  from(null);
   reviveTick();
   totemTick();
-  for (const e of G.ents) if (e.kind === 'ally') upAlly(e);
+  for (const e of G.ents)
+    if (e.kind === 'ally') {
+      from(e);
+      upAlly(e);
+    }
+  from(null);
   if (G.mode !== 'play' && G.mode !== 'den') return;
   // melee slots per target
   for (const p of PL) {
@@ -12670,7 +13451,12 @@ function update() {
   }
   const slowSkip = G.slowFoes > 0 && G.t % 2 === 1;
   if (G.slowFoes > 0) G.slowFoes--;
-  for (const e of G.ents) if (e.team === 1 && (!slowSkip || e.d.passive)) upEnemy(e);
+  for (const e of G.ents)
+    if (e.team === 1 && (!slowSkip || e.d.passive)) {
+      from(e);
+      upEnemy(e);
+    }
+  from(null);
   if (G.coop) teamTick();
   for (const e of G.ents) if (e.team === 0 && e.d && e.d.turret) turretTick(e); // a hacked turret
   for (const z of G.zaps) {
@@ -12730,6 +13516,7 @@ function update() {
   }
   G.ents = G.ents.filter(e => !e.gone);
   for (const pr of G.projs) {
+    from(pr);
     pr.x += pr.vx * (pr.team === 1 && G.slowFoes > 0 ? 0.5 : 1);
     pr.life--;
     if (pr.k === 'prop') {
@@ -12883,6 +13670,7 @@ function update() {
       break;
     }
   }
+  from(null);
   G.projs = G.projs.filter(p => p.life > 0);
   tickFx();
   for (const k of G.picks) {
@@ -13025,6 +13813,7 @@ function waves() {
       if (w.boss) {
         G.banner = -120;
         musicPlay('boss');
+        sfx.cue('boss');
         cutBoss(G.ents.find(e => e.team === 1 && e.d && e.d.boss && e.state !== 'dead'));
         if (PARTY.contract && PARTY.contract.key === 'ghost' && !PARTY.contract.failed) contractTick('ghost');
       }
@@ -14081,6 +14870,7 @@ function worldTick() {
     if (w.copT <= 0) {
       const n = 1 + Math.floor(w.heat / 2);
       for (let i = 0; i < n; i++) spawnEnemy(copKind(w.heat, i), i % 2 ? -1 : 1);
+      sfx.cue('siren');
       w.copT = Math.round(Math.max(360, 1320 - w.heat * 180) * (anyHas('jam') ? 1.3 : 1));
       tip(
         'heat',
@@ -17337,7 +18127,7 @@ function nightHourStart(h) {
         h % 2 ? { kind: 'drum', x: x + 60, y: FY1 - 12, z: 0 } : clubProp(pick(CLUB_KINDS), x + 50, FY0 + 40)
       );
   }
-  if (H0.sweep) sfx.boom();
+  if (H0.sweep) sfx.cue('siren');
   musicPlay(H0.boss || H0.sweep ? 'boss' : h < 2 ? 'den' : 'd' + Math.min(4, h - 1));
   N.perk = h === 2 || h === 4 || h === 6;
 }
@@ -17910,9 +18700,13 @@ function driveUpdate() {
       if (J.car) carSeat();
     }
   if (!D.done) G.dtime++;
-  for (const p of PL) driveRider(p);
+  for (const p of PL) {
+    from(p);
+    driveRider(p);
+  }
   for (const e of G.ents) {
     if (e.kind === 'player') continue;
+    from(e);
     if (e.veh === 'van') driveVan(e);
     else if (e.ride) driveFoe(e);
     else if (e.veh === 'car') {
@@ -17921,6 +18715,7 @@ function driveUpdate() {
     }
     if (e.flash > 0) e.flash--;
   }
+  from(null);
   driveTraffic();
   drivePickups();
   driveSpawns(D, J);
@@ -19209,7 +20004,11 @@ function stealthUpdate() {
       if (!G.ents.includes(p)) G.ents.push(p);
     }
   if (!S.done) G.stime++;
-  for (const p of PL) stealthDrone(p, S);
+  for (const p of PL) {
+    from(p);
+    stealthDrone(p, S);
+  }
+  from(null);
   const ow = owOf();
   if (ow) stealthOverwatch(ow, S);
   for (const c of S.cams) if (c.offT > 0) c.offT--;
@@ -19850,9 +20649,11 @@ function flightUpdate() {
   flightPilot(v, F);
   flightGunner(v, F);
   for (const e of G.ents) {
+    from(e);
     if (e.air) flightFoe(e, v, F);
     if (e.flash > 0) e.flash--;
   }
+  from(null);
   flightShots(v, F);
   flightTowers(v, F);
   flightPickups(v);
@@ -20118,7 +20919,7 @@ function flightTowers(v, F) {
       if (t.lock >= 40 && !t.flak) {
         t.flak = { x: v.x, z: v.z, t: 34 };
         t.lock = 0;
-        sfx.clank();
+        sfx.cue('flak');
       }
     }
     if (t.flak && --t.flak.t <= 0) {
@@ -20152,7 +20953,11 @@ function flightFoe(e, v, F) {
     e.x += (G.camX + W - 90 - e.x) * 0.03;
     e.z += (clamp(v.z, 90, 210) - e.z) * 0.012 + Math.sin(e.t * 0.03) * 0.5;
     if (e.t % 70 === 0) for (const k of [-0.3, -0.15, 0, 0.15, 0.3]) flightAimed(e, v, 3.2, k, 8);
-    if (e.t % 160 === 80) flightShot(e.x - 30, e.z, -2, 0, 22, 'missile', true);
+    if (e.t % 160 === 80) {
+      from(e);
+      sfx.cue('missile');
+      flightShot(e.x - 30, e.z, -2, 0, 22, 'missile', true);
+    }
     return;
   }
   if (e.gun) {
@@ -20754,12 +21559,12 @@ function heistAlarm(n) {
   if (now >= 5) {
     H.lockdown = HEIST.shutter;
     heistShout('LOCKDOWN · GET TO THE LIFT', '#ff3d4a');
-    sfx.boom();
+    sfx.cue('lockdown');
     musicPlay('boss');
     return;
   }
   G.flash = 0.2;
-  sfx.clank();
+  sfx.cue('alarm');
   heistShout('ALARM ' + now, '#ff3d4a');
   if (was < 1) musicPlay('d4');
 }
@@ -20774,7 +21579,7 @@ function vaultTick(H) {
     H.shut = true;
     H.load = 0;
     heistShout('THE VAULT IS SHUT', '#ff3d4a');
-    sfx.boom();
+    sfx.cue('shutter');
     G.shake = 8;
   }
   // guards: nobody at all while it's quiet, then more and harder ones at a time (you already met some of them
@@ -21131,6 +21936,7 @@ const NET = {
   rIn: null,
   rCnt: {},
   sfxQ: [],
+  sfxAt: '',
   inUpd: false,
   hmode: '',
   // guest
@@ -21993,6 +22799,7 @@ function netHostTick() {
   }
   if (tick % 2) return;
   NET.sfxOut = NET.sfxQ.splice(0);
+  NET.sfxAt = '';
   for (const q of NET.peers) {
     const dc = q.dc;
     if (!dc || dc.readyState !== 'open' || dc.bufferedAmount > 1 << 20) continue;
@@ -22003,9 +22810,12 @@ function netHostTick() {
 function netHookSfx() {
   for (const k of Object.keys(sfx)) {
     const f = sfx[k];
-    if (typeof f !== 'function') continue;
+    if (typeof f !== 'function' || k === 'at') continue;
     sfx[k] = function () {
-      if (NET.inUpd && NET.live && NET.sfxQ.length < 24) {
+      if (NET.inUpd && NET.live && NET.sfxQ.length < 40) {
+        // where it came from, whenever that changes (sfx.at on the other side)
+        const at = A.at == null ? '' : Math.round(A.at);
+        if (at !== NET.sfxAt) NET.sfxQ.push(['at', (NET.sfxAt = at)]);
         const a = [k];
         for (const x of arguments) if (typeof x === 'number' || typeof x === 'string') a.push(x);
         NET.sfxQ.push(a);
@@ -22125,6 +22935,7 @@ function netApply(s) {
   if (!!s.rn !== G.rain.length > 0) makeRain(!!s.rn);
   if (s.mu && typeof M !== 'undefined' && M.cur !== s.mu) musicPlay(s.mu);
   for (const a of s.sx) if (typeof sfx[a[0]] === 'function') sfx[a[0]].apply(sfx, a.slice(1));
+  A.at = null;
   NET.hm = s.hm;
   // first picture: say which runner is yours
   const me = PL[NET.me];
@@ -29429,7 +30240,6 @@ function drawLightning(S, base) {
   const cyc = Math.floor(G.t / 470),
     lt = G.t % 470,
     x = 40 + hash01(cyc * 53 + 7) * (W - 80);
-  if (lt === 40) A.noise(1.1, 0.07, 260); // the thunder, a beat after the flash
   if (!(lt < 3 || (lt > 6 && lt < 9))) return;
   ctx.fillStyle = 'rgba(220,214,255,.32)';
   ctx.fillRect(0, 0, W, base);
@@ -32629,6 +33439,7 @@ function renderHud(r3) {
     drawHud();
     drawCut();
     drawToasts();
+    drawCaptions();
     ctx.restore();
     drawHudTop();
   }
@@ -39622,8 +40433,25 @@ function settingsHtml() {
       [true, 'On'],
       [false, 'Off']
     ]);
+  // one row for off and how loud; now: the setting as it stands
+  const vol = (k, now) =>
+    `<div class="seg" role="group">${[
+      ['off', 'Off'],
+      ['low', 'Quiet'],
+      ['mid', 'Normal'],
+      ['high', 'Loud']
+    ]
+      .map(([v, l]) => `<button data-a="pref:${k}:${v}" aria-pressed="${now === v}">${l}</button>`)
+      .join('')}</div>`;
   return `<div class="card"><p class="eyebrow">Settings</p><h2>Tune your rig</h2><div>
-  ${row('Sound effects', '', onoff('sound'))}${row('Music', 'Chiptune tracks for each district', onoff('music'))}
+  ${row('Sound effects', '', vol('vsfx', prefs.sound ? prefs.vsfx : 'off'))}
+  ${row('Music', 'Chiptune tracks for each district', vol('vmus', prefs.music ? prefs.vmus : 'off'))}
+  ${row(
+    'The city',
+    prefs.sound ? 'Rain, crowds, engines, sirens a few blocks away' : 'Off while sound effects are off',
+    vol('city', prefs.city)
+  )}
+  ${row('Mono sound', prefs.mono ? 'Everything in the middle' : 'Sounds come from the side they happen on', onoff('mono'))}
   ${row(
     'Graphics',
     prefs.gfx === 'auto'
@@ -39690,6 +40518,7 @@ function settingsHtml() {
       ['full', 'Full']
     ])
   )}
+  ${row('Captions', 'Writes warnings on the screen as they sound: alarms, sirens, crane loads, a grab to break', onoff('captions'))}
   ${row('High contrast', 'Brighter text and borders in menus, heavier outlines on every word in play', onoff('contrast'))}
   ${row('Colour-blind safe', 'Blue and orange for fair game and off-limits (with ✓ and ✕ on signs) instead of green and pink', onoff('cb'))}
   ${row(
@@ -41516,7 +42345,13 @@ ov.addEventListener('click', e => {
         raw = parts[2];
       const v = raw === 'true' ? true : raw === 'false' ? false : raw;
       if (k === 'music') setMusic(v);
-      else if (k === 'crew') {
+      else if (k === 'vsfx' || k === 'vmus') {
+        // off keeps the volume you had, for when it comes back on
+        const on = v !== 'off';
+        if (on) prefs[k] = v;
+        if (k === 'vmus') setMusic(on);
+        else prefs.sound = on;
+      } else if (k === 'crew') {
         prefs.crew = clamp(+v || 2, 2, MAX_RUNNERS); // the co-op crew size picked before a run
         G.pendN = 0;
       } else prefs[k] = v;
@@ -41646,6 +42481,7 @@ ov.addEventListener('click', e => {
     }
     case 'mute':
       prefs.sound = !prefs.sound;
+      A.mix();
       savePrefs();
       renderOv();
       break;
@@ -42952,6 +43788,7 @@ function frame(now) {
       n++;
     }
     if (acc >= STEP) acc = acc % STEP; // drop the backlog instead of fast-forwarding
+    soundFrame(n);
     lerpRender(acc / STEP);
     if (tick % 6 === 0) updateTouchUI();
     loopErr = 0; // a clean frame

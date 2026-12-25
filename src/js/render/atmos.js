@@ -324,7 +324,6 @@ function drawLightning(S, base) {
   const cyc = Math.floor(G.t / 470),
     lt = G.t % 470,
     x = 40 + hash01(cyc * 53 + 7) * (W - 80);
-  if (lt === 40) A.noise(1.1, 0.07, 260); // the thunder, a beat after the flash
   if (!(lt < 3 || (lt > 6 && lt < 9))) return;
   ctx.fillStyle = 'rgba(220,214,255,.32)';
   ctx.fillRect(0, 0, W, base);

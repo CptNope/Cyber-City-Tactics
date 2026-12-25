@@ -42,7 +42,8 @@ function docksTick() {
   const L = G.load;
   if (L) {
     L.t++;
-    if (L.t < LOAD.warn && L.t % 21 === 1) sfx.click(); // the crane's reversing beep
+    from(L);
+    if (L.t === 1) sfx.cue('load'); // the crane's reversing beep
     if (L.t === LOAD.warn) dockCrush(L.x, L.y, LOAD.rx, LOAD.ry, 26);
     if (L.t >= LOAD.up) G.load = null;
     return;
@@ -97,7 +98,7 @@ function forkTick(e, cd) {
     if (e.cool <= 0 && far && Math.abs(p.y - e.y) < 5 && Math.abs(p.x - e.x) > 60) {
       go('horn');
       G.texts.push({ x: e.x, y: e.y, z: 66, s: 'HONK', c: '#ffc63d', life: 34 });
-      sfx.clank();
+      sfx.cue('horn');
     }
     return;
   }
@@ -209,7 +210,7 @@ function craneTick(e, cd) {
   }
   if (e.cs === 'aim') {
     // it hangs over its spot for two thirds of a second: that's the time to leave
-    if (e.ct % 14 === 1) sfx.click();
+    if (e.ct === 1) sfx.cue('hook');
     if (e.ct < 14 && p) e.x = clamp(e.x + clamp(p.x - e.x, -1.2, 1.2), lo, hi);
     if (e.ct >= 42) go('fall');
     return;

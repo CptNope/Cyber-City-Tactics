@@ -231,9 +231,13 @@ function driveUpdate() {
       if (J.car) carSeat();
     }
   if (!D.done) G.dtime++;
-  for (const p of PL) driveRider(p);
+  for (const p of PL) {
+    from(p);
+    driveRider(p);
+  }
   for (const e of G.ents) {
     if (e.kind === 'player') continue;
+    from(e);
     if (e.veh === 'van') driveVan(e);
     else if (e.ride) driveFoe(e);
     else if (e.veh === 'car') {
@@ -242,6 +246,7 @@ function driveUpdate() {
     }
     if (e.flash > 0) e.flash--;
   }
+  from(null);
   driveTraffic();
   drivePickups();
   driveSpawns(D, J);

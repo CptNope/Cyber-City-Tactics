@@ -274,7 +274,11 @@ function stealthUpdate() {
       if (!G.ents.includes(p)) G.ents.push(p);
     }
   if (!S.done) G.stime++;
-  for (const p of PL) stealthDrone(p, S);
+  for (const p of PL) {
+    from(p);
+    stealthDrone(p, S);
+  }
+  from(null);
   const ow = owOf();
   if (ow) stealthOverwatch(ow, S);
   for (const c of S.cams) if (c.offT > 0) c.offT--;

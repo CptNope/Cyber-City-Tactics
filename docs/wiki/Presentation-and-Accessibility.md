@@ -31,6 +31,27 @@ Rules:
 - `resetWorld()` clears a scene, so one never freezes the next scene's street.
 - Settings → Story scenes (`prefs.story`) turns them off; the test harness turns them off for every suite except `story.test.js`.
 
+## Sound
+
+Everything is synthesized (core/audio.js, systems/soundscape.js); there are no audio files.
+
+```mermaid
+flowchart LR
+  FX["sfx.*, cuePlay()"] --> PAN["A.side(): one of nine panners"] --> MASTER[effects volume]
+  MASTER --> LIM[limiter]
+  MASTER --> VERB["A.echo(): the place's echo"] --> LIM
+  CITY["cityTick(): rain, wind, crowd, sea, engine"] --> AMB[city volume] --> LIM
+  SONG["songStep()"] --> LP[low-health muffle] --> LIM
+  LIM --> OUT[speakers]
+```
+
+- **Where a sound is.** `from(e)` sets `A.at` to whatever is being stepped (a runner, a foe, a shot, a car), and everything it plays is panned there and fades past the edge of the screen. `update()` and the job modes call it as they loop; `hurt()` moves it to whoever is hit. `from(null)` is the middle. New effects need nothing more than an entry in `sfx`.
+- **Places.** `soundPlace()` picks one of `PLACES`; `A.echo()` builds its impulse from noise and a few early slaps. Devices already dropping detail (`lowFx()`) skip the echo.
+- **The city.** `soundFrame()` runs once a drawn frame on every player's own device and only reads the game. `cityLevels()` says how loud each looping layer should be; `FAR` holds the things that happen a long way off; `footsteps()` listens for each swing of a leg and asks `footing(x)` what's underfoot.
+- **Warnings.** `sfx.cue(name)` plays one of `CUES` and, with captions on, `drawCaptions()` writes it with an arrow to its side.
+- **Online.** The host sends sound names as before, with `at` in between whenever the position changes, so a friend hears each one where it happened.
+- **Mono sound** folds the whole mix to one channel, for one ear or one speaker.
+
 ## Music moods
 
 `musicCalmNow()` in core/music.js. A district song (`d0`–`d5`) plays calm (bass, a softer arpeggio, every fourth hat) when no foe is up or a scene is playing, and full otherwise. `M.calm` only changes on step 0 of a bar, so the switch lands on the beat. The boss song is always full.
@@ -44,6 +65,8 @@ Rules:
 | Motion | `motion`: `auto`, `reduced`, `full` | `RM` (no camera push, slides or menu animations); `body.rm` stops CSS animation | `applyPrefs`, game.css |
 | High contrast | `contrast` | brighter `--muted` and `--line`, outlined buttons; every canvas word gets a 4.5 px outline | game.css `body.hc`, `txt()` |
 | Colour-blind safe | `cb` | `goodCol()`/`badCol()` blue and orange on signs and the minimap, ✓/✕ on sign names, CSS `--ok`/`--neon`, white Leeching (`afxCol`) | render/sprawl.js, game.css `body.cb` |
+| Captions | `captions` | warnings (`CUES`) written on the screen with an arrow to their side | `cuePlay`, `drawCaptions` |
+| Mono sound | `mono` | the whole mix folded to one channel | `A.mix` |
 | Heavy blow | `heavyTap` | two punches within 16 steps start `p.tapCharge`; the next punch releases | `upRunner` |
 | Keyboard keys | `keys` | `setKey(who, action, code)` → `applyKeys()` rebuilds `KA`/`KB` from the defaults plus the changes | core/input.js |
 

@@ -123,6 +123,11 @@ store.load = k => {
 const prefs = Object.assign(
   {
     sound: true,
+    vsfx: 'mid', // effects: 'low', 'mid' or 'high'
+    vmus: 'mid', // and the music
+    city: 'mid', // the city around you (rain, crowds, engines): or 'off'
+    mono: false, // everything in the middle, for one ear or one speaker
+    captions: false, // warnings written on the screen
     music: true,
     shake: true,
     haptics: true,
@@ -151,6 +156,7 @@ const prefs = Object.assign(
 const goodCol = () => (prefs.cb ? '#45d2ff' : '#7dffb0');
 const badCol = () => (prefs.cb ? '#ffa630' : '#ff3d8b');
 function applyPrefs() {
+  if (typeof A !== 'undefined') A.mix();
   if (!isObj(prefs.keys)) prefs.keys = {};
   RM =
     prefs.motion === 'reduced'

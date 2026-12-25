@@ -278,8 +278,8 @@ The wave after Horizon two's open items (which stay where they are). Release wor
 
 ### Balance and feel
 - [ ] **Arcology and Spire pass (S).** Tune fireteams, rival meetings and weather so they don't all stack in one wave. Make the campaign bot's game-over count a tracked number in CI, so the wall can't creep back.
-- [ ] **Rumble and haptics (S).** Gamepad rumble and phone vibration on heavy hits, grabs and boss slams, off in Settings and under reduced motion.
-- [ ] **Sound in the space (M).** Panning by position on screen, an echo in the tunnels and interiors, rain that sounds wet, footsteps that change on metal floors and wet streets.
+- [x] ~~**Rumble and haptics.**~~ Shipped: controller rumble and phone vibration on heavy hits, grabs and boss slams, with a switch in Settings.
+- [x] ~~**Sound in the space.**~~ Shipped: every effect panned to where it happens, an echo for each kind of place, rain, wind, crowds, the sea and engines around the fight, footsteps by surface, fuller effects behind a limiter, and a volume each for effects, music and the city.
 
 ### Content
 - [x] **A seventh district: the Kagemori Docks (L).** A container port at night, made for 3D: cranes swinging loads, stacks to climb, a ship to board, forklift drivers who join the fight, and a boss who fights from a crane cab. *Built, except climbing the stacks: the game has no raised floors yet.*
@@ -288,7 +288,7 @@ The wave after Horizon two's open items (which stay where they are). Release wor
 
 ### Accessibility
 - [ ] **The 3D view under the accessibility settings (S).** Check colour-blind and high-contrast modes against the neon rim light, the effects and the signs, and keep 3D readable with bloom off.
-- [ ] **Captions (S).** On-screen text for sound cues that matter (an alarm, a boss's tell, a grab you can mash out of).
+- [x] ~~**Captions.**~~ Shipped: twelve warnings with their own sounds, written on the screen with an arrow to the side they came from.
 - [ ] **Menus for screen readers (M).** Labels, focus order and announcements across every overlay.
 
 ### Engineering

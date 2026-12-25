@@ -665,6 +665,8 @@ Companions carry between districts and get patched up in the Den, but if one fal
 - **Story scenes.** As each district opens, Juno comes over the comms; when a boss arrives, its name card plays and then the two of you trade a line. The street holds still under letterbox bars, the camera leans toward whoever is talking, and their line appears in a speech bubble. PUNCH, KICK or JUMP moves on (on a phone, tap anywhere); DODGE skips the scene. Each plays once per run, only in the campaign, and Settings → Story scenes turns them off. In 3D a campaign boss gets a proper entrance: a reveal, a close detail and a slow orbit as the name lands, then cuts between the two of you as you talk. Any press moves it on.
 - **Endings you watch.** Juno's last word plays as a scene: the *Kagemori Maru* goes down off the quay, then one of four endings, staged in the place it happened with the people it's about. The two choices you made in the Den decide which.
 - **Music with two moods.** District songs play a calm loop between waves (bass, a softer arpeggio and hats) and the full track while foes are up, switching on a bar line.
+- **A city you can hear.** Every blow, shot and engine comes from the side of the street it happens on. Tunnels echo, the vault rings, the Docks have a tide and gulls, rain is made of drops, and footsteps change on wet road, stone, tile and a ship's deck. All of it is synthesized as you play; there isn't one audio file.
+- **Warnings you can read.** Alarms, sirens, a forklift's horn, a crane load and a grab you can break each have their own sound. **Settings › Captions** writes them on the screen with an arrow to the side they came from.
 
 ## Enemies and bosses
 - **Rank and file:** gangers, orcs, corp security, riot troopers (shields block punches; kick them), drones, street shamans, ghouls (they lunge), fire spirits (bullets pass through), Glitches (split when they die), ICE sentries (teleport and fire laser spreads), and cops in the Sprawl.
@@ -876,7 +878,7 @@ These are the defaults. Settings → *Keyboard keys* changes any of them, for ei
 - **Upright:** the view grows taller, the HUD moves into the sky at the top, and the controls sit under the screen.
 - The stick appears wherever your thumb lands on the left side.
 - The big buttons change their label to say what they'll do: LIFT, THROW, TALK, ENTER, and while you grab someone PUNCH, KNEE, THROW (while you push a direction), LEAP and SWING. GUN shows ammo, SPELL shows mana cost, and both dim when you can't use them. CHAR shows how many points you have to spend.
-- **Settings:** control size (S/M/L), left-handed layout, graphics quality, screen shake, vibration, tips, story scenes, sound, music and full screen.
+- **Settings:** control size (S/M/L), left-handed layout, graphics quality, screen shake, vibration, tips, story scenes, captions, mono sound, a volume each for effects, music and the city, and full screen.
 - **Accessibility (Settings):**
   - **Motion:** follow the system's reduced-motion setting, or force Reduced or Full. Reduced drops the screen push, slides and menu animations.
   - **High contrast:** brighter text and borders in menus, and heavier outlines on every word in play.
