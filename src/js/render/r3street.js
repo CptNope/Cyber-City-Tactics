@@ -18,9 +18,15 @@ const R3_ZOOM_MAX = 1.5, // as close as it gets
 function r3FightWant() {
   const out = { z: 1, px: 0 },
     P = PL.filter(p => !p.out && p.state !== 'dead' && !p.drone);
+  if (G.mode === 'title') {
+    // the title's fight, framed close and off to the side of the menu
+    const at = demoAt();
+    out.z = demoZoom();
+    out.px = (at - 0.5) * W * (1 - 1 / out.z);
+    return out;
+  }
   if (RM || prefs.cam === 'wide' || !P.length) return out;
   if (G.den || G.drive || G.stealth || G.training || (G.flight && !G.flight.roof)) return out;
-  if (G.mode === 'title') return out;
   let lo = Infinity,
     hi = -Infinity,
     max = R3_ZOOM_MAX,

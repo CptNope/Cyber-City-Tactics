@@ -196,8 +196,11 @@ const { pathToFileURL } = require('url');
         page.evaluate(
           () => document.activeElement && document.activeElement.dataset && document.activeElement.dataset.a
         );
+      // a new player's Play goes straight to the street (tests/coach.test.js); here, set a run up by hand
+      ok((await focused()) === 'play', 'the title starts on Play');
+      for (let i = 0; i < 6 && (await focused()) !== 'pick'; i++) await press(i ? 'Left' : 'Down');
       await press('A');
-      ok((await mode()) === 'pick', 'A on the title screen starts a new run');
+      ok((await mode()) === 'pick', 'the D-pad and A open the run setup');
       ok(
         await page.evaluate(
           () =>
@@ -211,11 +214,12 @@ const { pathToFileURL } = require('url');
       ok((await focused()) !== f0, 'D-pad moves menu focus');
       await press('B');
       ok((await mode()) === 'title', 'B goes back');
+      await page.evaluate(() => setMode('controls'));
       ok(
         /Left stick or D-pad/.test(await page.textContent('#ov')),
-        'title help switches to controller buttons'
+        'the Controls page switches to controller buttons'
       );
-      await press('A');
+      await page.evaluate(() => setMode('pick'));
       for (let i = 0; i < 40 && (await focused()) !== 'new'; i++) await press('Down');
       ok((await focused()) === 'new', 'D-pad reaches Start solo');
       await press('A');
@@ -231,6 +235,12 @@ const { pathToFileURL } = require('url');
       if ((await mode()) === 'brief') await press('A');
       await page.waitForTimeout(1600);
       ok((await mode()) === 'play', 'A starts the district');
+      // skipping the lesson means learning on the street, and Juno holds her line until the first crew is down
+      ok(await page.evaluate(() => !!G.coach && !G.cut), 'the coach comes along, and the scene waits');
+      await page.evaluate(() => {
+        coachEnd();
+        cutOpen(0);
+      });
       ok(await page.evaluate(() => !!G.cut), 'Juno opens the district with a short scene');
       for (let i = 0; i < 8 && (await page.evaluate(() => !!G.cut)); i++) {
         await page.waitForTimeout(500);

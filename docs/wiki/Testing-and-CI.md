@@ -65,6 +65,7 @@ Every test loads the real game scripts. Headless tests run in Node with a stubbe
 | `streetfights.test.js` | headless | 33 | Street weapons, foes who carry and fetch them, wall bounces and juggles, mercy, runners and boss taunts. |
 | `streetfoes.test.js` | headless | 17 | Foes who fight like the runners. |
 | `timing.test.js` | headless | 27 | The frame loop. |
+| `coach.test.js` | headless | 24 | The title (one Play, every mode a step away, its demo fight saves and counts nothing) and the first run: straight to the street, each prompt at the right moment and once only, never for someone who has played. |
 | `training.test.js` | headless |  | Bot completes all fourteen training drills; boss rematches spawn. |
 | `weekly.test.js` | headless |  | Weekly challenge seeding, modifiers and the share line. |
 

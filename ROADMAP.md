@@ -167,6 +167,7 @@ Picked from what the graphics pass turned up:
 
 ### Reach and onboarding
 - [x] ~~**First-run tutorial.**~~ Shipped on top of Juno's existing training: the first time anyone starts a run, Juno offers the drills (now thirteen, with parry, jump-slam and break-free drills), and when they finish, one button starts the run that was waiting. Shown once; skipping is one click.
+- [x] ~~**Straight into the fight.**~~ Shipped: a new title with a live 3D fight behind it and one big Play. A first-time player goes straight to the street and learns each control as it becomes useful (`modes/coach.js`); setup, modes and controls are a step away.
 - [x] ~~**Real-device performance reports.**~~ Shipped: Settings › Performance report copies the version, browser, screen and canvas size, quality step, frame rate and game speed.
 - [x] ~~**Store listing kit.**~~ Shipped in `docs/store/`: a 22-second trailer, six 1920×1080 shots, an itch.io cover, a social card (now the page's link preview) and page copy, plus fresh install-dialog screenshots, all made by `tools/capture.mjs` from the live game. The brand fonts are now bundled with the game, so it looks right offline too.
 

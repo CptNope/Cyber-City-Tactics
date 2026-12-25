@@ -280,6 +280,7 @@ function update() {
   else if (G.training) trainTick();
   else if (G.flight) roofTick();
   else waves();
+  if (G.coach) coachTick();
   camera();
   if (G.shake > 0) G.shake *= 0.85;
   if (G.shake < 0.3) G.shake = 0;

@@ -371,7 +371,7 @@ function gainKarma(n) {
   if (p0) G.texts.push({ x: p0.x, y: p0.y, z: 74, s: '+' + n + ' KARMA', c: '#b98cff', life: 40, sm: true });
 }
 function tip(id, touchTxt, keyTxt) {
-  if (G.training || !prefs.tips) return;
+  if (G.training || G.coach || !prefs.tips) return; // the coach does the talking on a first run
   // online, the friend sees the host's tips: show each once per online session too, even if the host knows it
   const online = typeof NET !== 'undefined' && NET.role === 'host' && NET.live;
   if (online) {

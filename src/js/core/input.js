@@ -189,6 +189,12 @@ addEventListener('keydown', e => {
     }
     return;
   }
+  // the arrow keys walk the title's menu, the way a controller does
+  if (['title', 'modes'].includes(G.mode) && /^Arrow/.test(c)) {
+    e.preventDefault();
+    padMove(c.slice(5).toLowerCase());
+    return;
+  }
   if (!ACTIVE()) return;
   let who = -1,
     a = null;

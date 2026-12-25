@@ -1,6 +1,6 @@
 # Architecture
 
-Plain JavaScript drawing on a `<canvas>`, with HTML menus over it. There's no framework and no runtime dependency. `index.html` loads one stylesheet and 65 small **classic scripts** (not modules), in order, into **one shared global scope**. The rule that keeps this sane is that a file may only use, *at load time*, what files above it defined. At run time anything can call anything.
+Plain JavaScript drawing on a `<canvas>`, with HTML menus over it. There's no framework and no runtime dependency. `index.html` loads one stylesheet and 66 small **classic scripts** (not modules), in order, into **one shared global scope**. The rule that keeps this sane is that a file may only use, *at load time*, what files above it defined. At run time anything can call anything.
 
 ## Folder layout
 

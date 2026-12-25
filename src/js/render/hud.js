@@ -898,6 +898,12 @@ function renderHud(r3) {
     drawTraining();
     ctx.restore();
   }
+  if (G.coach) {
+    ctx.save();
+    ctx.translate(0, BAND);
+    drawCoach();
+    ctx.restore();
+  }
   if (G.slowFoes > 0) {
     ctx.fillStyle = `rgba(69,210,255,${Math.min(0.12, G.slowFoes / 600)})`;
     ctx.fillRect(0, 0, W, VH);

@@ -67,6 +67,7 @@ function makeRain(on) {
       G.rain.push({ x: rand(0, W), y: rand(0, H), s: rand(5, 8) });
 }
 function startStage(si) {
+  const coached = coachBegin(si); // a first run learns as it goes (modes/coach.js)
   G.stage = si;
   G.den = false;
   G.arena = false;
@@ -76,7 +77,7 @@ function startStage(si) {
   resetWorld();
   G.stageLost = 0;
   G.gunUsed = false;
-  G.banner = 150;
+  G.banner = coached && G.coach.cut ? 75 : 150; // a first run gets its first prompt sooner
   G.fade = 1;
   const S = STAGES[si];
   G.bg = genBg(S, 1000 + si * 77);
@@ -101,7 +102,7 @@ function startStage(si) {
   saveGame('play');
   musicPlay('d' + si);
   setMode('play');
-  cutOpen(si);
+  if (!(coached && G.coach.cut)) cutOpen(si); // coached: Juno waits for the first crew to go down
   if (si === 1)
     tip(
       'charge',
