@@ -100,7 +100,7 @@ const TESTS = [
   { file: 'grabs', minPass: 22 },
   { file: 'balance', minPass: 6 },
   { file: 'gear', minPass: 20 },
-  { file: 'stealth', minPass: 64 },
+  { file: 'stealth', minPass: 65 },
   { file: 'flight', minPass: 34 },
   { file: 'shop', minPass: 41 },
   { file: 'blackmarket', minPass: 9 },

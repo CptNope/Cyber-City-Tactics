@@ -489,12 +489,15 @@ function stealthAlarm(p) {
 // the keypad, safe or terminal a drone is close enough (and low enough) to plug into
 function stealthLockAt(p, S) {
   if (p.z >= 70) return null;
-  const T = S.term;
-  if (!T.done && Math.abs(p.x - T.x) < 38) return T;
-  for (const d of S.doors || []) if (!d.open && !(d.lockT > 0) && Math.abs(p.x - d.x) < 24) return d;
-  const sf = S.safe;
-  if (sf && !sf.open && !(sf.lockT > 0) && Math.abs(p.x - sf.x) < 30) return sf;
-  return null;
+  const T = S.term,
+    sf = S.safe,
+    off = o => Math.abs(p.x - o.x),
+    near = [];
+  if (!T.done && off(T) < 38) near.push(T);
+  for (const d of S.doors || []) if (!d.open && !(d.lockT > 0) && off(d) < 24) near.push(d);
+  if (sf && !sf.open && !(sf.lockT > 0) && off(sf) < 30) near.push(sf);
+  // some floors put a keypad right beside the terminal: the nearest one wins
+  return near.sort((a, b) => off(a) - off(b))[0] || null;
 }
 function stealthInteract(p, S) {
   const T = S.term,

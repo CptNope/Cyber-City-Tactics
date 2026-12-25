@@ -60,7 +60,7 @@ Every test loads the real game scripts. Headless tests run in Node with a stubbe
 | `specials.test.js` | headless |  | Archetype specials, vending machines, data nodes, Glitch splitting, Black ICE beams. |
 | `sprawl-coop.test.js` | headless | 5 | Two runners clear a Sprawl building together (bot; can occasionally lose a fight). |
 | `sprawl.test.js` | headless | 28 | The Sprawl. |
-| `stealth.test.js` | headless | 64 | Drone stealth jobs (modes/stealth.js). |
+| `stealth.test.js` | headless | 65 | Drone stealth jobs (modes/stealth.js). |
 | `story.test.js` | headless | 42 | Story scenes (open, boss, skip, once per run), music moods, motion, contrast and colour-blind settings, key remapping and the double-tap heavy blow. |
 | `streetfights.test.js` | headless | 33 | Street weapons, foes who carry and fetch them, wall bounces and juggles, mercy, runners and boss taunts. |
 | `streetfoes.test.js` | headless | 17 | Foes who fight like the runners. |

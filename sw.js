@@ -10,7 +10,7 @@
  */
 
 /* BUILD:MANIFEST */
-const VERSION = '66d7c30f8fb1';
+const VERSION = 'b64edea62638';
 const PRECACHE = [
   './',
   'index.html',
