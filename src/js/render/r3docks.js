@@ -145,23 +145,25 @@ function r3BuildDocks(W3, S, len, r) {
     ]);
   }
   // the Kagemori Maru: the hull, her red waterline, boxes on deck, and the bridge at her stern
-  const hx = 150,
+  // (a group of her own, so the campaign's ending can sink her)
+  const hull = [[], [], []],
+    hx = 150,
     hl = DOCK_SHIP + 900,
     hz = -330;
-  steel.push([hx + hl / 2, 14, hz, hl, 80, 130, r3Tint('#31405a', 1.7)]);
-  steel.push([hx + hl / 2, -18, hz + 1, hl - 10, 18, 130, r3Tint('#a82a34', 1.6)]);
-  steel.push([hx + hl / 2, 55, hz + 65, hl, 5, 2, r3Tint('#8c98ab', 0.8)]);
+  hull[1].push([hx + hl / 2, 14, hz, hl, 80, 130, r3Tint('#31405a', 1.7)]);
+  hull[1].push([hx + hl / 2, -18, hz + 1, hl - 10, 18, 130, r3Tint('#a82a34', 1.6)]);
+  hull[1].push([hx + hl / 2, 55, hz + 65, hl, 5, 2, r3Tint('#8c98ab', 0.8)]);
   for (let i = 0; i < 26; i++)
     for (let k = 0, m = 1 + Math.floor(rr(0, 3.6)); k < m; k++)
-      boxes.push([hx + 210 + i * (cw + 4), 54 + ch / 2 + k * ch, hz + 34, cw, ch, cd, col(1.5)]);
-  steel.push([hx + 90, 130, hz, 150, 160, 100, r3Tint('#c3ccd9', 1.1)]);
-  steel.push([hx + 90, 222, hz, 190, 26, 110, r3Tint('#c3ccd9', 1.2)]);
-  glows.push([hx + 90, 223, hz + 55.6, 180, 11, 1, r3Tint('#ffe2a0', 1.5)]);
+      hull[0].push([hx + 210 + i * (cw + 4), 54 + ch / 2 + k * ch, hz + 34, cw, ch, cd, col(1.5)]);
+  hull[1].push([hx + 90, 130, hz, 150, 160, 100, r3Tint('#c3ccd9', 1.1)]);
+  hull[1].push([hx + 90, 222, hz, 190, 26, 110, r3Tint('#c3ccd9', 1.2)]);
+  hull[2].push([hx + 90, 223, hz + 55.6, 180, 11, 1, r3Tint('#ffe2a0', 1.5)]);
   for (let k = 0; k < 4; k++)
     for (let i = 0; i < 8; i++)
-      if (r() < 0.75) glows.push([hx + 34 + i * 16, 78 + k * 32, hz + 50.6, 6, 7, 1, r3Tint(S.win, 1.5)]);
+      if (r() < 0.75) hull[2].push([hx + 34 + i * 16, 78 + k * 32, hz + 50.6, 6, 7, 1, r3Tint(S.win, 1.5)]);
   for (let i = 0; i < 30; i++)
-    glows.push([
+    hull[2].push([
       hx + 30 + i * 49,
       32,
       hz + 65.6,
@@ -284,6 +286,9 @@ function r3BuildDocks(W3, S, len, r) {
     k: 0.8,
     sign: F.signs[F.signs.length - 1]
   });
+  D.ship = new T.Group();
+  [boxM, paint, lit].forEach((m, i) => r3Many(D.ship, box, m, hull[i], false));
+  W3.add(D.ship);
   r3Many(W3, box, boxM, boxes, false);
   r3Many(W3, box, paint, steel, false);
   r3Many(W3, box, lit, glows, false);
@@ -351,6 +356,9 @@ function r3UpdateDocks() {
   const D = R3.dock;
   if (!D || !(curS() || {}).docks) return;
   D.water.offset.set(G.t * 0.00025, G.t * 0.0004);
+  const sk = Math.min(1, (G.sink || 0) / 330);
+  D.ship.position.y = -185 * sk ** 1.7;
+  D.ship.rotation.z = -0.075 * sk;
   for (const s of D.swing) s.g.rotation.z = RM ? 0 : Math.sin(G.t * 0.017 + s.ph) * 0.09;
   const L = G.load;
   D.load.visible = !!L;

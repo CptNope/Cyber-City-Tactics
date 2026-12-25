@@ -1484,6 +1484,7 @@ ul.crew {
   cursor: grabbing;
 }
 /* nothing of the game's own controls in the way of the picture (they keep their room, so it doesn't jump) */
+body.scene #pad,
 body:has(#ov[data-m='photo']:not([hidden])) :is(#pauseBtn, #pad) {
   visibility: hidden;
 }

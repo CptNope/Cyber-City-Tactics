@@ -97,7 +97,9 @@ const cutOpen = si => cutStart('open' + si, CUTS.open[si]);
 function cutBoss(e) {
   if (!e || e.rematch) return false; // a rematch is its own entrance
   if (!cutStart('boss:' + e.kind, CUTS.boss[e.kind])) return false;
-  G.cut.wait = INTRO_LEN; // the name card plays first, then they talk
+  // the name card plays first, then they talk; in 3D the camera gets a proper entrance (render/r3shots.js)
+  G.cut.cine = cineCan(e);
+  G.cut.wait = G.cut.cine ? CINE_LEN : INTRO_LEN;
   return true;
 }
 // one frozen step of a scene: only the clock and the scene move
@@ -105,9 +107,22 @@ function cutTick() {
   const c = G.cut;
   if (!c) return;
   const any = k => INP.some(s => s.pressed[k]);
+  if (G.ending) return endingTick(c, any); // the end of the campaign has its own (modes/ending.js)
   if (c.wait > 0) {
     c.wait--; // the boss's name card, with the street already holding still
-    if (any('dodge')) G.cut = null;
+    if (c.cine) cineTick(c);
+    if (any('dodge')) {
+      cineRest(c);
+      G.cut = null;
+    } else if (c.cine && CINE_LEN - c.wait > CINE_SKIP && (any('punch') || any('kick') || any('jump'))) {
+      // on to the name card, and from there to what they have to say
+      if (c.wait > INTRO_LEN) c.wait = INTRO_LEN;
+      else {
+        cineRest(c);
+        introT = Math.min(introT, G.t - INTRO_LEN + 12);
+        c.wait = 0;
+      }
+    }
     return;
   }
   c.t++;
@@ -144,12 +159,22 @@ function cutPush() {
   ctx.scale(z, z);
   ctx.translate(-sx, -sy);
 }
+// how to move a scene on, in the device's own language
+const cutHint = () =>
+  PAD.active
+    ? 'X: next · LB: skip'
+    : isTouch()
+      ? shotOn()
+        ? 'Tap to continue' // the buttons are out of the way while the camera is in close
+        : 'Tap to continue · DODGE: skip'
+      : (keysOf(0, 'punch')[0] || 'J') + ': next · ' + (keysOf(0, 'dodge')[0] || 'O') + ': skip';
 // letterbox bars, the speech bubble (or the comms box) and the hint, in HUD space
 function drawCut() {
   const c = G.cut;
   if (!c) return;
   const L = c.lines[c.i];
   if (!L) return;
+  if (shotOn()) return; // the camera is in close: subtitles instead (drawShotGlass in render/r3shots.js)
   const bh = 26;
   if (c.wait > 0) {
     // bars only while the name card plays
@@ -212,12 +237,8 @@ function drawCut() {
   ctx.textAlign = 'left';
   lines.forEach((l, i) => ctx.fillText(l, x + 10, y + 17 + i * 14));
   ctx.globalAlpha = 1;
-  // the hint speaks the device's language; on touch it sits up top, clear of the buttons
-  const hint = PAD.active
-    ? 'X: next · LB: skip'
-    : isTouch()
-      ? 'Tap to continue · DODGE: skip'
-      : (keysOf(0, 'punch')[0] || 'J') + ': next · ' + (keysOf(0, 'dodge')[0] || 'O') + ': skip';
+  // on touch the hint sits up top, clear of the buttons
+  const hint = cutHint();
   if (isTouch() && !PAD.active) txt(hint, W / 2, bh - 9, 11, '#a79dc2', 'center');
   else txt(hint, W - 10, H - 9, 11, '#a79dc2', 'right');
 }

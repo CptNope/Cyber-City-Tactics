@@ -10,7 +10,7 @@
  */
 
 /* BUILD:MANIFEST */
-const VERSION = '7c69bdb27063';
+const VERSION = '7da3fdc3010c';
 const PRECACHE = [
   './',
   'index.html',
@@ -53,6 +53,7 @@ const PRECACHE = [
   'src/js/modes/turf.js',
   'src/js/modes/tags.js',
   'src/js/modes/choices.js',
+  'src/js/modes/ending.js',
   'src/js/modes/dungeons.js',
   'src/js/modes/hacking.js',
   'src/js/modes/training.js',
@@ -86,6 +87,7 @@ const PRECACHE = [
   'src/js/render/r3world.js',
   'src/js/render/r3street.js',
   'src/js/render/r3docks.js',
+  'src/js/render/r3shots.js',
   'src/js/ui/attract.js',
   'src/js/ui/screens.js',
   'src/js/ui/overlay.js',

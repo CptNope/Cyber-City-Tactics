@@ -583,7 +583,9 @@ function r3UpdateFigs() {
   const F = R3,
     seen = new Set();
   // the Den's shopkeepers stand outside the entity list; drawing them once keeps their figure current
-  if (G.den) {
+  // (not in the campaign's ending, which brings its own cast)
+  const keepers = G.den && !G.ending;
+  if (keepers) {
     const keep = ctx;
     ctx = R3NULL;
     try {
@@ -592,7 +594,7 @@ function r3UpdateFigs() {
       ctx = keep;
     }
   }
-  const list = G.den
+  const list = keepers
     ? G.ents.concat(NPCS.map(n => npcEnt[n.id]).filter(Boolean))
     : G.drive && GHOST.e
       ? G.ents.concat(GHOST.e) // a driving job's ghost rides beside the runners, see-through

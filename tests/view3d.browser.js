@@ -273,6 +273,75 @@ const sample = () => {
             : `${name} is drawn in 3D (${why || 'timed out after 90 s waiting for it to build'})`
         );
       }
+      // a boss's entrance has the camera to itself, then hands it back; and an ending is staged in its own place
+      const wait3d = () =>
+        page.waitForFunction(() => (render(), R3.on || R3.ok === false), null, {
+          timeout: 90000,
+          polling: 250
+        });
+      await page.evaluate(() => {
+        prefs.story = true;
+        newRun(false, true);
+        startStage(0);
+        G.cut = null;
+      });
+      await wait3d();
+      const ent = await page.evaluate(() => {
+        const at = () => (render(), R3.cam.position.toArray().map(Math.round).join()),
+          street = at(),
+          e = spawnEnemy('troll', 1);
+        e.x = G.camX + W - 40;
+        cutBoss(e);
+        const seen = new Set();
+        for (const n of [20, 60, 70]) {
+          for (let i = 0; i < n; i++) update();
+          seen.add(at());
+        }
+        const cine = G.cut && G.cut.cine;
+        G.cut = null;
+        SHOT.at = -1e9; // skip the glide back
+        return {
+          cine,
+          n: seen.size,
+          away: !seen.has(street),
+          back: R3.cam.position.x > 0 && at() !== [...seen][2]
+        };
+      });
+      ok(
+        ent.cine && ent.n === 3 && ent.away && ent.back,
+        'a boss arrives in three shots, then the fight has its camera back'
+      );
+      await page.evaluate(() => {
+        startStage(6);
+        G.cut = null;
+      });
+      await wait3d();
+      await page.evaluate(() => {
+        G.choices = { books: 'leak', voss: 'wipe' };
+        endingStart(true, () => setMode('win'));
+        for (let i = 0; i < 40; i++) update();
+      });
+      await wait3d();
+      await look('ending-ship');
+      await page.evaluate(() => {
+        for (let i = 0; i < 900 && G.ending.at === 'ship'; i++) update();
+      });
+      await page.waitForFunction(() => (update(), render(), R3.on && G.ending.hold === 0), null, {
+        timeout: 90000,
+        polling: 250
+      });
+      await page.evaluate(() => {
+        for (let i = 0; i < 40; i++) update();
+      });
+      await look('ending-street');
+      ok(
+        await page.evaluate(() => R3.on && curS().name === 'Neon Market' && !!G.cut),
+        'an ending plays on the quay, then in the place it is about'
+      );
+      await page.evaluate(() => {
+        endingDone();
+        prefs.story = false;
+      });
       // a Sprawl door is part of the scene, behind a runner standing at it, not painted over the whole picture;
       // and the 2D street's reflection list doesn't pile up while the block is drawn in 3D
       await page.evaluate(`(${places.block})()`);

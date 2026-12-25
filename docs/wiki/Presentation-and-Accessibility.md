@@ -60,3 +60,12 @@ flowchart LR
 The hacking minigame reads whatever key is mapped to punch or jump, so a remap carries into it. Keyboard wording follows a remap too: `ctl()` runs keyboard text through `keyFix()`, which swaps runner 1's default key names (J, K, Space, U, I, O, Q, H, F) for the keys those actions are on now. The help screen's key table goes through the same function.
 
 On touch, a tap anywhere on the screen moves a scene on (`cutTap`), and the hint moves to the top bar, clear of the buttons. With a controller the hint says X and LB.
+
+## Boss entrances and endings
+
+`render/r3shots.js` owns the camera's set pieces in the 3D view; `modes/ending.js` stages the endings.
+
+- A **shot** is a few `[start, end]` numbers: where to look, how tall the picture is, yaw, tilt. `shotNow()` returns the one that's up or null, and `r3Camera()` hands over to `shotCam()` when there is one. After a scene `shotReturn()` glides back to the fight camera.
+- An **entrance** (`CINE[kind]`) is three shots over `CINE_LEN` steps; the third runs as long as the name card. It only happens where the street is already frozen: the campaign's boss scene (`G.cut.cine`), in 3D. `cineCan()` says no to the 2D view, online play and reduced motion, which keep the short push-in from `intro.js`.
+- An **ending** (`ENDINGS`, keyed by the two choices) names a place, a cast and a shot per line. `endingStart()` runs after the win is logged, opens on the quay with the ship going down (`G.sink`), waits on black until the next place is built, and calls back to show the results card. The 2D view stages the same cast.
+- Words sit in the deeper letterbox bar (`shotBars()`), never over the picture.
