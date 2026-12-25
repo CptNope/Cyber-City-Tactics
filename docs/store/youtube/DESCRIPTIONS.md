@@ -1,6 +1,6 @@
 # YouTube copy
 
-Upload `cyber-city-tactics-trailer.mp4` (1920×1080, about 68 s) and `cyber-city-tactics-short.mp4` (1080×1920, about 33 s, posts as a Short). Thumbnails: `thumbnail-trailer.png` for the trailer (or `thumbnail-alt.png`), `thumbnail-short.png` as the Short's cover (set from the YouTube app). Category: Gaming. Not made for kids. Altered or synthetic content: No (it's real gameplay).
+Upload `cyber-city-tactics-trailer.mp4` (1920×1080, about 73 s) and `cyber-city-tactics-short.mp4` (1080×1920, about 28 s, posts as a Short). Thumbnails: `thumbnail-trailer.png` for the trailer (or `thumbnail-alt.png`), `thumbnail-short.png` as the Short's cover (set from the YouTube app). Category: Gaming. Not made for kids. Altered or synthetic content: No (it's real gameplay).
 
 ---
 
@@ -20,20 +20,25 @@ Cyber City Tactics is a free neon brawler RPG for 1–4 players. Fight on one sc
 ♥ Support the game: https://cptnope.itch.io/cyber-city-tactics/donate
 
 What's in it:
-• Six districts, six bosses, and two choices that change the ending
+• Seven districts, seven bosses, and two choices that pick one of four endings
+• The Kagemori Docks: crane loads, forklifts, and a harbormaster who fights from his crane
 • River City Ransom and Double Dragon style fights: daze, grab, knee, throw, pile drive
 • Team up on one enemy for TEAM UP, CREW UP and FULL CREW finishers
 • The Sprawl: an open-world street with cops, heat, a black market and a city that remembers
+• Night Shift, boss rush, Arena and Gauntlet when the campaign's done
 • Jobs between the brawls: bike chases, drone stealth and VTOL runs over the skyline
 • Nine archetypes, five skill trees, cyberware, spells, legendaries and a Codex of lore
 • Neon 3D streets, or the original flat art on older machines
 • Plays on phones, tablets, laptops and TVs, with keyboard, controller or touch. Installs and plays offline.
 
 Chapters
-0:00 Four runners, one rotten city
-0:14 Six districts, six bosses
-0:33 The Sprawl and the jobs
-0:49 Couch or online co-op
+0:00 The Gutter King
+0:06 Four runners, one rotten city
+0:15 Seven districts, seven bosses
+0:24 The Kagemori Docks
+0:38 Night Shift, the Sprawl and the jobs
+0:51 Couch or online co-op
+1:02 Two choices, four endings
 
 Made by Jeremy Anderson: https://jeremyanderson.tech/project/cyber-city-tactics/
 Source code: https://github.com/CptNope/Cyber-City-Tactics

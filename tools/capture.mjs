@@ -176,7 +176,11 @@ const HELPERS = () => {
   };
 };
 
-const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+// CHROME=/path/to/chrome uses an installed browser instead of Playwright's own
+const browser = await chromium.launch({
+  executablePath: process.env.CHROME || undefined,
+  args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader']
+});
 // wait for the 3D scene of whatever place is on screen to be built and compiled (it happens between frames)
 const ready3d = pg =>
   FLAT
@@ -325,32 +329,40 @@ async function cards() {
     ['social-1200x630.png', 1200, 630, 96],
     ['wide-cover-1260x540.png', 1260, 540, 112] // 21:9, itch.io's featured banner
   ]) {
-    const pg = await page(w * 2, Math.round(w * 2 * (9 / 16)));
-    await pg.evaluate(() => __cap.freeze());
-    await pg.evaluate(() => __cap.scene(3, ['thrall', 'ghoul', 'thrall', 'vesper']));
-    await ready3d(pg);
-    // key art: the same street, without the HUD (render skips it on the title screen)
+    // key art: over the Gutter King's shoulder at four runners in the rain (his entrance, render/r3shots.js),
+    // from the 3D canvas alone, so there are no bars or HUD on it
+    const pg = await page(w * 2, h * 2);
     await pg.evaluate(() => {
-      // the runners stay on their feet for the key art
-      for (let i = 0; i < 28; i++) {
-        for (const p of PL) {
-          p.inv = 20;
-          p.hp = p.maxHp;
-        }
-        __cap.step(5);
-      }
-      // frame the fight right of centre, clear of the wordmark
-      const mid = PL.reduce((t, p) => t + p.x, 0) / PL.length;
-      for (const p of PL) p.inv = 0; // invulnerable runners blink; show them solid
-      G.camX = mid - W * 0.6;
-      G.mode = 'title';
-      G.texts = [];
-      G.picks = []; // no loot labels or hit flashes on the key art
-      G.fx = [];
-      G.projs = [];
-      render();
+      __cap.freeze();
+      G.pendN = 4;
+      __cap.scene(0, [], { arch: ['samurai', 'mage', 'gunslinger', 'runner'], camX: 900 });
+      // on their marks before anything is drawn: moved later, a runner would leave a trail across the shot
+      const e = spawnEnemy('troll', 1);
+      Object.assign(e, { x: G.camX + W * 0.5 + 170, y: 222, face: -1 });
+      PL.forEach((p, i) =>
+        Object.assign(p, { x: e.x - 250 - i * 10, y: [212, 225, 238, 251][i], face: 1, inv: 0 })
+      );
     });
-    const frame = await pg.screenshot({ type: 'png' });
+    await ready3d(pg);
+    const frame = Buffer.from(
+      await pg.evaluate(() => {
+        prefs.story = true;
+        G.run = { cuts: {} };
+        cutBoss(cineBoss());
+        for (let i = 0; i < CINE_REVEAL + 34; i++) update();
+        G.fade = 0;
+        for (let i = 0; i < 8; i++) {
+          G.t++;
+          render();
+        }
+        const c = document.createElement('canvas');
+        c.width = cvs.width;
+        c.height = cvs.height;
+        c.getContext('2d').drawImage(R3.cv, 0, 0, c.width, c.height);
+        return c.toDataURL('image/png').split(',')[1];
+      }),
+      'base64'
+    );
     await pg.close();
     const card = await browser.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: 1 });
     // the game's own @font-face rules, with the font files inlined (a blank page can't load file URLs)
@@ -365,8 +377,8 @@ async function cards() {
     await card.setContent(`<!doctype html><html><head><style>${fontCss}
       body{margin:0;width:${w}px;height:${h}px;overflow:hidden;background:#0c0a14;font-family:'Chakra Petch',sans-serif}
       .bg{position:absolute;inset:0;background:url(data:image/png;base64,${frame.toString('base64')}) center/cover}
-      .shade{position:absolute;inset:0;background:linear-gradient(90deg,rgba(12,10,20,.92) 0%,rgba(12,10,20,.7) 45%,rgba(12,10,20,0) 80%)}
-      .wm{position:absolute;left:${Math.round(w * 0.06)}px;top:50%;transform:translateY(-55%);display:flex;flex-direction:column;align-items:flex-start;gap:${Math.round(big * 0.07)}px;font-family:Teko,Impact,sans-serif;font-weight:600;text-transform:uppercase;line-height:.82}
+      .shade{position:absolute;inset:0;background:linear-gradient(155deg,rgba(12,10,20,.86) 0%,rgba(12,10,20,.5) 32%,rgba(12,10,20,0) 58%),linear-gradient(0deg,rgba(12,10,20,.85) 0%,rgba(12,10,20,0) 26%)}
+      .wm{position:absolute;left:${Math.round(w * 0.06)}px;top:${Math.round(h * 0.09)}px;display:flex;flex-direction:column;align-items:flex-start;gap:${Math.round(big * 0.07)}px;font-family:Teko,Impact,sans-serif;font-weight:600;text-transform:uppercase;line-height:.82}
       .city{font-size:${big}px;color:#efe9ff;text-shadow:-3px 0 #ff3d8b,3px 0 #45d2ff}
       .bar{font-size:${Math.round(big * 0.56)}px;background:#ff3d8b;color:#0c0a14;padding:${Math.round(big * 0.08)}px ${Math.round(big * 0.24)}px 0;letter-spacing:.14em}
       .tag{position:absolute;left:${Math.round(w * 0.06)}px;bottom:${Math.round(h * 0.08)}px;color:#a79dc2;font-size:${Math.round(big * 0.24)}px}
@@ -455,7 +467,7 @@ async function trailer() {
   await ready3d(pg);
   await cap('', '');
   await play(55); // the boss card has the screen to itself
-  await cap('Six districts. Six bosses.', '');
+  await cap('Seven districts. Seven bosses.', '');
   await play(75);
   // 4. the Undercity Market and Mother Vesper
   await pg.evaluate(() => __cap.scene(3, ['vesper', 'thrall', 'thrall', 'ghoul']));
@@ -681,7 +693,7 @@ const YT = join(OUT, 'youtube');
 const FPS = 30;
 async function youtube() {
   // clips are cached in .work: YT_CLIPS=brawl,boss captures just those (run two at once on two cores),
-  // YT_BUILD=1 skips capturing and builds from what's cached
+  // YT_BUILD=1 skips capturing and builds from what's cached (with YT_THUMBS=1, only the thumbnails)
   const TMP = join(YT, '.work');
   const PICK = (process.env.YT_CLIPS || '').split(',').filter(Boolean);
   const BUILD_ONLY = !!process.env.YT_BUILD;
@@ -696,33 +708,66 @@ async function youtube() {
   const ff = args => execFileSync('ffmpeg', ['-y', '-loglevel', 'error', ...args], { stdio: 'inherit' });
 
   // ---- 1. clips ----
-  const pg = await page(1280, 720);
-  await pg.evaluate(() => {
-    __cap.freeze();
-    __cap.noDom = true;
-    __cap.cap = [];
-    prefs.music = false; // the soundtrack is rendered offline
-    prefs.sound = true;
-    window.__ev = [];
-    window.__vt = 0;
-    A.ac = { currentTime: 0, state: 'running', resume() {} };
-    A.tone = (f, d, type, v, slide) => __ev.push([__vt, 't', f, d, type || 'square', v || 0.06, slide || 0]);
-    A.noise = (d, v, cut) => __ev.push([__vt, 'n', d, v || 0.12, cut || 2400]);
-    A.muffle = () => {};
-    // four runners, placed across the street
-    __cap.crew = (si, foes, opts) => {
-      G.pendN = 4;
-      __cap.scene(si, foes, Object.assign({ arch: ['samurai', 'mage', 'gunslinger', 'runner'] }, opts));
-      PL.forEach((p, i) => {
-        p.x = G.camX + 120 + (i % 2) * 34;
-        p.y = [192, 214, 236, 252][i];
-      });
-    };
-  });
+  // two pages: widescreen for the trailer, upright for the Short (the game frames itself for either)
+  const stage = async (w, h) => {
+    const pg = await page(w, h);
+    await pg.evaluate(() => {
+      __cap.freeze();
+      __cap.noDom = true;
+      __cap.cap = [];
+      prefs.music = false; // the soundtrack is rendered offline
+      prefs.sound = true;
+      window.__ev = [];
+      window.__vt = 0;
+      A.ac = { currentTime: 0, state: 'running', resume() {} };
+      A.tone = (f, d, type, v, slide) =>
+        __ev.push([__vt, 't', f, d, type || 'square', v || 0.06, slide || 0]);
+      A.noise = (d, v, cut) => __ev.push([__vt, 'n', d, v || 0.12, cut || 2400]);
+      A.muffle = () => {};
+      // a set piece's bars, without the "press to skip" a player sees
+      drawShotBars = () => {
+        const [top, low] = shotBars();
+        ctx.fillStyle = '#07050b';
+        ctx.fillRect(0, 0, W, top);
+        ctx.fillRect(0, VH - low, W, low);
+      };
+      // four runners, placed across the street
+      __cap.crew = (si, foes, opts) => {
+        G.pendN = 4;
+        __cap.scene(si, foes, Object.assign({ arch: ['samurai', 'mage', 'gunslinger', 'runner'] }, opts));
+        PL.forEach((p, i) => {
+          p.x = G.camX + (W < 500 ? 60 : 120) + (i % 2) * 34;
+          p.y = [192, 214, 236, 252][i];
+        });
+      };
+      // a boss on their mark, and (from the clip's first step) their entrance
+      __cap.boss = (si, kind, camX) => {
+        __cap.crew(si, [], { camX });
+        const e = spawnEnemy(kind, 1);
+        e.x = G.camX + W - 40;
+        e.y = 222;
+        e.inv = 40;
+        prefs.story = true;
+      };
+      __cap.enter = (i, k) => {
+        if (i || k) return;
+        // a run that has never seen them, so the name card waits for its shot
+        G.run = Object.assign({}, G.run, { cuts: {} });
+        introE = null;
+        cutBoss(cineBoss());
+      };
+    });
+    return pg;
+  };
+  const wide = await stage(1280, 720),
+    tall = await stage(720, 1280);
   const clips = {};
   // capture `frames` video frames; `setup` runs first, `drive` (optional) replaces the autopilot each logic step
   const clip = async (name, frames, setup, drive) => {
-    const dir = join(TMP, name);
+    const up = name.startsWith('up-'), // an upright clip, for the Short
+      pg = up ? tall : wide,
+      [cw, ch] = up ? [720, 1280] : [1280, 720],
+      dir = join(TMP, name);
     if (PICK.length && !PICK.includes(name)) return; // another process captures this one
     if (BUILD_ONLY) {
       clips[name] = { dir, frames, ev: JSON.parse(readFileSync(join(dir, 'ev.json'), 'utf8')) };
@@ -730,6 +775,7 @@ async function youtube() {
     }
     rmSync(dir, { recursive: true, force: true });
     mkdirSync(dir, { recursive: true });
+    await pg.evaluate(() => (prefs.story = false));
     await pg.evaluate(setup);
     await ready3d(pg);
     // a string evaluated through the debugger protocol, so the game's CSP (no eval) doesn't apply
@@ -741,16 +787,19 @@ async function youtube() {
       __vt = 0;
     });
     for (let i = 0; i < frames; i++) {
-      const url = await pg.evaluate(i => {
-        for (let k = 0; k < 2; k++) {
-          __vt = (i + k / 2) / 30;
-          if (__drive) __drive(i, k);
-          else __cap.auto();
-          stepOnce();
-          G.toasts = [];
-        }
-        return __cap.compose(1280, 720); // renders once
-      }, i);
+      const url = await pg.evaluate(
+        ([i, cw, ch]) => {
+          for (let k = 0; k < 2; k++) {
+            __vt = (i + k / 2) / 30;
+            if (__drive) __drive(i, k);
+            else __cap.auto();
+            stepOnce();
+            G.toasts = [];
+          }
+          return __cap.compose(cw, ch); // renders once
+        },
+        [i, cw, ch]
+      );
       writeFileSync(
         join(dir, `f${String(i).padStart(5, '0')}.jpg`),
         Buffer.from(url.split(',')[1], 'base64')
@@ -764,13 +813,6 @@ async function youtube() {
     __cap.crew(0, ['ganger', 'orc', 'ganger', 'hound', 'ganger', 'hound', 'ganger', 'orc'])
   );
   await clip('boss', 210, () => __cap.crew(1, ['blade', 'sec', 'drone', 'sec'], { sp: true }));
-  await clip('vesper', 180, () => __cap.crew(3, ['vesper', 'thrall', 'thrall', 'ghoul', 'ghoul']));
-  await clip('elites', 180, () =>
-    __cap.crew(4, ['mech', 'sec', 'ninja', 'riot', 'sec'], {
-      elite: ['armored', 'berserk', null, 'warded', null],
-      right: true
-    })
-  );
   await clip('finale', 240, () => {
     __cap.crew(5, ['ganger', 'orc', 'sec', 'ninja', 'orc', 'hound', 'sec'], { sp: true });
     for (const p of PL) p.sp = 100;
@@ -870,13 +912,70 @@ async function youtube() {
     `for (const p of PL) { INP[p.idx].held = { right: i < 100, up: p.z < 76 + p.idx * 14 }; INP[p.idx].pressed = {}; p.drone.seen = 0; }
      G.salarm = 0;`
   );
+  // the bosses arrive: the game's own entrances (render/r3shots.js), whole
+  const ENTER = '__cap.enter(i, k);';
+  await clip('in-king', 106, () => __cap.boss(0, 'troll', 900), ENTER);
+  await clip('in-mei', 106, () => __cap.boss(1, 'blade', 900), ENTER);
+  await clip('in-ice', 70, () => __cap.boss(5, 'blackice', 900), ENTER);
+  await clip('in-rook', 106, () => __cap.boss(6, 'crane', 1540), ENTER);
+  // the Docks: a load comes down on a crowd, forklifts, and Rook's crane brought down
+  const DOCKS = `__cap.auto();
+     if ((i === 8 || i === 74) && !k) {
+       const f = G.ents.filter(e => e.team === 1 && e.state !== 'dead' && !e.d.passive)[0];
+       if (f) G.load = { x: f.x, y: f.y, t: 0, c: i === 8 ? 1 : 3 };
+     }`;
+  await clip(
+    'docks',
+    170,
+    () =>
+      __cap.crew(6, ['docker', 'docker', 'forklift', 'docker', 'sec', 'docker', 'forklift'], { camX: 420 }),
+    DOCKS
+  );
+  const ROOK = `introT = -999; // his card was in the clip before
+     __cap.auto();
+     const r = G.ents.find(e => e.kind === 'crane');
+     if (r && i > 84 && (r.cs === 'stuck' || i > 104)) craneFall(r);`;
+  await clip('rook', 170, () => __cap.crew(6, ['crane', 'docker', 'docker'], { camX: 1540, sp: true }), ROOK);
+  await clip('night', 110, () => {
+    G.pendN = 4;
+    G.pendArch = ['samurai', 'mage', 'gunslinger', 'runner'];
+    nightStart(true);
+    document.getElementById('ov').style.display = 'none';
+    G.night.t = 5 * HOUR;
+    for (let i = 0; i < 300; i++) __cap.step(1);
+    G.fade = 0;
+    G.banner = 0;
+    G.tip = null;
+  });
+  // the end: the ship goes down, and three suits go to jail
+  const END = `if (!i && !k) { prefs.story = true; G.choices = { books: 'leak', voss: 'wipe' }; endingStart(true, () => {}); G.fade = 1; }`;
+  const quay = () => {
+    __cap.crew(6, [], {});
+  };
+  await clip('ship', 120, quay, END + ' if (G.cut) G.cut.t = 40;');
+  const cuffs = () => {
+    __cap.crew(1, [], {});
+    prefs.story = true;
+    G.choices = { books: 'leak', voss: 'wipe' };
+    endingStart(true, () => {});
+    endingPlace();
+    G.ending.hold = 0;
+    G.cut.i = 2;
+    G.fade = 0;
+  };
+  await clip('cuffs', 80, cuffs, '0');
+  // upright, for the Short: only the set pieces, where the camera is in close (a fight's street is wide)
+  await clip('up-king', 106, () => __cap.boss(0, 'troll', 900), ENTER);
+  await clip('up-rook', 106, () => __cap.boss(6, 'crane', 1540), ENTER);
+  await clip('up-ship', 90, quay, END + ' if (G.cut) G.cut.t = 40;');
   if (PICK.length && !PICK.includes('online')) {
-    await pg.close();
+    await wide.close();
+    await tall.close();
     return;
   }
   // the host's online room card, as a still (a made-up code; real ones come from the lobby)
   if (!BUILD_ONLY)
-    await pg.evaluate(() => {
+    await wide.evaluate(() => {
       attract();
       netClose();
       NET.role = 'host';
@@ -888,10 +987,11 @@ async function youtube() {
       __cap.step(20);
     });
   if (!BUILD_ONLY) {
-    await pg.waitForTimeout(300);
-    await pg.screenshot({ path: join(TMP, 'online.jpg'), type: 'jpeg', quality: 92 });
+    await wide.waitForTimeout(300);
+    await wide.screenshot({ path: join(TMP, 'online.jpg'), type: 'jpeg', quality: 92 });
   }
-  await pg.close();
+  await wide.close();
+  await tall.close();
   if (PICK.length) return;
 
   // ---- 2. cards and caption overlays, drawn as HTML in the game's own type ----
@@ -927,6 +1027,7 @@ async function youtube() {
 
   // a video made of segments; each segment is a clip range, a held card, or the online still
   const build = async (name, w, h, segs, song) => {
+    if (process.env.YT_THUMBS) return; // just the thumbnails
     const parts = [];
     let t0 = 0;
     const events = [];
@@ -964,10 +1065,10 @@ async function youtube() {
       } else {
         const c = clips[s.clip];
         const fit =
-          w > h
+          w > h || s.clip.startsWith('up-')
             ? `scale=${w}:${h}:flags=lanczos`
             : // vertical: a blurred fill behind a square-ish crop of the action
-              `split[a][b];[a]scale=-2:${h},crop=${w}:${h},boxblur=24:2,eq=brightness=-0.18[bg];[b]crop=900:720,scale=${w}:${Math.round((w * 720) / 900)}:flags=lanczos[fg];[bg][fg]overlay=0:${Math.round(h * 0.29)}`;
+              `split[a][b];[a]scale=-2:${h},crop=${w}:${h},boxblur=24:2,eq=brightness=-0.18[bg];[b]crop=900:720:${s.x === undefined ? 190 : s.x}:0,scale=${w}:${Math.round((w * 720) / 900)}:flags=lanczos[fg];[bg][fg]overlay=0:${Math.round(h * 0.29)}`;
         const args = ['-framerate', '30', '-start_number', String(s.from), '-i', join(c.dir, 'f%05d.jpg')];
         if (ov) args.push('-i', ov);
         const chain = `[0:v]${fit}[v0];` + (ov ? `[v0][1:v]overlay=0:0[v1]` : `[v0]null[v1]`);
@@ -1125,7 +1226,7 @@ async function youtube() {
     console.log('youtube', name, t0.toFixed(1) + 's');
   };
 
-  // ---- 3. the trailer (1920x1080, about 75 s) ----
+  // ---- 3. the trailer (1920x1080, about 70 s) ----
   const W1 = 1920,
     H1 = 1080;
   const c1 = (t, sub) => capH(t, sub, W1, H1, 112, 300);
@@ -1135,51 +1236,57 @@ async function youtube() {
     `<div style="position:absolute;left:${Math.round(w * 0.05)}px;top:50%;transform:translateY(-50%);width:${Math.round(w * 0.36)}px">
       <div style="font:600 ${size}px/0.92 Teko,Impact,sans-serif;text-transform:uppercase;color:#efe9ff">${title}</div>
       <div style="margin-top:24px;font-size:${Math.round(size * 0.34)}px;color:#d6cff0;line-height:1.3">Host a game, share the code, and up to three friends drop in, even mid-run.</div></div>
-     <div style="position:absolute;right:${Math.round(w * 0.04)}px;top:50%;transform:translateY(-50%);width:${Math.round(w * 0.55)}px;aspect-ratio:16/9;background:url(data:image/jpeg;base64,${onlineB64}) center/cover;border:3px solid #ff3d8b;box-shadow:0 0 60px rgba(255,61,139,.35)"></div>`;
+     <div style="position:absolute;right:${Math.round(w * 0.04)}px;top:50%;transform:translateY(-50%);width:${Math.round(w * 0.55)}px;aspect-ratio:16/9;background:url(data:image/jpeg;base64,${onlineB64}) 48% 50%/195%;border:3px solid #ff3d8b;box-shadow:0 0 60px rgba(255,61,139,.35)"></div>`;
   await build(
     'cyber-city-tactics-trailer',
     W1,
     H1,
     [
-      { clip: 'brawl', from: 0, to: 96, cap: c1('Four runners.<br>One rotten city.'), fadeIn: true },
+      // cold open: boots, a crown, and how small you are
+      { clip: 'in-king', from: 2, to: 106, fadeIn: true },
       {
         card: `${blurBg('brawl', 60)}<div style="position:absolute;left:150px;top:50%;transform:translateY(-55%)">${wm(260)}<div style="margin-top:40px;font-size:40px;color:#a79dc2">Seattle, 2079 · a neon brawler RPG for 1–4 players</div></div>`,
-        dur: 3
+        dur: 2.6
       },
+      { clip: 'brawl', from: 0, to: 96, cap: c1('Four runners.<br>One rotten city.') },
       {
         clip: 'brawl',
         from: 96,
-        to: 330,
-        cap: c1(
-          'Punch. Kick. Grab. Throw.',
-          'Fights in the spirit of River City Ransom and Double Dragon, now in 3D'
-        )
+        to: 270,
+        cap: c1('Punch. Kick. Grab. Throw.', 'Fights in the spirit of River City Ransom and Double Dragon')
       },
-      { clip: 'boss', from: 0, to: 66 }, // the boss card has the screen to itself
-      { clip: 'boss', from: 66, to: 210, cap: c1('Six districts. Six bosses.') },
-      { clip: 'vesper', from: 0, to: 180, cap: c1('Ghoul markets. Spirits. A dragon.') },
-      { clip: 'elites', from: 0, to: 180, cap: c1('Choose who you hurt.', 'Two choices change the ending') },
+      { clip: 'in-mei', from: 0, to: 100 }, // her name card has the screen to itself
+      { clip: 'boss', from: 66, to: 170, cap: c1('Seven districts. Seven bosses.') },
+      { clip: 'in-ice', from: 0, to: 58 },
+      { clip: 'docks', from: 0, to: 150, cap: c1('The Kagemori Docks', 'Watch the shadows') },
+      { clip: 'in-rook', from: 0, to: 104 },
+      { clip: 'rook', from: 0, to: 160, cap: c1('Bring down his crane') },
+      {
+        clip: 'night',
+        from: 0,
+        to: 100,
+        cap: c1('Night Shift', 'Hold one block until dawn. The cops sweep it at 3 AM')
+      },
       {
         clip: 'sprawl',
         from: 0,
-        to: 150,
-        cap: c1(
-          'An open-world Sprawl',
-          'Doors to crack, cops, heat, a black market, and a city that remembers'
-        )
+        to: 105,
+        cap: c1('An open-world Sprawl', 'Doors to crack, heat, a black market')
       },
-      { clip: 'drive', from: 0, to: 120, cap: c1('Bike chases') },
-      { clip: 'flight', from: 0, to: 120, cap: c1('VTOL runs over the skyline') },
-      { clip: 'stealth', from: 0, to: 105, cap: c1('Drone stealth') },
-      { card: onlineCard(W1, H1, 'Couch or online.<br>One five-letter code.', 104), dur: 4.5 },
+      { clip: 'drive', from: 0, to: 75, cap: c1('Bike chases') },
+      { clip: 'flight', from: 0, to: 75, cap: c1('VTOL runs') },
+      { clip: 'stealth', from: 0, to: 60, cap: c1('Drone stealth') },
+      { card: onlineCard(W1, H1, 'Couch or online.<br>One five-letter code.', 104), dur: 3.8 },
       {
         clip: 'finale',
         from: 0,
-        to: 240,
+        to: 200,
         cap: c1('Pile on for a<br><span class="pink">FULL CREW</span> finisher')
       },
+      { clip: 'ship', from: 30, to: 120, cap: capH('Two choices. Four endings.', '', W1, H1, 112, 90) },
+      { clip: 'cuffs', from: 0, to: 70 },
       {
-        card: `${blurBg('finale', 200)}<div style="position:absolute;left:150px;top:50%;transform:translateY(-55%)">${wm(220)}
+        card: `${blurBg('finale', 180)}<div style="position:absolute;left:150px;top:50%;transform:translateY(-55%)">${wm(220)}
           <div style="margin-top:44px;font-size:46px;color:#efe9ff">Free in your browser.</div>
           <div style="margin-top:10px;font-size:32px;color:#a79dc2">No account, no ads. Phones, laptops and TVs. Installs and plays offline.</div>
           <div style="margin-top:40px;font-size:40px" class="gold">cptnope.itch.io/cyber-city-tactics</div>
@@ -1188,35 +1295,40 @@ async function youtube() {
         fadeOut: true
       }
     ],
-    'd1'
+    'd6'
   );
 
-  // ---- 4. the Short (1080x1920, about 33 s) ----
+  // ---- 4. the Short (1080x1920, about 28 s) ----
   const W2 = 1080,
     H2 = 1920;
-  const c2 = (t, sub) => capH(t, sub, W2, H2, 120, 180);
-  const foot = `<div style="position:absolute;left:0;right:0;bottom:250px;display:flex;justify-content:center">${wm(92)}</div>`;
-  const cs = (t, sub) => c2(t, sub) + foot;
+  const c2 = (t, sub) => capH(t, sub, W2, H2, 120, 180),
+    foot = `<div style="position:absolute;left:0;right:0;bottom:250px;display:flex;justify-content:center">${wm(92)}</div>`;
   await build(
     'cyber-city-tactics-short',
     W2,
     H2,
     [
+      { clip: 'up-king', from: 2, to: 104, fadeIn: true },
       {
         clip: 'brawl',
-        from: 30,
-        to: 120,
-        cap: cs('A 4-player brawler<br><span class="pink">in your browser</span>'),
-        fadeIn: true
+        from: 10,
+        to: 100,
+        x: 40,
+        cap: c2('A 4-player brawler<br><span class="pink">in your browser</span>') + foot
       },
-      { clip: 'brawl', from: 150, to: 270, cap: cs('Grab. Throw.<br>Pile drive.') },
-      { clip: 'boss', from: 40, to: 150, cap: cs('Six bosses') },
-      { clip: 'finale', from: 60, to: 210, cap: cs('Team up for a<br><span class="pink">FULL CREW</span>') },
-      { clip: 'drive', from: 0, to: 75, cap: cs('Bike chases') },
-      { clip: 'flight', from: 20, to: 95, cap: cs('VTOL runs') },
-      { clip: 'elites', from: 30, to: 120, cap: cs('Couch or online', 'One five-letter room code') },
+      { clip: 'brawl', from: 160, to: 260, x: 120, cap: c2('Grab. Throw.<br>Pile drive.') + foot },
+      { clip: 'docks', from: 20, to: 120, x: 0, cap: c2('Watch the<br>shadows') + foot },
+      { clip: 'up-rook', from: 0, to: 104 },
       {
-        card: `${blurBg('finale', 200)}<div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:0 60px">${wm(190)}
+        clip: 'finale',
+        from: 50,
+        to: 200,
+        x: 40,
+        cap: c2('Team up for a<br><span class="pink">FULL CREW</span>') + foot
+      },
+      { clip: 'up-ship', from: 10, to: 84, cap: c2('Seven bosses.<br>Four endings.') },
+      {
+        card: `${blurBg('finale', 150)}<div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:0 60px">${wm(190)}
           <div style="margin-top:70px;font:600 110px/0.95 Teko,Impact,sans-serif;text-transform:uppercase;color:#efe9ff">Free.<br>No download.</div>
           <div style="margin-top:30px;font-size:52px;color:#d6cff0">Play it on itch.io</div>
           <div style="margin-top:24px;font-size:46px;line-height:1.25" class="gold">cptnope.itch.io/<br>cyber-city-tactics</div>
@@ -1238,7 +1350,7 @@ async function youtube() {
     join(YT, 'thumbnail-trailer.png'),
     1280,
     720,
-    thumbBg('finale', 150, '62% 80%') +
+    thumbBg('in-king', 96, '50% 45%') +
       `<div style="position:absolute;inset:0;background:linear-gradient(90deg,rgba(12,10,20,.95) 0%,rgba(12,10,20,.75) 42%,rgba(12,10,20,0) 72%)"></div>
        <div style="position:absolute;left:56px;top:54px">${wm(118)}</div>
        <div class="cap" style="text-align:left;left:56px;right:auto;top:300px;font-size:150px">4-Player<br><span class="pink">Brawler</span></div>
@@ -1248,8 +1360,8 @@ async function youtube() {
     join(YT, 'thumbnail-short.png'),
     1080,
     1920,
-    `<div style="position:absolute;inset:0;background:url(data:image/jpeg;base64,${frameB64('finale', 150)}) center/cover;filter:blur(18px) brightness(.45)"></div>
-     <div style="position:absolute;left:0;right:0;top:560px;height:864px;background:url(data:image/jpeg;base64,${frameB64('finale', 150)}) center/cover"></div>
+    `<div style="position:absolute;inset:0;background:url(data:image/jpeg;base64,${frameB64('up-king', 48)}) center/cover;filter:blur(18px) brightness(.45)"></div>
+     <div style="position:absolute;left:0;right:0;top:560px;height:864px;background:url(data:image/jpeg;base64,${frameB64('up-king', 48)}) center/cover"></div>
      <div class="cap" style="top:170px;font-size:150px">4-Player<br><span class="pink">Brawler</span></div>
      <div style="position:absolute;left:0;right:0;bottom:240px;display:flex;justify-content:center">${wm(110)}</div>
      <div style="position:absolute;left:0;right:0;bottom:130px;text-align:center"><span style="background:#ffc63d;color:#0c0a14;font:600 40px 'Chakra Petch';padding:8px 22px 6px">FREE IN YOUR BROWSER</span></div>`,
@@ -1260,9 +1372,9 @@ async function youtube() {
     join(YT, 'thumbnail-alt.png'),
     1280,
     720,
-    thumbBg('boss', 70, '40% 75%') +
+    thumbBg('in-mei', 45, '50% 20%') +
       `<div style="position:absolute;inset:0;background:linear-gradient(0deg,rgba(12,10,20,.95) 0%,rgba(12,10,20,.2) 55%,rgba(12,10,20,0) 100%)"></div>
-       <div class="cap" style="bottom:120px;top:auto;font-size:132px">Six districts.<br><span class="cyan">Six bosses.</span></div>
+       <div class="cap" style="bottom:120px;top:auto;font-size:132px">Seven districts.<br><span class="cyan">Seven bosses.</span></div>
        <div style="position:absolute;right:40px;top:36px">${wm(64)}</div>`
   );
   console.log('youtube thumbnails (clips stay cached in docs/store/youtube/.work until you delete it)');
