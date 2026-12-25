@@ -2,10 +2,14 @@
 
 Everything starts at the title screen (or the online hub, `nethub`, when you're hosting). Each mode sets its own flags on `G` and clears the others through `resetWorld()`, so a mode never inherits another's state.
 
+The title has one big button: **Continue** with a save, **Play** without. For someone who has never played (`newHere()`), Play skips the setup, briefing and opening scene and starts district 1 with the coach (`modes/coach.js`): keycap prompts over the runner at the moment each control is useful, ticked off once done and never shown again. **Game modes** lists the rest.
+
 ```mermaid
 stateDiagram-v2
   [*] --> title
-  title --> pick: Start a run
+  title --> play: Play (a new player, with the coach)
+  title --> pick: New run
+  title --> modes: Game modes
   pick --> brief: new campaign
   title --> brief: Continue
   brief --> play: Go

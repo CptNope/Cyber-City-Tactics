@@ -10,7 +10,7 @@
  */
 
 /* BUILD:MANIFEST */
-const VERSION = '503540cc6bfd';
+const VERSION = 'd8337d1fca6d';
 const PRECACHE = [
   './',
   'index.html',
@@ -55,6 +55,7 @@ const PRECACHE = [
   'src/js/modes/dungeons.js',
   'src/js/modes/hacking.js',
   'src/js/modes/training.js',
+  'src/js/modes/coach.js',
   'src/js/modes/arena.js',
   'src/js/modes/gauntlet.js',
   'src/js/modes/jobs.js',

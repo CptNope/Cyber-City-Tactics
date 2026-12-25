@@ -15,6 +15,46 @@ function setMode(m) {
   if (m !== 'play' && m !== 'den') for (const s of INP) for (const k in s.held) s.held[k] = false;
   renderOv();
 }
+// The title: the city behind, one thing to press, and everything else a step away
+function titleHtml(sv, boot) {
+  const mi = (a, s) => `<button class="mi" data-a="${a}">${s}</button>`,
+    fresh = newHere(),
+    where = sv
+      ? `${sv.phase === 'den' ? 'The Den, after district ' + (sv.stage + 1) : 'District ' + (sv.stage + 1) + ', ' + esc(STAGES[sv.stage] ? STAGES[sv.stage].name : '')} · ${(DIFF[sv.diff] || DIFF[1]).name}${sv.ng ? ' NG+' + sv.ng : ''}`
+      : '';
+  return `<div class="card home"><h1 class="wordmark${boot}" aria-label="Cyber City Tactics"><span class="wm-city">Cyber City</span><span class="wm-bar">Tactics</span></h1>
+    <div class="tmenu"><p class="pitch">Fight across a neon Seattle with fists, guns and magic. One to four runners, on one couch or online.</p>
+    <button class="btn play" data-a="${sv ? 'cont' : 'play'}"><b>${sv ? 'Continue' : 'Play'}</b><span>${sv ? where : fresh ? 'Learn the moves as you fight' : 'Pick a runner and go'}</span></button>
+    <nav class="mis" aria-label="Main menu">${mi('pick', sv ? 'New run' : 'Set up a run')}${mi('modes', 'Game modes')}${mi('online', 'Play online')}${mi('settings', 'Settings')}</nav>
+    <nav class="mis small" aria-label="More">${mi('controls', 'Controls')}${mi('trainpick', 'Training')}${mi('codex', 'Codex')}${PWA.deferred && !PWA.installed ? mi('install', 'Install app') : ''}</nav></div></div>`;
+}
+// Every way to play, each with what it is and how you've done at it
+function modesHtml() {
+  const sv = store.load('cs_save3'),
+    sw = store.load('cs_world'),
+    best = (store.load('cs_arena') || [])[0],
+    dy = thisDay(),
+    row = (a, name, what, note) =>
+      `<button class="mode" data-a="${a}"><b>${name}</b><span>${what}</span>${note ? `<i>${note}</i>` : ''}</button>`;
+  return `<div class="card"><h2>Game modes</h2><div class="modes">
+    ${row('pick', 'Campaign', 'Six districts between you and Director Voss, with the Den to spend your pay in.', sv ? `Saved in district ${sv.stage + 1}` : '')}
+    ${row('worldpick', 'The Sprawl', 'An open street of fourteen doors. Raid gangs and corps, win turf, run from the cops.', sw && sw.wd ? `Saved on block ${sw.wd.level}` : '')}
+    ${row('arenapick', 'Arena', `Endless waves, a perk every third. Today's daily: ${esc(MODS[dy.mod].name)}.`, best && best.score ? `Best score ${Number(best.score).toLocaleString()}` : '')}
+    ${row('gauntpick', 'Gauntlet', 'Every district in a random order, on one life.', '')}
+    ${row('jobs', 'Jobs', 'Ride a bike through traffic, fly a drone past the guards, or take a VTOL over the skyline.', '')}
+    </div><div class="row"><button class="btn ghost" data-a="back2title">Back</button></div></div>`;
+}
+// The very first run: no forms, no briefing, straight onto the street with the coach (modes/coach.js)
+function quickStart() {
+  G.pendDiff = 1;
+  G.pendMuts = [];
+  prefs.seen = prefs.seen || {};
+  prefs.seen.trainoffer = 1;
+  savePrefs();
+  newRun(false);
+  G.coachNext = true;
+  startStage(0);
+}
 function soundBtns() {
   return `<button class="btn ghost" data-a="mute">${prefs.sound ? 'Sound on' : 'Sound off'}</button><button class="btn ghost" data-a="music">${prefs.music ? 'Music on' : 'Music off'}</button>`;
 }
@@ -26,10 +66,11 @@ function renderOv() {
       boot = G.booted ? '' : ' boot'; // the sign powers on once per session, never on later visits
     G.booted = true;
     if (G.mode === 'title') G.pendDiff = sv && DIFF[sv.diff] ? sv.diff : 1;
-    h = `<div class="card"><p class="eyebrow">Seattle sprawl, 2079 · brawler RPG for one to four</p><h1 class="wordmark${boot}" aria-label="Cyber City Tactics"><span class="wm-city">Cyber City</span><span class="wm-bar">Tactics</span></h1>
-    <p>Up to four shadowrunners, a fixer with a grudge and six districts between you and Director Voss, from the gang turf to the Kagemori host itself. Level up with karma, loot gear off the street, grab and throw whatever isn't bolted down, and spend it all in the Den.</p>
-    <div class="row"><button class="btn" data-a="pick">New run</button><button class="btn ghost" data-a="arenapick">Arena</button><button class="btn ghost" data-a="gauntpick">Gauntlet</button><button class="btn ghost" data-a="jobs">Jobs</button><button class="btn ghost" data-a="online">Online co-op</button><button class="btn ghost" data-a="worldpick">The Sprawl</button><button class="btn ghost" data-a="codex">Codex · ${esc(RANKS[rankOf(legLP())][1])}</button><button class="btn ghost" data-a="trainpick">Training</button>${sv ? `<button class="btn ghost" data-a="cont">Continue · ${(DIFF[sv.diff] || DIFF[1]).name}${sv.ng ? ' NG+' + sv.ng : ''}, ${sv.phase === 'den' ? 'the Den after district ' + (sv.stage + 1) : 'district ' + (sv.stage + 1)}</button>` : ''}<button class="btn ghost" data-a="settings">Settings</button>${PWA.deferred && !PWA.installed ? '<button class="btn ghost" data-a="install">Install app</button>' : ''}</div>${helpHtml()}</div>`;
+    h = titleHtml(sv, boot);
   }
+  if (m === 'modes') h = modesHtml();
+  if (m === 'controls')
+    h = `<div class="card"><h2>Controls</h2><div class="row"><button class="btn" data-a="back2title">Back</button><button class="btn ghost" data-a="trainpick">Training</button><button class="btn ghost" data-a="settings">Settings</button></div>${helpHtml()}</div>`;
   if (m === 'pick') {
     h = `<div class="card"><p class="eyebrow">New run</p><h2>How hard are the streets?</h2>${prefs.trained ? '' : '<p>New here? <button class="btn sm ghost" data-a="trainpick">Try training first</button></p>'}
     <div class="list">${DIFF.map((d, i) => `<div class="item"><div><div class="nm">${d.name}</div><div class="ds">${d.desc}</div></div><div class="acts"><button class="btn sm${G.pendDiff === i ? '' : ' ghost'}" data-a="diff:${i}" aria-pressed="${G.pendDiff === i}">${G.pendDiff === i ? 'Selected' : 'Choose'}</button></div></div>`).join('')}</div>
@@ -173,6 +214,8 @@ function renderOv() {
     <p>New Game+ keeps your runners, levels, gear, cyberware and spells. Enemies get tougher, elites get more common and loot gets better.</p>
     <div class="row"><button class="btn" data-a="ngplus">New Game+ ${G.ng + 1}</button><button class="btn ghost" data-a="pick">Fresh run</button></div></div>`;
   }
+  document.body.classList.toggle('at-title', m === 'title');
+  ov.dataset.m = m; // which screen this is, for the stylesheet
   ov.innerHTML = h;
   if (G.justLearned) {
     const el = ov.querySelector(`[data-a="skill:${G.justLearned}"]`);
@@ -187,6 +230,8 @@ function renderOv() {
   if (
     [
       'title',
+      'modes',
+      'controls',
       'pause',
       'over',
       'win',
@@ -206,7 +251,7 @@ function renderOv() {
       'codex'
     ].includes(m)
   ) {
-    const f = ov.querySelector('.btn');
+    const f = ov.querySelector(m === 'modes' ? '.mode' : '.btn');
     if (f) f.focus({ preventScroll: true });
   }
   padRestoreFocus();
@@ -579,6 +624,8 @@ function crewBtns() {
 function newRun(coop, noBrief) {
   G.training = false;
   G.gaunt = null; // gauntStart() sets it again after this
+  coachEnd();
+  G.coachNext = false;
   // a runner kept for a dropped partner belongs to the old run
 
   G.choices = {};

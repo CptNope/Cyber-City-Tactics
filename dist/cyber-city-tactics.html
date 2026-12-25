@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-C5a2+p2dkwFt5paNKp+U2jzfQKvV9KDk/znGWrAe2Xk='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self' https://cct-lobby.jca2016satx.workers.dev http://localhost:* http://127.0.0.1:*; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-XqjWgd8z6RmHcu5ztgs9m/cn/dir6hClGLmuFOiDo7U='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self' https://cct-lobby.jca2016satx.workers.dev http://localhost:* http://127.0.0.1:*; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
 <title>Cyber City Tactics</title>
 <meta name="description" content="A vector brawler RPG for one to four players, couch or online: a six-district campaign, an open-world Sprawl, Arena waves, driving, drone and flight jobs, skill trees, legendaries and secrets. Plays offline.">
 <meta property="og:title" content="Cyber City Tactics">
@@ -372,6 +372,195 @@ button:focus-visible {
   line-height: 1;
   padding: 0.08em 0.24em 0;
   letter-spacing: 0.14em;
+}
+/* nothing to steer or pause on the title: the pad keeps its room (fit() measures it) but isn't drawn */
+body.at-title #pad,
+body.at-title #pauseBtn {
+  visibility: hidden;
+}
+/* The title. The street fight behind is the picture, so the page stays clear of it: the menu holds one side,
+   and only that side is dimmed. The one big button is the way in; the rest are plain words. */
+#ov[data-m='title'] {
+  align-items: stretch;
+  justify-content: flex-start;
+  background: linear-gradient(
+    90deg,
+    rgba(12, 10, 20, 0.88) 0%,
+    rgba(12, 10, 20, 0.62) 36%,
+    rgba(12, 10, 20, 0) 64%
+  );
+}
+.card.home {
+  width: min(100%, 880px);
+  max-width: none;
+  justify-content: center;
+  gap: clamp(12px, 3.4vh, 36px);
+  padding: clamp(12px, 3vh, 40px) 20px clamp(12px, 3vh, 40px) clamp(20px, 5.5vw, 104px);
+}
+.card.home h1.wordmark {
+  font-size: min(10.4vw, 24vh, 190px);
+  white-space: nowrap;
+}
+.tmenu {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: clamp(8px, 2.2vh, 22px);
+}
+.card .pitch {
+  color: var(--text);
+  font-size: clamp(14px, 2.3vh, 20px);
+  line-height: 1.4;
+  max-width: 34ch;
+}
+.btn.play {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: clamp(6px, 1.3vh, 14px) 26px clamp(4px, 1vh, 10px) 22px;
+  border: 0;
+  border-radius: 0;
+  text-align: left;
+  text-transform: none;
+  letter-spacing: 0;
+  transition:
+    background-color 0.12s,
+    transform 0.12s;
+}
+.btn.play b {
+  font: 600 clamp(36px, 7vh, 64px)/0.9 var(--font-display);
+  letter-spacing: 0.02em;
+  padding-top: 0.08em;
+}
+.btn.play span {
+  font: 600 clamp(13px, 1.9vh, 16px)/1.25 var(--font-body);
+  max-width: 24ch;
+  text-wrap: balance;
+}
+.btn.play:hover,
+.btn.play:focus-visible {
+  background: #ff72ab;
+}
+@media (pointer: coarse) {
+  .btn.play:focus-visible {
+    outline: none;
+    background: var(--neon);
+  }
+}
+.btn.play:active {
+  transform: scale(0.98);
+}
+.mis {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px clamp(16px, 2vw, 28px);
+}
+.mi {
+  font: 500 clamp(22px, 3.6vh, 32px)/1 var(--font-display);
+  letter-spacing: 0.02em;
+  color: var(--text);
+  background: none;
+  border: 0;
+  padding: 10px 0 6px;
+  cursor: pointer;
+  transition: color 0.12s;
+}
+.mi:hover,
+.mi:focus-visible {
+  color: var(--neon);
+}
+.mis.small .mi {
+  font: 600 14px/1.2 var(--font-body);
+  letter-spacing: 0;
+  color: #c9c0e0;
+  padding: 8px 0;
+}
+.mis.small .mi:hover,
+.mis.small .mi:focus-visible {
+  color: var(--text);
+}
+@media (pointer: coarse) {
+  .mis .mi,
+  .mis.small .mi {
+    min-height: 44px;
+  }
+}
+/* a tall screen: the name above the fight, the menu under it */
+@media (orientation: portrait) {
+  #ov[data-m='title'] {
+    background: linear-gradient(
+      180deg,
+      rgba(12, 10, 20, 0.7) 0%,
+      rgba(12, 10, 20, 0) 34%,
+      rgba(12, 10, 20, 0) 46%,
+      rgba(12, 10, 20, 0.92) 66%
+    );
+  }
+  .card.home {
+    width: 100%;
+    justify-content: space-between;
+    padding: 28px 22px 24px;
+  }
+  .card.home h1.wordmark {
+    font-size: min(22vw, 150px);
+  }
+  .btn.play {
+    align-self: stretch;
+  }
+}
+/* the modes: big names, one line each */
+.modes {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.mode {
+  display: grid;
+  grid-template-columns: minmax(118px, 0.42fr) 1fr;
+  gap: 2px 16px;
+  align-items: center;
+  text-align: left;
+  font: 400 14px/1.4 var(--font-body);
+  color: var(--text);
+  background: var(--panel2);
+  border: 0;
+  padding: 13px 16px 11px;
+  cursor: pointer;
+  transition: background-color 0.12s;
+}
+.mode b {
+  font: 600 30px/0.95 var(--font-display);
+  letter-spacing: 0.02em;
+}
+.mode i {
+  grid-column: 2;
+  font-style: normal;
+  font-weight: 600;
+  color: var(--gold);
+}
+.mode:hover,
+.mode:focus-visible {
+  background: #33264f;
+}
+/* the coach's prompt lights the button it means (modes/coach.js) */
+.tb.coach,
+#stick.coach #ring {
+  animation: coachPulse 0.9s ease-in-out infinite alternate;
+}
+@keyframes coachPulse {
+  from {
+    filter: brightness(1);
+  }
+  to {
+    filter: brightness(1.9) saturate(1.2);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tb.coach,
+  #stick.coach #ring {
+    animation: none;
+    filter: brightness(1.6);
+  }
 }
 .card h2 {
   font: 600 clamp(32px, 7vw, 48px)/0.9 var(--font-display);
@@ -777,7 +966,8 @@ button:focus-visible {
     animation: none;
   }
 }
-.r3 {
+/* not the body: it carries a class of the same name while the 3D view is on */
+.r3:not(body) {
   color: #b98cff;
 }
 .r4 {
@@ -1348,7 +1538,7 @@ const BUNDLED = true;
 /* ===== src/js/version.js ===== */
 /* Cyber City Tactics · src/js/version.js
  * Written by tools/build.mjs. Do not edit by hand. */
-const APP_VERSION = '2.0.0+503540c';
+const APP_VERSION = '2.0.0+d8337d1';
 
 /* ===== src/js/core/canvas.js ===== */
 /* Cyber City Tactics · src/js/core/canvas.js
@@ -2278,6 +2468,12 @@ addEventListener('keydown', e => {
       e.preventDefault();
       if (!e.repeat) globalAct('sheet', 0);
     }
+    return;
+  }
+  // the arrow keys walk the title's menu, the way a controller does
+  if (['title', 'modes'].includes(G.mode) && /^Arrow/.test(c)) {
+    e.preventDefault();
+    padMove(c.slice(5).toLowerCase());
     return;
   }
   if (!ACTIVE()) return;
@@ -6427,7 +6623,7 @@ function gainKarma(n) {
   if (p0) G.texts.push({ x: p0.x, y: p0.y, z: 74, s: '+' + n + ' KARMA', c: '#b98cff', life: 40, sm: true });
 }
 function tip(id, touchTxt, keyTxt) {
-  if (G.training || !prefs.tips) return;
+  if (G.training || G.coach || !prefs.tips) return; // the coach does the talking on a first run
   // online, the friend sees the host's tips: show each once per online session too, even if the host knows it
   const online = typeof NET !== 'undefined' && NET.role === 'host' && NET.live;
   if (online) {
@@ -6576,6 +6772,7 @@ function makeRain(on) {
       G.rain.push({ x: rand(0, W), y: rand(0, H), s: rand(5, 8) });
 }
 function startStage(si) {
+  const coached = coachBegin(si); // a first run learns as it goes (modes/coach.js)
   G.stage = si;
   G.den = false;
   G.arena = false;
@@ -6585,7 +6782,7 @@ function startStage(si) {
   resetWorld();
   G.stageLost = 0;
   G.gunUsed = false;
-  G.banner = 150;
+  G.banner = coached && G.coach.cut ? 75 : 150; // a first run gets its first prompt sooner
   G.fade = 1;
   const S = STAGES[si];
   G.bg = genBg(S, 1000 + si * 77);
@@ -6610,7 +6807,7 @@ function startStage(si) {
   saveGame('play');
   musicPlay('d' + si);
   setMode('play');
-  cutOpen(si);
+  if (!(coached && G.coach.cut)) cutOpen(si); // coached: Juno waits for the first crew to go down
   if (si === 1)
     tip(
       'charge',
@@ -11956,6 +12153,7 @@ function update() {
   else if (G.training) trainTick();
   else if (G.flight) roofTick();
   else waves();
+  if (G.coach) coachTick();
   camera();
   if (G.shake > 0) G.shake *= 0.85;
   if (G.shake < 0.3) G.shake = 0;
@@ -14847,6 +15045,253 @@ function drawTraining() {
   ctx.fillStyle = '#efe9ff';
   ctx.textAlign = 'center';
   lines.forEach((l, i) => ctx.fillText(l, W / 2, y + 28 + i * 13));
+}
+
+/* ===== src/js/modes/coach.js ===== */
+/* Cyber City Tactics · src/js/modes/coach.js
+ * The first five minutes. A new player who presses Play goes straight to the street, and the controls come to
+ * them: a keycap over the runner's head at the moment it's useful (punch when somebody is in reach, dodge as
+ * a swing winds up, the medkit when they're hurt), ticked off once done and never shown again.
+ * Nothing waits for it and nothing blocks: ignore a prompt and it steps aside. Juno's fourteen drills
+ * (modes/training.js) are still there for anyone who wants the full lesson.
+ * Loaded as a classic script: every file shares one global scope, in the order listed in index.html. */
+// nobody has played here yet: no save, no training, and never asked about it
+const newHere = () =>
+  !prefs.trained && !(prefs.seen && prefs.seen.trainoffer) && !store.load('cs_save3') && !gauntOn();
+const COACH_GAP = 34, // steps between one prompt and the next
+  COACH_SNOOZE = 420; // a prompt nobody follows steps aside after this long
+const coachFoe = (p, dx, dy, f) =>
+  G.ents.find(
+    e =>
+      e.team === 1 &&
+      e.state !== 'dead' &&
+      !(e.d && e.d.passive) &&
+      Math.abs(e.x - p.x) < dx &&
+      Math.abs(e.y - p.y) < (dy || 99) &&
+      (!f || f(e))
+  );
+// In the order they matter. ready: worth showing right now. done: they did it. now: can't wait its turn.
+const COACH = [
+  { id: 'move', act: 'move', s: 'Move', ready: () => true, done: (p, c) => c.dist > 70 },
+  {
+    id: 'punch',
+    act: 'punch',
+    n: 3,
+    s: 'Punch, punch, uppercut',
+    ready: p => coachFoe(p, 70, 26),
+    done: p => p.state === 'upper'
+  },
+  {
+    id: 'dodge',
+    act: 'dodge',
+    s: 'Dodge the swing',
+    now: true,
+    slow: true,
+    after: 'punch',
+    ready: p => coachFoe(p, 48, 14, e => e.state === 'windup'),
+    done: p => p.state === 'roll'
+  },
+  {
+    id: 'item',
+    asked: true, // only counts once it has been shown
+    act: 'item',
+    s: 'Use a medkit',
+    now: true,
+    ready: p => p.hp < p.maxHp * 0.5 && PARTY.med > 0,
+    start: (p, c) => (c.med = PARTY.med),
+    done: (p, c) => PARTY.med < c.med
+  },
+  {
+    id: 'throw',
+    asked: true,
+    act: 'throw',
+    s: 'Pick a direction and throw',
+    now: true,
+    ready: p => p.state === 'grab',
+    done: (p, c) => c.t > 6 && p.state !== 'grab'
+  },
+  {
+    id: 'grab',
+    act: 'move',
+    s: 'Dazed: walk into it to grab',
+    now: true,
+    after: 'dodge',
+    ready: p => coachFoe(p, 70, 20, e => e.dazeUntil > G.t),
+    done: p => p.state === 'grab'
+  },
+  {
+    id: 'kick',
+    act: 'kick',
+    s: 'Kick',
+    after: 'punch',
+    ready: p => coachFoe(p, 60, 20),
+    done: p => p.state === 'kick' || p.state === 'jkick'
+  },
+  {
+    id: 'gun',
+    act: 'gun',
+    s: 'Shoot',
+    after: 'kick',
+    ready: p => p.eq.gun && p.ammo > 0 && coachFoe(p, 300) && !coachFoe(p, 90),
+    done: p => p.state === 'shoot'
+  },
+  {
+    id: 'spell',
+    act: 'spell',
+    s: 'Cast a spell',
+    after: 'gun',
+    ready: p => p.mp >= spellCost(p, SPELLS[p.spells[p.spell]]) && coachFoe(p, 240, 40),
+    done: p => p.state === 'cast'
+  },
+  {
+    id: 'special',
+    asked: true,
+    act: 'special',
+    s: 'Your special is ready',
+    after: 'kick',
+    ready: p => (p.sp || 0) >= 100 && coachFoe(p, 160),
+    done: p => (p.sp || 0) < 50
+  }
+];
+function coachBegin(si) {
+  const go = G.coachNext && !G.ng && !G.coop && prefs.tips !== false;
+  G.coachNext = false;
+  if (go && si === 0)
+    G.coach = { did: {}, tries: {}, cur: null, t: 0, gap: 70, dist: 0, n: 0, ok: 0, cut: true };
+  else if (G.coach && si > 1) coachEnd(); // two districts in, they know how to fight
+  if (G.coach) prefs.seen.move = 1; // the old written tip says the same thing
+  return !!G.coach;
+}
+function coachEnd() {
+  G.coach = null;
+  coachGlow(null);
+}
+// on a phone the prompt also lights the button itself
+function coachGlow(act) {
+  for (const k in TB) if (TB[k] && TB[k].classList) TB[k].classList.toggle('coach', k === act);
+  if (stick && stick.classList) stick.classList.toggle('coach', act === 'move');
+}
+function coachTick() {
+  const c = G.coach,
+    p = PL[0];
+  if (!c || !p) return;
+  if (G.coop || G.arena || G.world || G.training) return coachEnd();
+  // the first two fights can hurt, but they can't end the run
+  if (G.stage === 0 && G.wave < 2 && p.state !== 'dead') p.hp = Math.max(p.hp, Math.ceil(p.maxHp * 0.3));
+  // Juno talks once the first crew is down, not before the player has thrown a punch
+  if (c.cut && G.wave > 0 && !G.waveLive) {
+    c.cut = false;
+    if (cutOpen(0)) return;
+  }
+  c.dist += Math.abs(p.x - (c.x === undefined ? p.x : c.x));
+  c.x = p.x;
+  if (c.st !== p.state) {
+    c.st = p.state;
+    if (p.state === 'punch' || p.state === 'upper') c.n = p.state === 'upper' ? 3 : Math.min(2, c.n + 1);
+  }
+  if (c.ok > 0) {
+    // a moment to see it turn green
+    if (--c.ok === 0) {
+      c.cur = null;
+      c.gap = COACH_GAP;
+      coachGlow(null);
+      if (COACH.every(s => c.did[s.id])) coachEnd();
+    }
+    return;
+  }
+  if (c.gap > 0) c.gap--;
+  // doing it unprompted counts just the same: nobody is told to walk while they're walking
+  for (const s of COACH) if (s !== c.cur && !c.did[s.id] && !s.asked && s.done(p, c)) c.did[s.id] = 1;
+  const open = s =>
+    !c.did[s.id] && (c.tries[s.id] || 0) < 3 && (!s.after || c.did[s.after] || c.tries[s.after] >= 3);
+  const rush = COACH.find(s => s.now && s !== c.cur && open(s) && s.ready(p, c));
+  if (rush && !(c.cur && c.cur.now)) coachShow(rush, p, c);
+  if (!c.cur) {
+    if (c.gap > 0) return;
+    const s = COACH.find(x => open(x) && x.ready(p, c));
+    if (s) coachShow(s, p, c);
+    return;
+  }
+  const s = c.cur;
+  c.t++;
+  if (s.done(p, c)) {
+    c.did[s.id] = 1;
+    c.ok = 40;
+    sfx.click();
+    return;
+  }
+  c.idle = s.ready(p, c) ? 0 : c.idle + 1;
+  if (c.idle > (s.now ? 24 : 60) || c.t > COACH_SNOOZE) {
+    if (c.t > 90 || s.now) c.tries[s.id] = (c.tries[s.id] || 0) + 1;
+    c.cur = null;
+    c.gap = COACH_GAP;
+    coachGlow(null);
+  }
+}
+function coachShow(s, p, c) {
+  c.cur = s;
+  c.t = 0;
+  c.idle = 0;
+  c.n = 0;
+  if (s.start) s.start(p, c);
+  // the first swings come at them slowly enough to read the key and press it
+  if (s.slow) G.slow = Math.max(G.slow, c.tries[s.id] ? 45 : 80);
+  coachGlow(s.act === 'throw' ? 'kick' : s.act);
+}
+/** The keycaps for one action, on whatever the player is holding: [label, ...]. */
+function coachCaps(act, n) {
+  const one = a =>
+    PAD.active
+      ? PAD_BTN[a]
+      : isTouch()
+        ? a === 'item'
+          ? 'MED'
+          : a === 'special'
+            ? '★'
+            : a.toUpperCase()
+        : keysOf(0, a)[0] || a;
+  if (act === 'move')
+    return PAD.active
+      ? ['Left stick']
+      : isTouch()
+        ? ['Drag on the left']
+        : ['up', 'left', 'down', 'right'].map(one);
+  if (act === 'throw') return [one('kick')];
+  return Array(n || 1).fill(one(act));
+}
+function drawCoach() {
+  const c = G.coach,
+    p = PL[0];
+  if (!c || !c.cur || G.cut || G.mode !== 'play' || !p) return;
+  const s = c.cur,
+    caps = coachCaps(s.act, s.n),
+    k = RM ? 1 : Math.min(1, c.t / 8),
+    out = c.ok ? Math.min(1, c.ok / 12) : 1,
+    size = 15;
+  ctx.font = `600 ${size}px Teko, Impact, sans-serif`;
+  const ws = caps.map(l => Math.max(20, ctx.measureText(l).width + 11)),
+    tw = ws.reduce((a, b) => a + b, 0) + (caps.length - 1) * 4,
+    half = Math.max(tw, ctx.measureText(s.s).width * 1.1) / 2 + 6,
+    x = clamp(viewX(p.x, p.y), half, W - half),
+    y = clamp(viewY(p.x, p.y, (p.z || 0) + 78), 84, 190) + (1 - k) * 8;
+  ctx.save();
+  ctx.globalAlpha = k * out;
+  let cx = x - tw / 2;
+  caps.forEach((l, i) => {
+    const lit = c.ok > 0 || (s.n && i < c.n),
+      w = ws[i];
+    // a keycap: dark side, pale face, the letter; green once it's done
+    ctx.fillStyle = '#0b0812';
+    ctx.fillRect(cx - 1.5, y - 21.5, w + 3, 24);
+    ctx.fillStyle = lit ? '#2f8f5b' : '#8d7fb0';
+    ctx.fillRect(cx, y - 20, w, 21);
+    ctx.fillStyle = lit ? '#7dffb0' : '#efe9ff';
+    ctx.fillRect(cx, y - 20, w, 18);
+    txt(l, cx + w / 2, y - 5.5, size, '#0c0a14', 'center', false);
+    cx += w + 4;
+  });
+  txt(s.s, x, y + 16, size + 1, c.ok ? '#7dffb0' : '#ffffff', 'center');
+  ctx.restore();
 }
 
 /* ===== src/js/modes/arena.js ===== */
@@ -29386,6 +29831,12 @@ function renderHud(r3) {
     drawTraining();
     ctx.restore();
   }
+  if (G.coach) {
+    ctx.save();
+    ctx.translate(0, BAND);
+    drawCoach();
+    ctx.restore();
+  }
   if (G.slowFoes > 0) {
     ctx.fillStyle = `rgba(69,210,255,${Math.min(0.12, G.slowFoes / 600)})`;
     ctx.fillRect(0, 0, W, VH);
@@ -29892,7 +30343,11 @@ function r3Camera(shx, shy) {
     fc = r3FightCam(), // in on the fight (render/r3street.js)
     zoom = fx.zoom * fc.z,
     // closer in, the lane rides higher on the screen, so the nearest lane's feet stay in the picture
-    ly = R3_MIDY - (FY1 - R3_MIDY) * Math.max(0, zoom - 1),
+    // (and on a tall screen the title's fight sits above its menu)
+    ly =
+      G.mode === 'title' && demoAt() === 0.5
+        ? VH * 0.5 - BAND
+        : R3_MIDY - (FY1 - R3_MIDY) * Math.max(0, zoom - 1),
     ax = fx.px + fc.px,
     sx = tx + fx.sway + ax;
   cam.aspect = W / VH;
@@ -30429,7 +30884,8 @@ function r3Pose(P, e) {
   // a long coat's tails, swinging with the stride
   P.tails.visible = !!LONGCOAT[style];
   if (P.tails.visible) {
-    const sw = (st === 'walk' ? Math.sin(e.walk * 0.2) * 2 : 0) - (p[14] || 0) * 0.5 + P.sec.tail;
+    const sw =
+      (st === 'walk' ? Math.sin(e.walk * 0.2) * 2 : 0) - (p[14] || 0) * 0.5 + clamp(P.sec.tail, -9, 9);
     r3Seg(P.tails, hip[0] - 1, hip[1] + 4, -1.5, hip[0] - 3 + sw, hip[1] - 12, -2.5, 1);
     P.tails.scale.set(12, P.tails.scale.y, 7.5);
   }
@@ -33335,8 +33791,11 @@ function r3UpdateWorld(S) {
   if (F.refl) F.refl.visible = wet;
   F.wetNow = wet || !!S.matrix || !!S.grid || !!S.tunnel; // polished floors mirror too
   const fog = wx === 'fog';
-  F.scene.fog.near = fog ? 380 : F.fogNear;
-  F.scene.fog.far = fog ? 1300 : 2600;
+  // the camera stands further back on a tall screen (a phone held upright): the fog moves back with it, or it
+  // would swallow the whole street
+  const back = (VH - H) / (2 * Math.tan((R3_FOV * Math.PI) / 360));
+  F.scene.fog.near = (fog ? 380 : F.fogNear) + back;
+  F.scene.fog.far = (fog ? 1300 : 2600) + back;
   r3UpdateFacility();
   r3UpdateRoof();
   if (F.exitDoor) F.exitDoor.material.color.set(G.exitOpen ? '#7dffb0' : '#ff3d4a').multiplyScalar(2);
@@ -33976,9 +34435,15 @@ const R3_ZOOM_MAX = 1.5, // as close as it gets
 function r3FightWant() {
   const out = { z: 1, px: 0 },
     P = PL.filter(p => !p.out && p.state !== 'dead' && !p.drone);
+  if (G.mode === 'title') {
+    // the title's fight, framed close and off to the side of the menu
+    const at = demoAt();
+    out.z = demoZoom();
+    out.px = (at - 0.5) * W * (1 - 1 / out.z);
+    return out;
+  }
   if (RM || prefs.cam === 'wide' || !P.length) return out;
   if (G.den || G.drive || G.stealth || G.training || (G.flight && !G.flight.roof)) return out;
-  if (G.mode === 'title') return out;
   let lo = Infinity,
     hi = -Infinity,
     max = R3_ZOOM_MAX,
@@ -34579,9 +35044,15 @@ function r3Vignette() {
 
 /* ===== src/js/ui/attract.js ===== */
 /* Cyber City Tactics · src/js/ui/attract.js
- * The title-screen attract mode.
+ * The fight behind the title screen: two runners against the Barrens, on a loop.
+ * It is choreographed, not simulated: nothing here earns karma, saves, makes a sound or can be lost.
  * Loaded as a classic script: every file shares one global scope, in the order listed in index.html. */
 /* ================= title attract ================= */
+const DEMO_X = 640, // where on the street they fight
+  DEMO_LOOP = 460; // steps before it all starts over
+// how far across the screen the fight sits: right of the menu on a wide screen, in the middle on a tall one
+const demoAt = () => (W / VH > 1.15 ? 0.64 : 0.5);
+const demoZoom = () => (demoAt() > 0.5 ? 1.5 : 2.1); // a phone held upright gets them bigger
 function attract() {
   G.challenge = null;
   G.rngW = G.rngP = null;
@@ -34597,25 +35068,121 @@ function attract() {
   resetWorld();
   G.stage = 0;
   G.bg = genBg(STAGES[0], 1000);
-  const P = PL[0];
-  P.x = 150;
-  P.y = 225;
-  P.face = 1;
-  setS(P, 'idle');
-  G.ents.push(P);
-  const e = spawnEnemy('ganger', 1);
-  e.x = 300;
-  e.y = 222;
-  e.face = -1;
-  const o = spawnEnemy('orc', 1);
-  o.x = 345;
-  o.y = 236;
-  o.face = -1;
-  G.props = [{ kind: 'drum', x: 230, y: 250, z: 0 }];
+  const put = (e, x, y, face) => {
+      Object.assign(e, { x: DEMO_X + x, y, z: 0, face, hx: DEMO_X + x, hy: y, hf: face, vx: 0, vz: 0 });
+      setS(e, 'idle');
+      return e;
+    },
+    foe = (k, x, y) => {
+      const e = spawnEnemy(k, 1);
+      e.elite = null;
+      return put(e, x, y, -1);
+    },
+    // the second runner is only part of the picture: the party stays a party of one
+    jinx = newRunner(1);
+  G.ents.push(put(PL[0], -34, 224, 1), put(jinx, -78, 244, 1));
+  G.demo = {
+    t: 0,
+    a: PL[0],
+    b: jinx,
+    f: [foe('ganger', 32, 224), foe('orc', 82, 214), foe('ganger', 60, 246)]
+  };
+  G.shake = 0;
   makeRain(true);
+  demoCam();
 }
+function demoCam() {
+  G.camX = DEMO_X - W * demoAt() + (RM ? 0 : Math.sin(G.t * 0.004) * 8);
+}
+// a blow lands: the foe reels, or (big) leaves the ground
+function demoHit(e, big, dir, col) {
+  setS(e, big ? 'down' : 'hurt');
+  e.vx = dir * (big ? 2.5 : 0.7);
+  e.vz = big ? 4.4 : 0;
+  if (big) e.z = 2;
+  e.flash = 4;
+  fxSpark(e.x - dir * 8, e.y, 32, col || '#ffc63d', big);
+  burst(e.x - dir * 6, e.y, 30, col || '#ffc63d', big ? 12 : 5);
+  if (big) {
+    G.punch = 0.9;
+    G.punchX = e.x;
+    G.punchY = e.y;
+    G.kick = dir * 3;
+  }
+}
+const demoWalk = (e, x, v) => {
+  const d = x - e.x;
+  if (Math.abs(d) <= v) {
+    e.x = x;
+    if (e.state === 'walk') setS(e, 'idle');
+    return true;
+  }
+  if (e.state !== 'walk') setS(e, 'walk');
+  e.walk += 0.4;
+  e.face = Math.sign(d);
+  e.x += Math.sign(d) * v;
+  return false;
+};
+function demoScript(D) {
+  const { a, b, f } = D,
+    [g, o, h] = f,
+    t = D.t,
+    at = (n, fn) => t === n && fn();
+  // Vex: jab, jab, uppercut, then a kick for the orc behind him
+  at(30, () => setS(g, 'windup'));
+  at(38, () => setS(a, 'punch'));
+  at(44, () => demoHit(g, false, 1));
+  at(54, () => setS(a, 'punch'));
+  at(60, () => demoHit(g, false, 1));
+  at(72, () => setS(a, 'upper'));
+  at(80, () => demoHit(g, true, 1));
+  if (t > 84 && t < 128) demoWalk(o, a.hx + 40, 1.3);
+  at(128, () => {
+    o.face = -1;
+    setS(o, 'windup');
+  });
+  at(136, () => setS(a, 'kick'));
+  at(143, () => demoHit(o, false, 1));
+  at(158, () => setS(a, 'upper'));
+  at(166, () => demoHit(o, true, 1, '#ff3d8b'));
+  // Jinx keeps the third one busy, then burns the lot
+  if (t > 20 && t < 60) demoWalk(b, b.hx + 58, 1.6);
+  at(64, () => setS(b, 'kick'));
+  at(71, () => demoHit(h, false, 1));
+  at(92, () => setS(b, 'punch'));
+  at(98, () => demoHit(h, false, 1));
+  at(116, () => setS(b, 'upper'));
+  at(124, () => demoHit(h, true, 1));
+  if (t > 170 && t < 214) {
+    if (demoWalk(b, b.hx + 14, 1.5)) b.face = 1;
+  }
+  if (t === 252 || t === 268 || t === 284) {
+    setS(a, 'shoot');
+    G.projs.push({ k: 'bullet', team: 0, gk: 'pistol', x: a.x + 18, y: a.y, z: 30, vx: 6.6, life: 14 });
+  }
+  at(259, () => demoHit(o, false, 1, '#ffe7a0'));
+  at(275, () => demoHit(o, false, 1, '#ffe7a0'));
+  at(291, () => demoHit(o, true, 1, '#ffe7a0'));
+  at(300, () => setS(b, 'cast'));
+  at(310, () => G.projs.push({ k: 'fire', team: 0, x: b.x + 14, y: b.y, z: 28, vx: 4.6, dmg: 1, life: 24 }));
+  at(333, () => {
+    demoHit(h, true, 1, '#ff8a3d');
+    demoHit(g, true, 1, '#ff8a3d');
+    G.fx.push({ k: 'ring', x: h.x, y: h.y, z: 6, c: '#ff8a3d', life: 16, max: 16, r: 20 });
+    burst(h.x, h.y, 20, '#ff8a3d', 22);
+  });
+  // everyone back to their marks, ready to go again
+  if (t > 178 && t < 250) for (const e of [g, o, h]) demoBack(e);
+  if (t > 385) for (const e of [a, b, g, o, h]) demoBack(e);
+}
+function demoBack(e) {
+  if (e.state === 'down' || e.state === 'hurt' || e.z > 0) return;
+  if (demoWalk(e, e.hx, 1.7)) e.face = e.hf;
+}
+const DEMO_LEN = { punch: 15, upper: 24, kick: 18, shoot: 12, cast: 24, hurt: 16, windup: 20, down: 62 };
 function attractStep() {
   G.t++;
+  const D = G.demo;
   for (const r of G.rain) {
     r.y += r.s;
     r.x -= 1.2;
@@ -34624,17 +35191,42 @@ function attractStep() {
       r.x = rand(0, W + 40);
     }
   }
-  const P = PL[0];
+  demoCam();
+  if (!D) return;
+  for (const e of G.ents) e.t++;
+  if (RM) return; // reduced motion: they stand off, breathing
+  D.t = (D.t + 1) % DEMO_LOOP;
+  demoScript(D);
   for (const e of G.ents) {
-    e.t++;
-    if (e.team === 1) {
-      e.walk += 0.4;
-      if (e.state !== 'walk') e.state = 'walk';
+    if (e.flash > 0) e.flash--;
+    if (e.z > 0 || e.vz > 0) {
+      e.vz -= 0.24;
+      e.z = Math.max(0, e.z + e.vz);
+      if (e.z === 0) e.vz = 0;
     }
+    if (e.vx) {
+      e.x = Math.min(e.x + e.vx, DEMO_X + (W * (1 - demoAt())) / demoZoom() - 12);
+      e.vx *= e.z > 0 ? 0.985 : 0.8;
+      if (Math.abs(e.vx) < 0.05) e.vx = 0;
+    }
+    if (DEMO_LEN[e.state] && e.t > DEMO_LEN[e.state] && e.z === 0) setS(e, 'idle');
   }
-  if (G.t % 120 === 0) setS(P, ['punch', 'kick', 'cast', 'shoot', 'roll'][(G.t / 120) % 5]);
-  if (P.t > 24 && P.state !== 'idle') setS(P, 'idle');
-  G.camX = Math.sin(G.t * 0.004) * 20 + 20;
+  for (const q of G.projs) {
+    q.x += q.vx;
+    q.life--;
+  }
+  for (const q of G.parts) {
+    q.x += q.vx;
+    q.z += q.vz;
+    q.vz -= 0.15;
+    q.life--;
+  }
+  for (const x of G.fx) x.life--;
+  G.projs = G.projs.filter(q => q.life > 0);
+  G.parts = G.parts.filter(q => q.life > 0);
+  G.fx = G.fx.filter(x => x.life > 0);
+  G.kick = Math.abs(G.kick || 0) < 0.05 ? 0 : G.kick * 0.7;
+  G.punch = (G.punch || 0) < 0.01 ? 0 : G.punch * 0.88;
 }
 
 /* ===== src/js/ui/screens.js ===== */
@@ -35338,6 +35930,46 @@ function setMode(m) {
   if (m !== 'play' && m !== 'den') for (const s of INP) for (const k in s.held) s.held[k] = false;
   renderOv();
 }
+// The title: the city behind, one thing to press, and everything else a step away
+function titleHtml(sv, boot) {
+  const mi = (a, s) => `<button class="mi" data-a="${a}">${s}</button>`,
+    fresh = newHere(),
+    where = sv
+      ? `${sv.phase === 'den' ? 'The Den, after district ' + (sv.stage + 1) : 'District ' + (sv.stage + 1) + ', ' + esc(STAGES[sv.stage] ? STAGES[sv.stage].name : '')} · ${(DIFF[sv.diff] || DIFF[1]).name}${sv.ng ? ' NG+' + sv.ng : ''}`
+      : '';
+  return `<div class="card home"><h1 class="wordmark${boot}" aria-label="Cyber City Tactics"><span class="wm-city">Cyber City</span><span class="wm-bar">Tactics</span></h1>
+    <div class="tmenu"><p class="pitch">Fight across a neon Seattle with fists, guns and magic. One to four runners, on one couch or online.</p>
+    <button class="btn play" data-a="${sv ? 'cont' : 'play'}"><b>${sv ? 'Continue' : 'Play'}</b><span>${sv ? where : fresh ? 'Learn the moves as you fight' : 'Pick a runner and go'}</span></button>
+    <nav class="mis" aria-label="Main menu">${mi('pick', sv ? 'New run' : 'Set up a run')}${mi('modes', 'Game modes')}${mi('online', 'Play online')}${mi('settings', 'Settings')}</nav>
+    <nav class="mis small" aria-label="More">${mi('controls', 'Controls')}${mi('trainpick', 'Training')}${mi('codex', 'Codex')}${PWA.deferred && !PWA.installed ? mi('install', 'Install app') : ''}</nav></div></div>`;
+}
+// Every way to play, each with what it is and how you've done at it
+function modesHtml() {
+  const sv = store.load('cs_save3'),
+    sw = store.load('cs_world'),
+    best = (store.load('cs_arena') || [])[0],
+    dy = thisDay(),
+    row = (a, name, what, note) =>
+      `<button class="mode" data-a="${a}"><b>${name}</b><span>${what}</span>${note ? `<i>${note}</i>` : ''}</button>`;
+  return `<div class="card"><h2>Game modes</h2><div class="modes">
+    ${row('pick', 'Campaign', 'Six districts between you and Director Voss, with the Den to spend your pay in.', sv ? `Saved in district ${sv.stage + 1}` : '')}
+    ${row('worldpick', 'The Sprawl', 'An open street of fourteen doors. Raid gangs and corps, win turf, run from the cops.', sw && sw.wd ? `Saved on block ${sw.wd.level}` : '')}
+    ${row('arenapick', 'Arena', `Endless waves, a perk every third. Today's daily: ${esc(MODS[dy.mod].name)}.`, best && best.score ? `Best score ${Number(best.score).toLocaleString()}` : '')}
+    ${row('gauntpick', 'Gauntlet', 'Every district in a random order, on one life.', '')}
+    ${row('jobs', 'Jobs', 'Ride a bike through traffic, fly a drone past the guards, or take a VTOL over the skyline.', '')}
+    </div><div class="row"><button class="btn ghost" data-a="back2title">Back</button></div></div>`;
+}
+// The very first run: no forms, no briefing, straight onto the street with the coach (modes/coach.js)
+function quickStart() {
+  G.pendDiff = 1;
+  G.pendMuts = [];
+  prefs.seen = prefs.seen || {};
+  prefs.seen.trainoffer = 1;
+  savePrefs();
+  newRun(false);
+  G.coachNext = true;
+  startStage(0);
+}
 function soundBtns() {
   return `<button class="btn ghost" data-a="mute">${prefs.sound ? 'Sound on' : 'Sound off'}</button><button class="btn ghost" data-a="music">${prefs.music ? 'Music on' : 'Music off'}</button>`;
 }
@@ -35349,10 +35981,11 @@ function renderOv() {
       boot = G.booted ? '' : ' boot'; // the sign powers on once per session, never on later visits
     G.booted = true;
     if (G.mode === 'title') G.pendDiff = sv && DIFF[sv.diff] ? sv.diff : 1;
-    h = `<div class="card"><p class="eyebrow">Seattle sprawl, 2079 · brawler RPG for one to four</p><h1 class="wordmark${boot}" aria-label="Cyber City Tactics"><span class="wm-city">Cyber City</span><span class="wm-bar">Tactics</span></h1>
-    <p>Up to four shadowrunners, a fixer with a grudge and six districts between you and Director Voss, from the gang turf to the Kagemori host itself. Level up with karma, loot gear off the street, grab and throw whatever isn't bolted down, and spend it all in the Den.</p>
-    <div class="row"><button class="btn" data-a="pick">New run</button><button class="btn ghost" data-a="arenapick">Arena</button><button class="btn ghost" data-a="gauntpick">Gauntlet</button><button class="btn ghost" data-a="jobs">Jobs</button><button class="btn ghost" data-a="online">Online co-op</button><button class="btn ghost" data-a="worldpick">The Sprawl</button><button class="btn ghost" data-a="codex">Codex · ${esc(RANKS[rankOf(legLP())][1])}</button><button class="btn ghost" data-a="trainpick">Training</button>${sv ? `<button class="btn ghost" data-a="cont">Continue · ${(DIFF[sv.diff] || DIFF[1]).name}${sv.ng ? ' NG+' + sv.ng : ''}, ${sv.phase === 'den' ? 'the Den after district ' + (sv.stage + 1) : 'district ' + (sv.stage + 1)}</button>` : ''}<button class="btn ghost" data-a="settings">Settings</button>${PWA.deferred && !PWA.installed ? '<button class="btn ghost" data-a="install">Install app</button>' : ''}</div>${helpHtml()}</div>`;
+    h = titleHtml(sv, boot);
   }
+  if (m === 'modes') h = modesHtml();
+  if (m === 'controls')
+    h = `<div class="card"><h2>Controls</h2><div class="row"><button class="btn" data-a="back2title">Back</button><button class="btn ghost" data-a="trainpick">Training</button><button class="btn ghost" data-a="settings">Settings</button></div>${helpHtml()}</div>`;
   if (m === 'pick') {
     h = `<div class="card"><p class="eyebrow">New run</p><h2>How hard are the streets?</h2>${prefs.trained ? '' : '<p>New here? <button class="btn sm ghost" data-a="trainpick">Try training first</button></p>'}
     <div class="list">${DIFF.map((d, i) => `<div class="item"><div><div class="nm">${d.name}</div><div class="ds">${d.desc}</div></div><div class="acts"><button class="btn sm${G.pendDiff === i ? '' : ' ghost'}" data-a="diff:${i}" aria-pressed="${G.pendDiff === i}">${G.pendDiff === i ? 'Selected' : 'Choose'}</button></div></div>`).join('')}</div>
@@ -35496,6 +36129,8 @@ function renderOv() {
     <p>New Game+ keeps your runners, levels, gear, cyberware and spells. Enemies get tougher, elites get more common and loot gets better.</p>
     <div class="row"><button class="btn" data-a="ngplus">New Game+ ${G.ng + 1}</button><button class="btn ghost" data-a="pick">Fresh run</button></div></div>`;
   }
+  document.body.classList.toggle('at-title', m === 'title');
+  ov.dataset.m = m; // which screen this is, for the stylesheet
   ov.innerHTML = h;
   if (G.justLearned) {
     const el = ov.querySelector(`[data-a="skill:${G.justLearned}"]`);
@@ -35510,6 +36145,8 @@ function renderOv() {
   if (
     [
       'title',
+      'modes',
+      'controls',
       'pause',
       'over',
       'win',
@@ -35529,7 +36166,7 @@ function renderOv() {
       'codex'
     ].includes(m)
   ) {
-    const f = ov.querySelector('.btn');
+    const f = ov.querySelector(m === 'modes' ? '.mode' : '.btn');
     if (f) f.focus({ preventScroll: true });
   }
   padRestoreFocus();
@@ -35902,6 +36539,8 @@ function crewBtns() {
 function newRun(coop, noBrief) {
   G.training = false;
   G.gaunt = null; // gauntStart() sets it again after this
+  coachEnd();
+  G.coachNext = false;
   // a runner kept for a dropped partner belongs to the old run
 
   G.choices = {};
@@ -35966,6 +36605,19 @@ ov.addEventListener('click', e => {
     case 'pick':
       G.pendDiff = G.diff;
       setMode('pick');
+      keep = false;
+      break;
+    case 'play':
+      if (newHere()) quickStart();
+      else {
+        G.pendDiff = G.diff;
+        setMode('pick');
+      }
+      keep = false;
+      break;
+    case 'modes':
+    case 'controls':
+      setMode(a);
       keep = false;
       break;
     case 'trainpick':
@@ -36354,6 +37006,7 @@ ov.addEventListener('click', e => {
       G.trainThen = null;
       G.training = false;
       newRun(then.coop);
+      G.coachNext = a === 'trainskip' && !then.coop; // no lesson: the street teaches instead
       keep = false;
       break;
     }

@@ -33,6 +33,19 @@ ov.addEventListener('click', e => {
       setMode('pick');
       keep = false;
       break;
+    case 'play':
+      if (newHere()) quickStart();
+      else {
+        G.pendDiff = G.diff;
+        setMode('pick');
+      }
+      keep = false;
+      break;
+    case 'modes':
+    case 'controls':
+      setMode(a);
+      keep = false;
+      break;
     case 'trainpick':
       setMode('trainpick');
       keep = false;
@@ -419,6 +432,7 @@ ov.addEventListener('click', e => {
       G.trainThen = null;
       G.training = false;
       newRun(then.coop);
+      G.coachNext = a === 'trainskip' && !then.coop; // no lesson: the street teaches instead
       keep = false;
       break;
     }

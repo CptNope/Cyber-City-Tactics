@@ -931,8 +931,11 @@ function r3UpdateWorld(S) {
   if (F.refl) F.refl.visible = wet;
   F.wetNow = wet || !!S.matrix || !!S.grid || !!S.tunnel; // polished floors mirror too
   const fog = wx === 'fog';
-  F.scene.fog.near = fog ? 380 : F.fogNear;
-  F.scene.fog.far = fog ? 1300 : 2600;
+  // the camera stands further back on a tall screen (a phone held upright): the fog moves back with it, or it
+  // would swallow the whole street
+  const back = (VH - H) / (2 * Math.tan((R3_FOV * Math.PI) / 360));
+  F.scene.fog.near = (fog ? 380 : F.fogNear) + back;
+  F.scene.fog.far = (fog ? 1300 : 2600) + back;
   r3UpdateFacility();
   r3UpdateRoof();
   if (F.exitDoor) F.exitDoor.material.color.set(G.exitOpen ? '#7dffb0' : '#ff3d4a').multiplyScalar(2);

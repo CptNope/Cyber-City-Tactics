@@ -357,7 +357,8 @@ function r3Pose(P, e) {
   // a long coat's tails, swinging with the stride
   P.tails.visible = !!LONGCOAT[style];
   if (P.tails.visible) {
-    const sw = (st === 'walk' ? Math.sin(e.walk * 0.2) * 2 : 0) - (p[14] || 0) * 0.5 + P.sec.tail;
+    const sw =
+      (st === 'walk' ? Math.sin(e.walk * 0.2) * 2 : 0) - (p[14] || 0) * 0.5 + clamp(P.sec.tail, -9, 9);
     r3Seg(P.tails, hip[0] - 1, hip[1] + 4, -1.5, hip[0] - 3 + sw, hip[1] - 12, -2.5, 1);
     P.tails.scale.set(12, P.tails.scale.y, 7.5);
   }

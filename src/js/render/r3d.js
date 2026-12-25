@@ -207,7 +207,11 @@ function r3Camera(shx, shy) {
     fc = r3FightCam(), // in on the fight (render/r3street.js)
     zoom = fx.zoom * fc.z,
     // closer in, the lane rides higher on the screen, so the nearest lane's feet stay in the picture
-    ly = R3_MIDY - (FY1 - R3_MIDY) * Math.max(0, zoom - 1),
+    // (and on a tall screen the title's fight sits above its menu)
+    ly =
+      G.mode === 'title' && demoAt() === 0.5
+        ? VH * 0.5 - BAND
+        : R3_MIDY - (FY1 - R3_MIDY) * Math.max(0, zoom - 1),
     ax = fx.px + fc.px,
     sx = tx + fx.sway + ax;
   cam.aspect = W / VH;

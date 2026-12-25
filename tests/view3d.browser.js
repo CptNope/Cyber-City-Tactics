@@ -122,6 +122,23 @@ const sample = () => {
         elbows.every(c => c < 0),
         `elbows bend back on both arms (${elbows.map(c => c.toFixed(1)).join(', ')})`
       );
+      // held upright, a phone's camera stands further back: the fog has to go with it
+      const fog = await page.evaluate(() => {
+        const was = [VH, BAND];
+        VH = 1039;
+        BAND = 500;
+        render();
+        const d = R3.cam.position.distanceTo(new THREE.Vector3(R3.cam.position.x, 0, zOf(R3_MIDY))),
+          near = R3.scene.fog.near;
+        [VH, BAND] = was;
+        render();
+        return [Math.round(d), Math.round(near)];
+      });
+      ok(fog[1] >= fog[0] - 400, `the street isn't lost in fog on a tall screen (${fog})`);
+      ok(
+        await page.evaluate(() => getComputedStyle(document.body).color === 'rgb(239, 233, 255)'),
+        'and turning 3D on leaves the menus their own colour'
+      );
       // the street layer: the road mirrors the scene, figures carry their side's light, a broken crate bursts
       const street = await page.evaluate(() => {
         const keep = prefs.gfx;
