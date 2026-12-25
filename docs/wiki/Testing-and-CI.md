@@ -72,7 +72,7 @@ Every test loads the real game scripts. Headless tests run in Node with a stubbe
 | `shots.test.js` | headless | 34 | Boss entrances (every frame of all seven, the freeze, skipping, who doesn't get one) and the four endings (cast, lines, skipping, New Game+). |
 | `heist.test.js` | headless | 65 | The Kagemori heist: the three ways in and what each changes, loading, the alarm and the lockdown, the lift, the drive home and its pay, going wrong at every stage, co-op, records and feats, and the ordinary jobs left alone. |
 | `sound.test.js` | headless | 36 | The sound of the place: every effect and where it comes from, echoes, footsteps by surface, engines, warnings and captions, the volume settings, and positions sent to a friend online. |
-| `parkour.test.js` | headless | 51 | The rooftop chase: 300 courses checked and 12 run end to end, every move, falls and ledges and wires, flow, the courier and the three tackles, drones, co-op, records, and flat streets left flat. |
+| `parkour.test.js` | headless | 54 | The rooftop chase: 300 courses checked and 12 run end to end, every move, falls and ledges and wires, flow, the courier and the three tackles, drones, co-op, records, and flat streets left flat. |
 | `training.test.js` | headless |  | Bot completes all fourteen training drills; boss rematches spawn. |
 | `weekly.test.js` | headless |  | Weekly challenge seeding, modifiers and the share line. |
 

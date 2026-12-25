@@ -113,7 +113,7 @@ const TESTS = [
   { file: 'shots', minPass: 34 },
   { file: 'heist', minPass: 65 },
   { file: 'sound', minPass: 36 },
-  { file: 'parkour', minPass: 51 },
+  { file: 'parkour', minPass: 54 },
   { file: 'view3d', minPass: 12 },
   { file: 'campaign-bot', slow: true, retries: 2, expect: [/^WIN /m, /overlays ok/] },
   {

@@ -270,7 +270,7 @@ A courier has a head start and a ride waiting. You run by yourself; everything e
 | Burst | **I** | 25 mana for a moment at full speed |
 | Lean | **D** / **A** | a little faster, or ease off |
 
-**Flow is speed.** Every clean jump, slide and landing adds to it, and at none of it the courier is faster than you. Trip and it's gone. Miss a gap and you're hauled up on the far side, hurt. Ledges within reach are climbed by themselves, and wires between roofs are caught by running off the edge under them. After each tackle they break away and start kicking crates over behind them.
+**Flow is speed.** Every clean jump, slide and landing adds to it, and at none of it the courier is faster than you. A trip costs you some of it. Miss a gap and you're hauled up on the far side, hurt. Ledges within reach are climbed by themselves, and wires between roofs are caught by running off the edge under them. They're only human: now and then the courier **stumbles** too, and that's your opening. After each tackle they break away, kicking crates over behind them.
 
 | Job | Over | |
 |---|---|---|

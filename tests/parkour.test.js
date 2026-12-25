@@ -121,6 +121,11 @@ step(26);
 ok(K.trips === 2 && p.x > sign.x + 10, 'and a slide goes under');
 const hp = p.hp;
 ok(hp < p.maxHp && hp > 0, 'tripping hurts, a little');
+box.by = null;
+p = put(box.x - 70, { flow: 5 });
+away();
+step(30);
+ok(K.trips === 3 && p.pk.flow === 3, 'and costs some of your flow, not all of it');
 
 // a gap, from the last step
 const r0 = K.roofs.find((r, i) => i && K.roofs[i + 1] && !K.zips.some(z => Math.abs(z.x0 - r.x - r.w) < 40)),
@@ -205,6 +210,17 @@ ok(c.hp === PK.tags - 1, 'close enough, it’s a tackle');
 ok(c.inv > 0 && c.pk.burst > 0, 'and they break away');
 step(40);
 ok(c.x - p.x > 60, 'with a new lead: ' + Math.round(c.x - p.x));
+c = beside(40);
+c.pk.v = 1.5;
+for (let i = 0; i < 50; i++) {
+  c.pk.slow = 9;
+  step(1);
+}
+ok(p.x <= c.x && c.x - p.x < 30, 'catch them slow and you’re on their heels, not past them');
+c = beside(200);
+K.things = [{ k: 'box', x: c.x + 60, slip: true }];
+step(30);
+ok(c.pk.trip > 0 && c.hp === PK.tags - 1, 'the courier stumbles now and then too');
 c = beside(120);
 const am = p.ammo;
 tap('KeyU');

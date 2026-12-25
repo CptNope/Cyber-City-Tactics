@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-nzfneo7nuKebtwKGZbpYg3BYiKV+E0GWMuZDFkQtbX4='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self' https://cct-lobby.jca2016satx.workers.dev http://localhost:* http://127.0.0.1:*; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-Gb0sQDQefSShi6HRcJ6eGs9y2soTEgUpNBRBdqGsWTw='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self' https://cct-lobby.jca2016satx.workers.dev http://localhost:* http://127.0.0.1:*; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
 <title>Cyber City Tactics</title>
 <meta name="description" content="A vector brawler RPG for one to four players, couch or online: a six-district campaign, an open-world Sprawl, Arena waves, driving, drone and flight jobs, skill trees, legendaries and secrets. Plays offline.">
 <meta property="og:title" content="Cyber City Tactics">
@@ -1754,7 +1754,7 @@ const BUNDLED = true;
 /* ===== src/js/version.js ===== */
 /* Cyber City Tactics · src/js/version.js
  * Written by tools/build.mjs. Do not edit by hand. */
-const APP_VERSION = '2.0.0+a680167';
+const APP_VERSION = '2.0.0+46eeeb4';
 
 /* ===== src/js/core/canvas.js ===== */
 /* Cyber City Tactics · src/js/core/canvas.js
@@ -21852,7 +21852,11 @@ const PARK_JOBS = {
     sub: 'A courier is crossing the Neon Market by the rooftops. Bring back what they’re carrying',
     stage: 1,
     len: 9200,
-    pace: 3.95,
+    pace: 3.75,
+    ease: 3, // how much they slacken when they're far ahead
+    keep: 0.7, // of your flow, after a trip
+    crates: 320,
+    slips: 0.5, // how often they catch a foot on something themselves
     gap: [58, 96],
     pay: 260,
     karma: 120
@@ -21862,7 +21866,11 @@ const PARK_JOBS = {
     sub: 'Kagemori’s best runner, over the Arcology, with spotter drones covering every roof',
     stage: 4,
     len: 10800,
-    pace: 4.2,
+    pace: 4.1,
+    ease: 2.4,
+    keep: 0.5,
+    crates: 200,
+    slips: 0.3,
     gap: [68, 110],
     drones: true,
     pay: 380,
@@ -22195,7 +22203,7 @@ function parkMove(e, want) {
       (o.by = o.by || []).push(e.idx);
       parkFlow(e, 0.5);
     }
-    if (Math.abs(o.x - e.x) > half + 5 || e.inv > 0) continue;
+    if (Math.abs(o.x - e.x) > half + 2 || e.inv > 0) continue;
     const hit = box ? up < BOX.h - 3 : up + (k.slide > 0 ? PK.low : PK.stand) > SIGN.z && up < SIGN.z + 26;
     if (hit) parkTrip(e, o);
   }
@@ -22230,12 +22238,12 @@ function parkTrip(e, o) {
   k.v = Math.min(k.v, 1.5);
   k.slide = 0;
   k.lunge = 0;
-  e.inv = 40;
+  e.inv = e.team === 0 ? 40 : 24; // the courier is there for the taking sooner
   if (o.k === 'box' && k.g === false) k.vz = Math.max(k.vz, 1);
   setS(e, 'hurt');
   burst(o.x, e.y, e.z + 14, o.k === 'box' ? '#c9a15a' : '#45d2ff', 9);
-  if (e.team !== 0) return;
-  k.flow = 0;
+  if (e.team !== 0) return say(e, 'STUMBLED', '#7dffb0', 40, 76, true);
+  k.flow = Math.floor(k.flow * parkJob().keep);
   G.park.trips++;
   e.hp = Math.max(1, e.hp - 6);
   e.flash = 8;
@@ -22324,7 +22332,14 @@ function parkRunner(p, I, c) {
       return;
     }
   }
-  parkMove(p, over ? 0 : parkTop(p) + lean);
+  const past = !over && c && c.pk && !c.pk.fall ? p.x - c.x : -999;
+  parkMove(p, over ? 0 : past > 30 ? 1.6 : parkTop(p) + lean);
+  // on their heels, not past them: a stumble is a chance to grab them, not to overtake
+  if (past > -12 - k.v && !k.fall && !k.zip && !k.climb && p.x > c.x - 12 && p.x < c.x + 40) {
+    const x = Math.max(c.x - 12, p.x - k.v - 1.5);
+    if (parkRoof(x) && parkRoof(p.x)) p.x = x;
+    k.v = Math.min(k.v, Math.max(1.8, c.pk.v + 0.3));
+  }
   // a tackle lands
   if (
     c &&
@@ -22348,7 +22363,7 @@ function parkLunge(p, c) {
   setS(p, 'lunge');
   sfx.whiff();
   // too far away: they still leave their feet, and it costs them
-  if (d > PK.reach + 30 || d < -10) k.v = Math.max(2.4, k.v - 0.7);
+  if (d > PK.reach + 30 || d < -30) k.v = Math.max(2.4, k.v - 0.7);
 }
 function parkTackle(p, c) {
   const K = G.park;
@@ -22428,7 +22443,16 @@ function parkCourier(c, up) {
     if (c.z > (parkFloor(c.x) || 0)) c.z = Math.max(parkFloor(c.x) || 0, c.z - 4);
     return;
   }
-  const act = parkBrain(c);
+  let act = parkBrain(c);
+  if (act && !K.done) {
+    // nobody's perfect: once in a while they get one wrong, and that's your opening
+    const o = K.things.find(q => q.x > c.x && q.x - c.x < 60),
+      r = parkRoof(c.x);
+    if (o && r && o.x < r.x + r.w) {
+      if (o.slip === undefined) o.slip = !o.drop && !k.burst && d < 420 && Math.random() < J.slips;
+      if (o.slip) act = '';
+    }
+  }
   if (act === 'jump') parkJump(c);
   else if (act === 'slide') parkSlide(c);
   if (k.burst > 0) k.burst--;
@@ -22436,8 +22460,8 @@ function parkCourier(c, up) {
   // they never let you out of sight, and they're human: every tackle has slowed them a little
   let want = J.pace - (PK.tags - c.hp) * 0.1;
   if (k.burst > 0) want = 6;
-  else if (d > 360) want -= 0.75;
-  else if (d > 250) want -= 0.3;
+  else if (d > 360) want -= 0.75 * J.ease;
+  else if (d > 250) want -= 0.3 * J.ease;
   if (k.slow > 0) want -= 1.3;
   c.inv = Math.max(0, c.inv);
   parkMove(c, K.done ? J.pace : want);
@@ -22458,7 +22482,7 @@ function parkCourier(c, up) {
       K.things.push({ k: 'box', x, drop: 1 });
       sfx.clank();
     }
-    K.dropT = ok ? 200 + Math.floor(Math.random() * 160) : 20;
+    K.dropT = ok ? J.crates + Math.floor(Math.random() * 160) : 20;
   }
 }
 /** Spotter drones over the Arcology: they mark a spot ahead of the leader, then hit it. Be in the air, or past it. */
