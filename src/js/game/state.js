@@ -221,7 +221,7 @@ function saveWarn(ok) {
 function saveGame(phase) {
   if (gauntOn()) return; // the Gauntlet never saves, and must never overwrite the campaign's save
   const o = {
-    v: 4, // 4: six districts (the Undercity Market is district 4)
+    v: 4, // 4: the Undercity Market is district 4 (the Docks, district 7, needed no new version)
     phase,
     stage: G.stage,
     coop: G.coop,

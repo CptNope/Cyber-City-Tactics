@@ -68,6 +68,7 @@ Every test loads the real game scripts. Headless tests run in Node with a stubbe
 | `coach.test.js` | headless | 24 | The title (one Play, every mode a step away, its demo fight saves and counts nothing) and the first run: straight to the street, each prompt at the right moment and once only, never for someone who has played. |
 | `bossrush.test.js` | headless | 56 | Boss rush and Night Shift: unlocking, the clock and splits, records per difficulty, damaged records, the hours, the 3 AM searchlight, dawn, falling, and the Arena left as it was. |
 | `ghost.test.js` | headless | 46 | Ghost races and photo mode: the path through a code and back, nine kinds of bad code turned away, racing your best and a friend's link; a photo's camera limits and looks, and a fight that hasn't moved. |
+| `docks.test.js` | headless | 40 | The Kagemori Docks: crane loads that crush both sides, forklifts and their drivers, Rook from hook to wreck to brawler, the ending, and the first six districts left where old saves expect them. |
 | `training.test.js` | headless |  | Bot completes all fourteen training drills; boss rematches spawn. |
 | `weekly.test.js` | headless |  | Weekly challenge seeding, modifiers and the share line. |
 

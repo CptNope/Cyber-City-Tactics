@@ -220,6 +220,7 @@ function hurt(t, dmg, dir, o) {
   }
   if (t.team === 0 && has(t, 'berserk') && t.hp < t.maxHp * 0.4) dmg *= 0.8;
   if (t.state === 'vent') dmg *= 1.5;
+  if (t.d && t.d.crane) dmg *= hookDown(t) ? 1.2 : 0.3; // only worth hitting once the hook is down
   if (modOn('glass')) dmg *= 1.6;
   if (o.src && o.src.buffT > 0) dmg *= 1.5;
   let crit = false;
@@ -555,6 +556,7 @@ function drop(k, x, y, extra) {
   );
 }
 function kill(t, dir, o) {
+  if (t.d && t.d.crane) return craneFall(t); // the crane comes down; the man in it is still to come
   t.flip = false;
   if (t.club) dropClub(t);
   // Wild Call: a Shaman's kill can call a fire spirit (one at a time)
@@ -572,6 +574,7 @@ function kill(t, dir, o) {
   }
   const ks = o && o.src && o.src.kind === 'player' ? o.src : null;
   onKill(t, ks);
+  if (t.d && t.d.forklift) forkDown(t);
   if (ks && t.team === 1 && !(t.d && t.d.passive)) {
     if (has(ks, 'scav') && ks.eq.gun && Math.random() < 0.35) {
       ks.ammo += 4;
@@ -983,6 +986,7 @@ function strike(att, reach, dmg, o) {
 }
 function hitbox(t) {
   const sc = (t.d && t.d.scale) || 1;
+  if (t.d && t.d.crane) return [t.z, t.z + 40];
   if (t.d && t.d.dragon) return [t.z - 30, t.z + 80];
   if (t.d && t.d.fly) return [t.z - 10, t.z + 12];
   return [t.z + 2, t.z + 46 * sc];

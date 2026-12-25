@@ -1337,7 +1337,7 @@ function netHtml(m) {
     const link = netInviteLink();
     if (st === 'making') body = '<p>Opening a room…</p>';
     else if (NET.room)
-      body = `<p>Tell your friend this room code. They pick <b>Online co-op › Join a game</b> and type it in.</p>
+      body = `<p>Tell your friend this room code. They pick <b>Play online › Join a game</b> and type it in.</p>
     <div class="roomcode" aria-label="Room code ${NET.room.split('').join(' ')}">${NET.room}</div>
     <div class="row"><button class="btn sm" data-a="netcopyroom">Copy code</button>${link ? '<button class="btn sm ghost" data-a="netcopylink">Copy invite link</button>' : ''}<button class="btn sm ghost" data-a="netcancel">Cancel</button></div>
     <p style="color:var(--muted)">${st === 'connecting' ? 'Your friend is here. Connecting…' : 'Waiting for your friend… the room stays open for 15 minutes.'}</p>

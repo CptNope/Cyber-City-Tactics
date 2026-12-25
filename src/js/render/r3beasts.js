@@ -14,6 +14,8 @@ function r3BeastKind(e) {
   if (e.drone) return 'rig';
   if (e.mist > 0) return null;
   const d = e.d || {};
+  if (d.crane) return 'hook';
+  if (d.forklift) return 'forklift';
   if (d.dragon) return 'dragon';
   if (d.mech) return 'mech';
   if (d.quad) return 'hound';
@@ -728,7 +730,14 @@ function r3PlaceBeast(o, e) {
   o.root.visible = fa > 0 && !blink && !gone;
   o.shadow.visible = fa > 0 && !gone;
   o.shadow.position.set(e.x, 0.4, Zw);
-  const sw = (o.beast === 'dragon' ? 70 : o.beast === 'mech' ? 44 : 26) * sc * Math.max(0.4, 1 - e.z / 160);
+  const sw =
+    (o.beast === 'dragon'
+      ? 70
+      : o.beast === 'mech' || o.beast === 'forklift' || o.beast === 'hook'
+        ? 44
+        : 26) *
+    sc *
+    Math.max(0.4, 1 - e.z / 160);
   o.shadow.scale.set(sw, 1, sw * 0.55);
   o.ring.visible = !!(e.elite && !dead && o.root.visible);
   if (o.ring.visible) {
@@ -742,7 +751,7 @@ function r3PlaceBeast(o, e) {
   o.root.scale.set(fc * s, s, s);
   // creatures and machines turn a little toward the camera too; things that stand facing it stay put
   o.root.rotation.y =
-    RM || passive || o.beast === 'spirit' || o.beast === 'ice'
+    RM || passive || o.beast === 'spirit' || o.beast === 'ice' || o.beast === 'hook'
       ? 0
       : -fc * (e.air || e.kind === 'vtol' ? 0.22 : 0.35);
   // a hit turns it white for a frame

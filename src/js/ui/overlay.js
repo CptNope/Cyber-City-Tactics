@@ -39,12 +39,12 @@ function modesHtml() {
     row = (a, name, what, note) =>
       `<button class="mode" data-a="${a}"><b>${name}</b><span>${what}</span>${note ? `<i>${note}</i>` : ''}</button>`;
   return `<div class="card"><h2>Game modes</h2><div class="modes">
-    ${row('pick', 'Campaign', 'Six districts between you and Director Voss, with the Den to spend your pay in.', sv ? `Saved in district ${sv.stage + 1}` : '')}
+    ${row('pick', 'Campaign', 'Seven districts, from the gang turf to Kagemori’s last ship, with the Den to spend your pay in.', sv ? `Saved in district ${sv.stage + 1}` : '')}
     ${row('worldpick', 'The Sprawl', 'An open street of fourteen doors. Raid gangs and corps, win turf, run from the cops.', sw && sw.wd ? `Saved on block ${sw.wd.level}` : '')}
     ${row('arenapick', 'Arena', `Endless waves, a perk every third. Today's daily: ${esc(MODS[dy.mod].name)}.`, best && best.score ? `Best score ${Number(best.score).toLocaleString()}` : '')}
     ${row('gauntpick', 'Gauntlet', 'Every district in a random order, on one life.', '')}
     ${row('nightpick', 'Night Shift', 'Hold one block from 10 PM to dawn. The cops sweep it at 3 AM.', nb ? (nb.dawn ? 'Held until dawn' : 'Best shift ended at ' + esc(nb.clock)) : '')}
-    ${row('rushpick', 'Boss rush', 'All six bosses back to back, against the clock.', rushOpen() ? (rb ? `Best time ${fmtSplit(rb.t)}` : '') : 'Finish the campaign to unlock it')}
+    ${row('rushpick', 'Boss rush', 'All seven bosses back to back, against the clock.', rushOpen() ? (rb ? `Best time ${fmtSplit(rb.t)}` : '') : 'Finish the campaign to unlock it')}
     ${row('jobs', 'Jobs', 'Ride a bike through traffic, fly a drone past the guards, or take a VTOL over the skyline.', '')}
     </div><div class="row"><button class="btn ghost" data-a="back2title">Back</button></div></div>`;
 }

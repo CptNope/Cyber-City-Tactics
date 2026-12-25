@@ -43,13 +43,17 @@ function makeLook(e) {
     pal.skin = LOOK.keepSkin[style]
       ? mixHex(p.skin, r(1) < 0.5 ? '#ffffff' : '#000000', 0.06 + r(2) * 0.12)
       : mixHex(p.skin, at(LOOK.skins, 3), 0.35 + r(4) * 0.5);
-  if (p.coat) {
+  if (d.uniform) {
+    // work clothes: everyone's hi-vis is the same, only the hard hats differ
+    pal.hair = at(['#ffc63d', '#ffc63d', '#f2f2f7', '#ff7a2a'], 8);
+    e.pal = pal;
+  } else if (p.coat) {
     pal.coat = mixHex(p.coat, at(LOOK.coats, 5), 0.5 + r(6) * 0.4);
     pal.coat2 = mixHex(pal.coat, '#000000', 0.28);
   }
   if (d.quad) pal.coat = at(['#2a1a1e', '#1e1a24', '#3a2418', '#2a2a30', '#3a1a14'], 5); // hound coats
   if (p.pants) pal.pants = mixHex(p.pants, at(LOOK.pants, 7), 0.45);
-  if (p.hair && !(LOOK.keepSkin[style] && style !== 'tusks'))
+  if (p.hair && !d.uniform && !(LOOK.keepSkin[style] && style !== 'tusks'))
     pal.hair = style === 'mohawk' ? at(LOOK.neon, 8) : style === 'cap' ? at(LOOK.coats, 8) : at(LOOK.hair, 8);
   e.pal = pal;
   // build: a little broader or leaner, taller or shorter (drawn only)

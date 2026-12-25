@@ -8,13 +8,13 @@ G.pendArch = ['runner', 'samurai'];
 click('pick');
 click('new');
 const S = A.STAGES[3];
-ok(S.name === 'Undercity Market' && A.STAGES.length === 6, 'the Undercity Market is district 4 of 6');
+ok(S.name === 'Undercity Market' && A.STAGES.length === 7, 'the Undercity Market is district 4 of 7');
 ok(
   A.STAGES[4].name === 'Kagemori Arcology' && A.STAGES[5].name === 'Kagemori Host',
   'the Arcology and the Host follow it'
 );
 ok(S.waves[S.waves.length - 1].spawn.includes('vesper'), 'Mother Vesper waits at the end');
-ok(A.CONTRACTS[3].key === 'thrall' && A.CONTRACTS.length === 6, "Juno's contract for it: take down thralls");
+ok(A.CONTRACTS[3].key === 'thrall' && A.CONTRACTS.length === 7, "Juno's contract for it: take down thralls");
 A.briefing(3, false);
 ok(PARTY.contract && PARTY.contract.key === 'thrall', "Juno's briefing hands out that contract");
 A.startStage(3);
@@ -88,5 +88,5 @@ ok(!!A.BEST.vesper && !!A.BEST.thrall, 'both go in the bestiary');
     'old saves land in the same district'
   );
   vm.runInThisContext('saveGame("den")');
-  ok(JSON.parse(localStorage.getItem('cs_save3')).v === 4, 'new saves are marked as six-district saves');
+  ok(JSON.parse(localStorage.getItem('cs_save3')).v === 4, 'new saves carry the version mark');
 }

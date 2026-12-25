@@ -246,7 +246,15 @@ const sample = () => {
           setMode('play');
         },
         roof: () => roofStart(),
-        stealth: () => startStealth('arcology', false)
+        stealth: () => startStealth('arcology', false),
+        // the last district: no buildings, a ship, and a boss whose hook, cab and crane loads are their own models
+        docks: () => {
+          newRun(false, true);
+          startStage(6);
+          G.waveLive = true;
+          for (const k of ['crane', 'forklift', 'docker']) spawnEnemy(k, 1).x = G.camX + 300;
+          G.load = { x: G.camX + 200, y: 215, t: 70, c: 1 };
+        }
       };
       for (const [name, fn] of Object.entries(places)) {
         await page.evaluate(`(${fn})()`);

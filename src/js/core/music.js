@@ -95,6 +95,18 @@ const SONGS = {
     snare: '....s.......s.s.',
     hat: 'hhhhhhhhhhhhhhhh'
   },
+  // the Docks: a heavy half-time swing, a ship's engine under it
+  d6: {
+    bpm: 126,
+    root: 38,
+    prog: [0, -2, 3, 1],
+    bass: 'r..rr...r..rf.o.',
+    arp: '0.7.3.7.0.7.4.7.',
+    lead: '7.......6.4.2...4...........0...2...4.6.7...9...........7.......',
+    kick: 'x..x....x..x..x.',
+    snare: '........s......s',
+    hat: 'h.h.hhh.h.h.hhh.'
+  },
   boss: {
     bpm: 156,
     root: 41,

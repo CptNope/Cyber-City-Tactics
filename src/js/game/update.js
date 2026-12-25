@@ -274,6 +274,7 @@ function update() {
         tip('med', 'Low on health. Tap MED to use a medkit.', 'Low on health. Press H to use a medkit.');
     }
   }
+  if (docksOn()) docksTick();
   if (G.world) worldTick();
   else if (G.den) denTick();
   else if (G.arena) arenaTick();

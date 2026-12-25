@@ -567,7 +567,16 @@ const r3Puppeted = e =>
   !(e.air || e.kind === 'vtol' || e.drone || e.veh || e.mist > 0) &&
   !(
     e.d &&
-    (e.d.turret || e.d.passive || e.d.ice || e.d.spirit || e.d.fly || e.d.quad || e.d.mech || e.d.dragon)
+    (e.d.turret ||
+      e.d.passive ||
+      e.d.ice ||
+      e.d.spirit ||
+      e.d.fly ||
+      e.d.quad ||
+      e.d.mech ||
+      e.d.dragon ||
+      e.d.crane ||
+      e.d.forklift)
   );
 /* ---------- each frame ---------- */
 function r3UpdateFigs() {

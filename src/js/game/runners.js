@@ -4,7 +4,7 @@
 'use strict';
 /* ================= runners ================= */
 function physics(e) {
-  if (e.d && e.d.fly && e.state !== 'dead') return;
+  if (e.d && (e.d.fly || e.d.crane) && e.state !== 'dead') return;
   if (e.z > 0 || e.vz !== 0) {
     e.vz -= 0.28;
     e.z += e.vz;

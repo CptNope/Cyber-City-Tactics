@@ -31,6 +31,10 @@ const CUTS = {
     [
       ['comms', "You're jacked in. Voss is in the host somewhere, wearing it like a coat."],
       ['p', "Then let's tear it off her."]
+    ],
+    [
+      ['comms', 'Pier 9. The Kagemori Maru sails at dawn with everything they want to hide.'],
+      ['p', 'Then dawn is cancelled.']
     ]
   ],
   boss: {
@@ -57,6 +61,10 @@ const CUTS = {
     blackice: [
       ['boss', 'INTRUDER DETECTED. PURGE PROTOCOL ENGAGED.'],
       ['p', 'Purge this.']
+    ],
+    crane: [
+      ['boss', "You're standing under forty tons, runner."],
+      ['p', 'So drop it. Then it’s my turn.']
     ]
   }
 };

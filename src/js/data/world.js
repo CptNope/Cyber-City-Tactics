@@ -146,6 +146,15 @@ const CONTRACTS = [
     creds: 0,
     karma: 180,
     say: "Bad news. That body upstairs was a shell. Voss uploaded herself into Kagemori's host before you got there. Pixel can jack you in. Crash her data nodes so she can't run, then find what's guarding her. They call it Black ICE."
+  },
+  {
+    title: 'Dead freight',
+    goal: 'Wreck 3 forklifts',
+    key: 'forklift',
+    need: 3,
+    creds: 220,
+    karma: 220,
+    say: "One more. With the host burning, Kagemori is shipping whatever's left of Voss's program out by sea. The Kagemori Maru sails from their private docks at dawn. A man called Rook runs the cranes, and he drops things on people. Wreck his forklifts, board that ship, and nothing leaves."
   }
 ];
 // Den NPCs. Story lines are indexed by the district just cleared.
@@ -190,7 +199,8 @@ const NPCS = [
       "Razor Mei's gone? Half this bar owes you a drink and the other half owed her money. Watch your back either way.",
       "You smell like the tunnels, and that's not a compliment. Whatever is at the top of that arcology is what fed those ghouls.",
       "A ghoul market under the tunnels? I've bought noodles off worse. Those ledgers you're carrying, though. Careful who you sell them to.",
-      "So Voss isn't really dead? Figures. The corps never let anything die, not even their bosses."
+      "So Voss isn't really dead? Figures. The corps never let anything die, not even their bosses.",
+      'My brother works the docks. Worked. He said the containers were warm, and something inside one was counting.'
     ]
   },
   {
@@ -286,7 +296,8 @@ const NPCS = [
       'Those chips you brought back? They map the old transit tunnels. Nobody comes back from there. Well, almost nobody.',
       "I hacked a cam feed. The Director's office glows at night. Not the lights. Her.",
       'The night market? I sold Vesper a fake ID once. She paid in teeth. Real ones.',
-      "I can jack you into the host from right here. Don't die in there. Seriously, your brain won't like it."
+      "I can jack you into the host from right here. Don't die in there. Seriously, your brain won't like it.",
+      "You're out, you're breathing, and their network is on fire. So they're using a boat. I can't hack a boat."
     ]
   }
 ];

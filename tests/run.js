@@ -109,6 +109,7 @@ const TESTS = [
   { file: 'coach', minPass: 24 },
   { file: 'bossrush', minPass: 56 },
   { file: 'ghost', minPass: 46 },
+  { file: 'docks', minPass: 40 },
   { file: 'view3d', minPass: 12 },
   { file: 'campaign-bot', slow: true, retries: 2, expect: [/^WIN /m, /overlays ok/] },
   {

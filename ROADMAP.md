@@ -22,7 +22,7 @@ What to do next, in order, with the reasons:
 
 - [x] Core brawler: punch combos, kicks, jumps, flying kicks, grabs, throws, guns, spells
 - [x] RPG layer: karma levels, attributes, loot in three rarities, cyberware, spells, fixer contracts
-- [x] Campaign: six districts, six bosses, and the Den hub with seven NPCs
+- [x] Campaign: seven districts, seven bosses, and the Den hub with seven NPCs
 - [x] Two-player co-op on one keyboard, gamepads or touch
 - [x] Difficulty levels, New Game+, elite enemies, boss rage phases
 - [x] Mobile layout: portrait and landscape, floating stick, contextual buttons, settings, first-time tips
@@ -282,7 +282,7 @@ The wave after Horizon two's open items (which stay where they are). Release wor
 - [ ] **Sound in the space (M).** Panning by position on screen, an echo in the tunnels and interiors, rain that sounds wet, footsteps that change on metal floors and wet streets.
 
 ### Content
-- [ ] **A seventh district: the Kagemori Docks (L).** A container port at night, made for 3D: cranes swinging loads, stacks to climb, a ship to board, forklift drivers who join the fight, and a boss who fights from a crane cab.
+- [x] **A seventh district: the Kagemori Docks (L).** A container port at night, made for 3D: cranes swinging loads, stacks to climb, a ship to board, forklift drivers who join the fight, and a boss who fights from a crane cab. *Built, except climbing the stacks: the game has no raised floors yet.*
 - [ ] **A parkour job (M).** A rooftop chase after a courier: jump the gaps, slide under signs, and tackle them before they reach the drop.
 - [x] **Night Shift (S).** Endless survival on a Sprawl block until dawn, with a cop sweep at 3 a.m. *Built, with a searchlight to stay out of.*
 
