@@ -495,7 +495,7 @@ function r3Body(P, e, sq) {
     pv.rotation.z = Math.PI;
     inn.position.set(0, -24, 0);
   } else if (lying) {
-    if (e.z > 0) {
+    if (airOf(e) > 0) {
       pv.rotation.z =
         rk === 'spin'
           ? t * 0.42
@@ -716,10 +716,11 @@ function r3Place(o, e) {
   r3TeamLight(o, e);
   const ok = r3Pose(o, e);
   o.root.visible = ok && vis;
-  const big = (e.state === 'down' || dead) && e.z === 0;
-  o.shadow.visible = fa > 0 && !e.flip;
-  o.shadow.position.set(X, 0.4, Zw);
-  const sw = (big ? 40 : 24) * sc * Math.max(0.45, 1 - e.z / 140);
+  const big = (e.state === 'down' || dead) && airOf(e) === 0,
+    floor = G.park ? parkFloor(e.x) : 0; // over a gap there's nothing for a shadow to fall on
+  o.shadow.visible = fa > 0 && !e.flip && floor !== null;
+  o.shadow.position.set(X, (floor || 0) + 0.4, Zw);
+  const sw = (big ? 40 : 24) * sc * Math.max(0.45, 1 - airOf(e) / 140);
   o.shadow.scale.set(sw, 1, sw * 0.55);
   if (!o.root.visible) {
     o.ring.visible = false;

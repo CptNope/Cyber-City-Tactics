@@ -45,7 +45,7 @@ function modesHtml() {
     ${row('gauntpick', 'Gauntlet', 'Every district in a random order, on one life.', '')}
     ${row('nightpick', 'Night Shift', 'Hold one block from 10 PM to dawn. The cops sweep it at 3 AM.', nb ? (nb.dawn ? 'Held until dawn' : 'Best shift ended at ' + esc(nb.clock)) : '')}
     ${row('rushpick', 'Boss rush', 'All seven bosses back to back, against the clock.', rushOpen() ? (rb ? `Best time ${fmtSplit(rb.t)}` : '') : 'Finish the campaign to unlock it')}
-    ${row('jobs', 'Jobs', 'Rob the Kagemori tower, ride through traffic, fly a drone past the guards, or take a VTOL over the skyline.', heistRec().best ? `Best heist ¥${Number(heistRec().best).toLocaleString()}` : '')}
+    ${row('jobs', 'Jobs', 'Rob the Kagemori tower, chase a courier over the rooftops, ride through traffic, fly a drone or a VTOL.', heistRec().best ? `Best heist ¥${Number(heistRec().best).toLocaleString()}` : '')}
     </div><div class="row"><button class="btn ghost" data-a="back2title">Back</button></div></div>`;
 }
 // The very first run: no forms, no briefing, straight onto the street with the coach (modes/coach.js)
@@ -110,6 +110,7 @@ function renderOv() {
   if (m === 'nightover') h = nightOverHtml();
   if (m === 'photo') h = photoHtml();
   if (m === 'flightover') h = flightOverHtml();
+  if (m === 'parkover') h = parkOverHtml();
   if (m === 'heistplan') h = heistPlanHtml();
   if (m === 'heistnext') h = heistNextHtml();
   if (m === 'heistover') h = heistOverHtml();

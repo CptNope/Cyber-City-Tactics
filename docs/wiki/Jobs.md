@@ -9,6 +9,8 @@ flowchart LR
   RUN --> DR["driveUpdate()<br/>bikes in the street's lanes"]
   RUN --> SL["stealthUpdate()<br/>drones on a corp floor"]
   RUN --> FL["flightUpdate()<br/>a VTOL over the skyline"]
+  RUN --> PK["parkUpdate()<br/>a chase over the rooftops"]
+  PK --> RES
   FL -->|"Over the Skyline, won"| ROOF["roofStart(): on foot,<br/>roofTick() runs 3 waves"]
   DR --> RES[results card]
   SL --> RES
@@ -56,6 +58,23 @@ A VTOL run over a city that scrolls by itself. Runner 1 flies: punch for the can
 |---|---|---|---|---|---|
 | Over the Skyline | Kagemori Arcology | ¥300 | 140 | 3 waves | Fly the team across Kagemori airspace and drop them on the Arcology roof |
 | Into the Storm | Rustline Barrens | ¥360 | 170 | — | A night run out of the Barrens through a lightning storm, gunships on your tail |
+
+## The rooftop chase
+
+modes/parkour.js, render/r3park.js. `G.park` holds the course (`roofs`, `things`, `zips`, `goal`), the drone's mark (`zap`) and the tallies; each runner's legs are in `p.pk`, and the courier is an ordinary foe with `courierRun` and the same `pk`.
+
+- **Raised ground.** A runner's `z` is height over the city. `parkRoof(x)` is the roof under a spot (null over a gap) and `parkFloor(x)` its height; `airOf(e)` is how far something is off whatever it's over, which the figures and shadows use.
+- **`parkCourse(J, seed)`** lays roofs, gaps inside a slow jump, wires on the bigger drops, and obstacles further apart than a flat-out jump, so clearing one never ruins the next. The tests check 300 of them and run twelve.
+- **`parkMove(e, want)`** is everyone's legs: gravity, a few steps of grace after an edge (`coy`), ledges within `PK.climb`, falls, wires, and what's in the way. `parkRunner()` turns buttons into jumps (buffered for eight steps), slides, tackles, shots and bursts.
+- **Flow** (`pk.flow`, 0 to 5) sets top speed through `parkTop()`. The courier runs at `J.pace`, between a runner with none and a runner with all of it, eases off by `J.ease` when they're far ahead, and bolts for `pk.burst` steps after each tackle. A trip leaves you `J.keep` of your flow. `parkBrain()` decides their moves, except that they get `J.slips` of their obstacles wrong and stumble; you pull level with a slower courier rather than running past. The tests use the same brain as a perfect player.
+- **Tuning.** Played by bots that aim for the middle of each window with human-sized error (40 runs a skill or more), an average player should catch Rooftop Run about two times in three and Terminal Velocity about one in four; a sharp one nearly always.
+
+| Chase | District | Pace | Gaps | Drones | Pay | Karma |
+|---|---|---|---|---|---|---|
+| Rooftop Run | Neon Market | 3.75 | 58–96 | no | ¥260 | 120 |
+| Terminal Velocity | Kagemori Arcology | 4.1 | 68–110 | yes | ¥380 | 180 |
+
+Up to ¥220 more for catching them early and ¥150 for a clean run. `cs_park` keeps the best time and whether you've run it clean. Feats: Right of Way, Never Touched Down.
 
 ## The Kagemori heist
 

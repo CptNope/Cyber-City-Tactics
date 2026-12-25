@@ -53,7 +53,7 @@ It's plain JavaScript with no framework and no runtime dependencies, split into 
 - **Co-op your way:** one keyboard, two controllers, a phone and a gamepad, or **online** with a five-letter room code.
 - **Arena** with daily and weekly seeded challenges, and **Training** with Juno for anyone new.
 - **River City Ransom and Double Dragon in the fists:** daze a foe and grab it, then punch, knee, throw it any direction, or leap and pile drive it. Doc installs chrome that makes you faster and teaches new moves (Mach fists, Dragon feet, Grand slam, a sprint). Foes fight dirty too: they grab you, unload flurries and throw the furniture.
-- **Jobs:** driving missions on the causeway (Road Rash style), drone stealth through corp floors (with an overwatch seat for a second player), and VTOL flights over the skyline that land in a rooftop brawl. **The Kagemori heist** strings them together: pick a way into the tower, empty the vault while the alarm climbs, then drive the take home. In the campaign, Juno offers one as a side job in every Den.
+- **Jobs:** driving missions on the causeway (Road Rash style), drone stealth through corp floors (with an overwatch seat for a second player), and VTOL flights over the skyline that land in a rooftop brawl. **Rooftop chases** put you after a courier over gaps, signs and wires. **The Kagemori heist** strings jobs together: pick a way into the tower, empty the vault while the alarm climbs, then drive the take home. In the campaign, Juno offers one as a side job in every Den.
 
 ## Screenshots
 
@@ -255,6 +255,29 @@ Solo, the door gun fires on its own, slower. Corp drones weave and shoot, gunshi
 |---|---|---|
 | Over the Skyline | Kagemori Arcology | |
 | Into the Storm | Rustline Barrens, at night in a storm | more drones |
+
+### Jobs: the rooftop chase
+A courier has a head start and a ride waiting. You run by yourself; everything else is timing.
+
+![A runner leaping between two rooftops after the courier](docs/media/rooftops.png)
+
+| Do this | Key | |
+|---|---|---|
+| Jump | **Space** | gaps, and the boxes in your way. From the very last step it's worth a whole point of flow |
+| Slide | **O** | under the low neon signs |
+| Tackle | **J** or **K** | when the distance reads TACKLE. Three bring them down |
+| Make them duck | **U** | uses a bullet, costs them their stride |
+| Burst | **I** | 25 mana for a moment at full speed |
+| Lean | **D** / **A** | a little faster, or ease off |
+
+**Flow is speed.** Every clean jump, slide and landing adds to it, and at none of it the courier is faster than you. A trip costs you some of it. Miss a gap and you're hauled up on the far side, hurt. Ledges within reach are climbed by themselves, and wires between roofs are caught by running off the edge under them. They're only human: now and then the courier **stumbles** too, and that's your opening. After each tackle they break away, kicking crates over behind them.
+
+| Job | Over | |
+|---|---|---|
+| Rooftop Run | Neon Market | |
+| Terminal Velocity | Kagemori Arcology | a faster courier, wider gaps, and drones that mark the roof ahead: be in the air when they fire |
+
+Courses are different every time. In co-op, whoever falls behind is pulled up to the front, and any of you can make the tackle.
 
 ### Jobs: the Kagemori heist
 The big one, at the top of the Jobs board: one crew, one wallet and three stages.

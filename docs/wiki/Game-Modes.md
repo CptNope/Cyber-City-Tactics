@@ -31,7 +31,7 @@ stateDiagram-v2
   arena --> arenaover
   title --> jobs: Jobs board
   jobs --> job
-  job --> results: driveover / stealthover / flightover
+  job --> results: driveover / stealthover / flightover / parkover
   results --> jobs: again, bank, or the board
   jobs --> heistplan: the Kagemori heist
   heistplan --> job: heistStart()
@@ -71,6 +71,7 @@ stateDiagram-v2
 | Driving job | `G.drive` | `startDrive()` | `driveUpdate()` | `driveFinish()` → `driveover` |
 | Drone job | `G.stealth` | `startStealth()` | `stealthUpdate()` | `stealthFinish()` → `stealthover` |
 | Flight job | `G.flight` | `startFlight()` | `flightUpdate()`, then `roofTick()` on a roof | `flightFinish()` → `flightover` |
+| Rooftop chase | `G.park` | `startPark()` | `parkUpdate()` | `parkFinish()` → `parkover` |
 | Heist rooms | `G.heist` and `G.dun.heist` | `heistStart()`, `heistEnter()` | `heistTick()` | `heistStage()` → `heistnext`, `heistEnd()` → `heistover` |
 | Juno's side job | `G.cjob` alongside the job's flag | `cjobStart()` | the job's own step | `cjobBack()` → the Den |
 | Online | `NET` | host or join | snapshots | `netLost()` → rejoin |

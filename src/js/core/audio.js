@@ -301,6 +301,11 @@ const sfx = {
     A.tone(300, 0.12, 'triangle', 0.05, 250);
     A.noise(0.09, 0.05, 500, 'bandpass', 1500, 0, 1.2);
   },
+  // a wire singing under a hook
+  zip() {
+    A.tone(520, 0.9, 'sawtooth', 0.022, 700);
+    A.noise(0.9, 0.09, 1800, 'bandpass', 4200, 0, 3);
+  },
   roll() {
     A.noise(0.16, 0.11, 500, 'bandpass', 1500, 0, 0.9);
     A.tone(90, 0.1, 'sine', 0.08, -40, 0.1);

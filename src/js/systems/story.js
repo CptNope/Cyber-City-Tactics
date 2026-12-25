@@ -83,6 +83,7 @@ const cutOK = () =>
   !G.drive &&
   !G.stealth &&
   !G.flight &&
+  !G.park &&
   !(typeof netGuest === 'function' && netGuest());
 function cutStart(key, lines) {
   if (!cutOK() || !lines || !lines.length) return false;

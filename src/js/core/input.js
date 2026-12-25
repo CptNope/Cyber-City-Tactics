@@ -394,6 +394,9 @@ function updateTouchUI() {
   else if (p.club) punch = 'SWING';
   else if (G.mode === 'play' && G.props.some(o => Math.abs(o.x - p.x) < 16 && Math.abs(o.y - p.y) < 9))
     punch = 'LIFT';
+  if (G.park) {
+    punch = kick = 'TACKLE';
+  }
   if (G.stealth && p.drone) {
     // a drone's buttons: hack, dart, cloak
     punch = 'HACK';
@@ -404,7 +407,13 @@ function updateTouchUI() {
   setLbl('jump', p.state === 'grab' ? 'LEAP' : 'JUMP');
   setLbl(
     'dodge',
-    G.stealth && p.drone ? 'CLOAK' : p.state === 'grab' && hasTech(p, 'slam') ? 'SWING' : 'DODGE'
+    G.park
+      ? 'SLIDE'
+      : G.stealth && p.drone
+        ? 'CLOAK'
+        : p.state === 'grab' && hasTech(p, 'slam')
+          ? 'SWING'
+          : 'DODGE'
   );
   const sid = p.spells[p.spell],
     sp = SPELLS[sid];

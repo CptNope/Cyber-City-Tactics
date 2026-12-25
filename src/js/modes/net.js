@@ -110,6 +110,7 @@ const NET_WAIT = {
   driveover: 'The run is over. Your partner can ride it again or pick another job.',
   stealthover: 'The job is over. Your partner can fly it again or pick another job.',
   flightover: 'The flight is over. Your partner can fly it again or pick another job.',
+  parkover: 'The chase is over. Your partner can run it again or pick another job.',
   heistplan: 'Your partner is picking a way into the Kagemori tower.',
   heistnext: 'Stage clear. Your partner is ready when you are.',
   heistover: 'The heist is over. Your partner can plan another.',
@@ -1284,6 +1285,7 @@ function netHtml(m) {
       NET.hm === 'stealthover' ||
       NET.hm === 'flightover' ||
       NET.hm === 'heistover' ||
+      NET.hm === 'parkover' ||
       NET.hm === 'gauntover' ||
       NET.hm === 'rushover' ||
       NET.hm === 'nightover';

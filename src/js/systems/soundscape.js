@@ -74,7 +74,7 @@ const PLACES = {
 };
 function soundPlace() {
   const S = curS() || {};
-  if (G.flight) return 'open';
+  if (G.flight || G.park) return 'open';
   if (G.stealth || heistRoom()) return 'hall';
   if (G.dun) return 'room';
   if (S.matrix) return 'host';
@@ -88,6 +88,7 @@ function footing(x) {
   if (S.matrix) return 'glass';
   if (S.docks) return x > DOCK_SHIP ? 'metal' : 'wet';
   if (G.flight) return 'metal';
+  if (G.park) return S.rain ? 'wet' : 'stone';
   if (G.dun) return 'tile';
   if (S.rain || S.weather === 'sleet') return 'wet';
   return S.tunnel ? 'stone' : 'road';
@@ -126,7 +127,7 @@ function footsteps() {
     const phase = Math.floor(((e.walk || 0) * 0.15) / Math.PI),
       was = SC.steps.get(e);
     SC.steps.set(e, phase);
-    if (was === undefined || was === phase || e.z > 2 || n > 3) continue;
+    if (was === undefined || was === phase || (e.pk ? !e.pk.g : e.z > 2) || n > 3) continue;
     if (e.state !== 'walk' && !e.sprint) continue;
     if (e.x < G.camX - 20 || e.x > G.camX + W + 20) continue;
     n++;
@@ -246,8 +247,8 @@ function cityLevels() {
     out.rain = S.weather === 'storm' ? 0.15 : 0.11;
     out.roof = 0.05;
   } else if (place === 'room' || place === 'hall') out.roof = 0.012; // the weather, through the walls
-  if (S.weather === 'sleet' || S.weather === 'storm' || G.flight) {
-    out.wind = G.flight ? 0.11 : 0.06;
+  if (S.weather === 'sleet' || S.weather === 'storm' || G.flight || G.park) {
+    out.wind = G.flight || G.park ? 0.11 : 0.06;
     f.wind = 380 + 170 * Math.sin(t * 0.011) + 90 * Math.sin(t * 0.029);
   }
   if (S.docks) {
@@ -255,7 +256,7 @@ function cityLevels() {
     out.wind = Math.max(out.wind, 0.035);
   }
   const club = G.dun && G.dun.b && G.dun.b.type === 'club',
-    folk = club ? 1 : S.market || G.den ? 0.75 : place === 'street' && !G.drive ? 0.28 : 0;
+    folk = club ? 1 : S.market || G.den ? 0.75 : place === 'street' && !G.drive && !G.park ? 0.28 : 0;
   if (folk) {
     // voices rise and fall
     out.crowd = 0.045 * folk * (0.75 + 0.25 * Math.sin(t * 0.05) * Math.sin(t * 0.017));
@@ -475,6 +476,12 @@ const CUES = {
     go() {
       A.tone(980, 0.1, 'square', 0.035);
       A.tone(980, 0.1, 'square', 0.035, 0, 0.16);
+    }
+  },
+  spotted: {
+    s: 'Drone locking on: jump',
+    go() {
+      for (let i = 0; i < 5; i++) A.tone(1180 + i * 90, 0.06, 'square', 0.028, 0, i * 0.17);
     }
   },
   siren: {

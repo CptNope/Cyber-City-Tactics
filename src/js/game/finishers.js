@@ -25,7 +25,7 @@ function fixtureAt(k, S) {
   // the Barrens and the Sprawl burn barrels; the corp districts and tunnels get proper lamps
   return { x, barrel: !!((S.market || (!S.tunnel && !S.grid)) && h < 0.62) };
 }
-const envOutdoors = S => !!S && !G.dun && !S.matrix && !G.drive && !G.stealth && !G.flight;
+const envOutdoors = S => !!S && !G.dun && !S.matrix && !G.drive && !G.stealth && !G.flight && !G.park;
 /** A burning barrel within reach of x, if the street has one there. */
 function barrelAt(x) {
   const S = curS();

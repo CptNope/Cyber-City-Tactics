@@ -58,7 +58,8 @@ const CAMPAIGN_JOBS = [
   { kind: 'stealth', id: 'clinic' },
   { kind: 'drive', id: 'market' },
   { kind: 'stealth', id: 'arcology' },
-  { kind: 'flight', id: 'skyline' }
+  { kind: 'flight', id: 'skyline' },
+  { kind: 'park', id: 'market' }
 ];
 const JOB_KINDS = {
   drive: { jobs: () => DRIVE_JOBS, start: (id, c) => startDrive(id, c), res: () => G.dresult, verb: 'Ride' },
@@ -68,7 +69,13 @@ const JOB_KINDS = {
     res: () => G.sresult,
     verb: 'Fly'
   },
-  flight: { jobs: () => FLIGHT_JOBS, start: (id, c) => startFlight(id, c), res: () => G.fresult, verb: 'Fly' }
+  flight: {
+    jobs: () => FLIGHT_JOBS,
+    start: (id, c) => startFlight(id, c),
+    res: () => G.fresult,
+    verb: 'Fly'
+  },
+  park: { jobs: () => PARK_JOBS, start: (id, c) => startPark(id, c), res: () => G.presult, verb: 'Run' }
 };
 let cjobSave = null; // the campaign as it stood in the Den, restored when the job ends (host only)
 const sideJobAt = st => CAMPAIGN_JOBS[st % CAMPAIGN_JOBS.length];
@@ -179,7 +186,12 @@ function sideJobHtml() {
   if (d)
     return `<div class="job"><div class="row" style="justify-content:space-between"><b>Side job · ${esc(J.name)}</b><span class="st ${d.win ? 'up' : 'down'}">${d.win ? 'Done' : 'Blown'}</span></div>
     ${isObj(d) ? `<span style="color:var(--muted);font-size:13px">+¥${d.creds}${d.items ? ` · ${d.items} gear to the bag` : ''}${d.karma ? ` · +${d.karma} karma` : ''}</span>` : ''}</div>`;
-  const what = { drive: 'A driving job', stealth: 'A drone job', flight: 'A flight job' }[c.kind];
+  const what = {
+    drive: 'A driving job',
+    stealth: 'A drone job',
+    flight: 'A flight job',
+    park: 'A rooftop chase'
+  }[c.kind];
   return `<div class="job"><div class="row" style="justify-content:space-between"><b>Side job · ${esc(J.name)}</b><span class="st">Optional</span></div>
     <span style="color:var(--muted);font-size:13px">${what}: ${esc(J.sub)}. Pays ¥${J.pay}+ into the party bag, karma for everyone. One shot, then back here, win or lose (quit midway and it's still on offer).</span>
     <div class="row" style="margin-top:6px"><button class="btn sm" data-a="cjob">Take the side job</button></div></div>`;

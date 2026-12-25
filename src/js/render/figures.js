@@ -117,6 +117,11 @@ function squash(e, st, t, swing) {
   return [sx, sy];
 }
 function shadow(x, y, w) {
+  if (G.park) {
+    const f = parkFloor(x + G.camX); // on the roof, or nowhere
+    if (f === null) return;
+    y -= f;
+  }
   ctx.fillStyle = 'rgba(0,0,0,.33)';
   ctx.beginPath();
   ctx.ellipse(x, y, w, w * 0.3, 0, 0, 7);
@@ -737,7 +742,8 @@ function drawFig(e) {
     pal = e.pal,
     sx = e.x - G.camX + (e.kind === 'glitch' && G.t % 23 < 2 ? rand(-3, 3) : 0),
     sy = e.y - e.z;
-  if (!e.flip) shadow(sx, e.y, (e.state === 'down' || e.state === 'dead') && e.z === 0 ? 20 * sc : 11 * sc);
+  if (!e.flip)
+    shadow(sx, e.y, (e.state === 'down' || e.state === 'dead') && airOf(e) === 0 ? 20 * sc : 11 * sc);
   if (e.inv > 0 && e.state !== 'down' && e.state !== 'roll' && blinkOff()) return;
   // Deaths: physical ones blink out the classic way; elemental ones burn, short out or dissolve instead
   const dead = e.state === 'dead',

@@ -283,7 +283,7 @@ The wave after Horizon two's open items (which stay where they are). Release wor
 
 ### Content
 - [x] **A seventh district: the Kagemori Docks (L).** A container port at night, made for 3D: cranes swinging loads, stacks to climb, a ship to board, forklift drivers who join the fight, and a boss who fights from a crane cab. *Built, except climbing the stacks: the game has no raised floors yet.*
-- [ ] **A parkour job (M).** A rooftop chase after a courier: jump the gaps, slide under signs, and tackle them before they reach the drop.
+- [x] ~~**A parkour job.**~~ Shipped as the rooftop chase: two jobs, a new course each time, flow that builds with clean moves, wires, ledges, crates and drones, and three tackles to bring the courier down. It's also the first raised ground in the game.
 - [x] **Night Shift (S).** Endless survival on a Sprawl block until dawn, with a cop sweep at 3 a.m. *Built, with a searchlight to stay out of.*
 
 ### Accessibility

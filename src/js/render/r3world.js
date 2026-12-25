@@ -344,7 +344,7 @@ function r3BuildWorld(S) {
   F.decals = new Map(); // their planes live in W3, so they are freed with it
   F.decalT = 0;
   F.facades = [];
-  F.fac = F.roofLights = F.city = F.dock = F.heist = null;
+  F.fac = F.roofLights = F.city = F.dock = F.heist = F.park = null;
   // the edge light on every figure takes the district's first neon colour
   r3RimColor((S.signs && S.signs[0] && S.signs[0][1]) || S.win || '#45d2ff');
   // two lights for the brightest effects (muzzle flashes, fireballs, impacts), shared by every place
@@ -405,6 +405,7 @@ function r3BuildWorld(S) {
     F.pl.push(p);
   }
   if (G.flight) return r3BuildFlight(S, W3, len, r, rr);
+  if (G.park) return r3BuildPark(S, W3, len, r, rr); // render/r3park.js
   // the road: dark asphalt with puddles that are glossier than the rest
   const gw = 512,
     gh = 256,
@@ -945,6 +946,7 @@ function r3UpdateWorld(S) {
   r3UpdateFacility();
   r3UpdateRoof();
   r3UpdateHeist();
+  r3UpdatePark();
   r3UpdateDocks();
   // an upright phone looks down from higher up, where a ceiling would hide the back wall
   if (F.ceil) F.ceil.visible = BAND < 46;

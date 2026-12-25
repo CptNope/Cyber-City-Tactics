@@ -72,7 +72,7 @@ function physics(e) {
 function wallBounce(e) {
   if (e.team !== 1 || e.state !== 'down' || e.bounced || e.z < 6 || Math.abs(e.vx) < 1.5 || !e.d || e.d.boss)
     return;
-  if (G.mode !== 'play' || G.den || G.drive || G.flight || G.stealth) return;
+  if (G.mode !== 'play' || G.den || G.drive || G.flight || G.stealth || G.park) return;
   // the walls: the screen's edges while a fight holds the camera, else the street's own ends
   const S = curS(),
     held = G.lock != null || G.arena || G.dun || G.training,
@@ -324,7 +324,7 @@ const hackOpen = e =>
   G.t >= (e.hackLock || 0) &&
   (e.stunT > 0 || e.hp < e.maxHp * 0.4 || (e.state === 'hurt' && e.elem === 'shock'));
 function hackTarget(p) {
-  if (G.mode !== 'play' || G.drive || G.flight || G.stealth) return null;
+  if (G.mode !== 'play' || G.drive || G.flight || G.stealth || G.park) return null;
   return G.ents.find(e => hackOpen(e) && Math.abs(e.x - p.x) < 36 && Math.abs(e.y - p.y) < 16) || null;
 }
 const hackChance = p => clamp(0.45 + (p.D.a.hak || 1) * 0.06 + (p.arch === 'decker' ? 0.15 : 0), 0.45, 0.95);
