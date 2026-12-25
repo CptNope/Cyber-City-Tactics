@@ -326,7 +326,14 @@ function drawDriveHud() {
     ctx.fillRect(cx0 + lw, by + 27, cw - lw, 4);
     ctx.fillStyle = cg > 50 ? '#45d2ff' : cg > 25 ? '#ffc63d' : '#ff3d4a';
     ctx.fillRect(cx0 + lw, by + 27, ((cw - lw) * cg) / 100, 4);
-    txt('CARGO ' + Math.ceil(cg) + '%', cx0, by + 32, 9, '#9fe9ff', 'left');
+    txt(
+      heistOn() ? '¥' + Math.round((G.heist.val * cg) / 100) : 'CARGO ' + Math.ceil(cg) + '%',
+      cx0,
+      by + 32,
+      9,
+      heistOn() ? '#ffc63d' : '#9fe9ff',
+      'left'
+    );
   }
   txt(
     fmtTime(Math.max(0, J.time - (G.dtime || 0))),

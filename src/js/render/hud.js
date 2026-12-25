@@ -296,6 +296,12 @@ function drawHudTop() {
   } else if (G.stealth) {
     line2 = G.salarm ? 'ALARM ' + G.salarm + '/3' : 'UNSEEN';
     col2 = G.salarm ? '#ff3d4a' : '#7dffb0';
+  } else if (heistRoom()) {
+    const H = G.heist;
+    // (in co-op the bags are counted beside the alarm, in the middle)
+    if (H.room === 'lobby') line2 = 'WAVE ' + Math.min(3, H.wave + 1) + '/3';
+    else if (!G.coop) line2 = H.bags + '/' + HEIST.bags + ' BAGS · ¥' + H.val;
+    col2 = '#ffc63d';
   } else if (G.world && G.wd) {
     const rp = Math.round(G.wd.rep);
     line2 = 'CRED ' + (rp > 0 ? '+' : '') + rp + (G.dun ? '' : isNight(G.wd) ? ' · ☾ NIGHT' : ' · ☀ DAY');
@@ -469,7 +475,9 @@ function drawHud() {
               ? arenaLines().big
               : 'DISTRICT ' + (G.stage + 1) + ' — ' + S.name.toUpperCase(),
       sub = G.dun
-        ? 'Room ' + (G.dun.room + 1) + ' of ' + G.dun.rooms
+        ? G.dun.heist
+          ? S.sub
+          : 'Room ' + (G.dun.room + 1) + ' of ' + G.dun.rooms
         : G.world
           ? 'Find a door. Choose who you hurt.'
           : G.drive || G.stealth || G.flight
@@ -513,6 +521,7 @@ function drawHud() {
     lines.forEach((l, i) => ctx.fillText(l, W / 2, y + 16 + i * 13));
     ctx.globalAlpha = 1;
   }
+  if (heistRoom()) drawHeistMarks();
   if (G.world && !G.dun && G.wd) {
     drawMinimap();
     if (G.traderPrompt && !G.doorPrompt) {
@@ -787,6 +796,7 @@ function render() {
     if (G.flight) G.flight.roof ? drawRoof() : drawTowers();
   }
   if (G.dun && G.dun.b.type === 'club') drawDanceFloor();
+  if (heistRoom()) drawHeistPads();
   if (G.hazard) drawHazard();
   drawNightLight();
   for (const k of G.picks) drawPick(k);
@@ -926,6 +936,7 @@ function renderHud(r3) {
   if (G.drive && G.mode !== 'title') drawDriveHud();
   if (G.stealth && G.mode !== 'title') drawStealthHud();
   if (G.flight && !G.flight.roof && G.mode !== 'title') drawFlightHud();
+  if (heistRoom() && !noHud) drawHeistHud();
   netDrawTags();
   if (prefs.fps) drawFpsMeter();
   if (legDirty && G.t % 900 === 0) saveLeg();

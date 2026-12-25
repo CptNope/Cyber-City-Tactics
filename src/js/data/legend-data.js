@@ -501,6 +501,14 @@ const FEATS = [
     stat: 'hunters',
     n: 3
   },
+  { id: 'heist', name: 'Inside Job', desc: 'Get away with a heist on the Kagemori tower.', lp: 15 },
+  { id: 'heist3', name: 'Every Door', desc: 'Pull off the heist by all three ways in.', lp: 20 },
+  {
+    id: 'heistall',
+    name: 'Nothing Left',
+    desc: 'Take all eight bags out of the vault and get nine tenths of it home.',
+    lp: 25
+  },
   { id: 'pacifist', name: 'Hands Only', desc: 'Finish a contract on Pacifist without firing a gun.', lp: 15 },
   { id: 'revive', name: 'Not Today', desc: 'Get your co-op partner back on their feet.', lp: 10 },
   { id: 'respec', name: 'Second Opinion', desc: 'Buy a neural reset from Doc.', lp: 5, hidden: 1 },

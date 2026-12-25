@@ -212,7 +212,7 @@ The next wave, picked from what playing the shipped systems turned up. Every ite
 - [x] ~~**Doors the hack can open.**~~ Shipped: security doors with keypads (a keypad sequence) that open a shortcut past the vent but let the guards see through, and a wall safe (a network trace) with creds and gear.
 - [x] ~~**Car chase.**~~ Shipped as Kagemori Pursuit: one open-top car, runner 1 driving and slamming riders, runner 2 shooting from the back seat (a roof gun solo), and pursuit cars ramming from behind.
 - [x] ~~**Delivery run.**~~ Shipped as Fragile Cargo: a cargo bar, crashes, wrecks and hits that cost it, pay by the share that arrives, and a mint bonus.
-- [ ] **Heist planning (L).** A multi-stage job on a Kagemori tower: pick an entry (drone stealth through the vents, a flight drop on the roof, or a loud front door brawl), and each choice changes the next stage's guards, alarm level and loot. The job modes that exist become the stages.
+- [x] ~~**Heist planning.**~~ Shipped as the Kagemori heist: a way in through the vents (a drone), the roof (a flight and a brawl) or the front door (a lobby brawl), each changing the vault's alarm, lock, guards and the road home; a vault you empty bag by bag while the alarm climbs; and the chase car home with the take in the back.
 
 ### The Sprawl
 - [x] ~~**Crew turf.**~~ Shipped: clear a block's crews with one warm to you and they take it: their name on the doors, their patrols instead of hostile ones, and a tithe from every block you hold each time you move on, until your standing slips below +10.

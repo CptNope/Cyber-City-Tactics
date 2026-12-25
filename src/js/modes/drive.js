@@ -75,6 +75,23 @@ const DRIVE_JOBS = {
     fail: 'BOXED IN',
     failTxt:
       'Kagemori boxed the car in before you cleared the arcology roads. Juno only pays for the takedowns.'
+  },
+  // the heist's drive home (modes/heist.js): not on the board by itself
+  getaway: {
+    name: 'The getaway',
+    sub: 'Everything still in the car when you get home is yours',
+    stage: 4,
+    len: 9000,
+    time: 85 * 60,
+    bikers: 0.7,
+    traffic: 1.1,
+    car: true,
+    cargo: true,
+    pursuit: 1,
+    pay: 0,
+    karma: 0,
+    fail: 'BOXED IN',
+    hidden: true
   }
 };
 const CAR = { autoT: 38, autoDmg: 12, slack: 26 };
@@ -95,10 +112,17 @@ const DRIVE = {
 };
 // cars and the van are drawn (and collide) at this size against the bikes
 const VEH_SCALE = 1.45;
-const driveJob = () => (G.drive && DRIVE_JOBS[G.drive.id]) || DRIVE_JOBS.causeway;
+const driveJob = () => {
+  const J = (G.drive && DRIVE_JOBS[G.drive.id]) || DRIVE_JOBS.causeway;
+  // the heist's road is shorter if the car was waiting, and busier the louder you were
+  return J.hidden && G.heist
+    ? Object.assign({}, J, { len: heistLen(J), pursuit: heistPursuit(), stage: J.stage })
+    : J;
+};
 
 function startDrive(id, coop) {
-  const J = DRIVE_JOBS[id] || DRIVE_JOBS.causeway;
+  let J = DRIVE_JOBS[id] || DRIVE_JOBS.causeway;
+  if (J.hidden && G.heist) J = Object.assign({}, J, { len: heistLen(J) });
   if (NET.role === 'host' && NET.live) coop = true; // the friend online is always runner 2
   jobCrew(coop);
   G.arena = false;
@@ -811,6 +835,7 @@ function driveSpawns(D, J) {
 function cargoHit(p, n) {
   const D = G.drive;
   if (!D || D.cargo == null || D.done || !(n > 0)) return;
+  if (heistOn()) n *= heistWeight(); // the more you took, the more there is to lose
   const was = D.cargo;
   D.cargo = Math.max(0, Math.round((D.cargo - n) * 10) / 10);
   if (Math.floor(was / 10) !== Math.floor(D.cargo / 10))
@@ -818,7 +843,7 @@ function cargoHit(p, n) {
       x: p.x,
       y: p.y,
       z: p.z + 60,
-      s: 'CARGO ' + Math.ceil(D.cargo) + '%',
+      s: heistOn() ? '¥' + Math.round((G.heist.val * D.cargo) / 100) : 'CARGO ' + Math.ceil(D.cargo) + '%',
       c: '#45d2ff',
       life: 40,
       sm: true
@@ -871,7 +896,15 @@ function driveEnd(win) {
     x: G.camX + W / 2,
     y: 150,
     z: 0,
-    s: win ? 'DELIVERED' : D.cargoLost ? 'CARGO LOST' : driveJob().fail || 'TOO LATE',
+    s: win
+      ? heistOn()
+        ? 'HOME FREE'
+        : 'DELIVERED'
+      : D.cargoLost
+        ? heistOn()
+          ? 'IT’S ALL GONE'
+          : 'CARGO LOST'
+        : driveJob().fail || 'TOO LATE',
     c: win ? '#ffc63d' : '#ff3d4a',
     life: 110,
     big: true
@@ -879,6 +912,7 @@ function driveEnd(win) {
   (win ? sfx.level : sfx.clank)();
 }
 function driveFinish() {
+  if (heistOn()) return heistDriven(G.drive);
   const D = G.drive,
     J = driveJob(),
     left = Math.max(0, Math.round((J.time - G.dtime) / 60));
@@ -936,6 +970,7 @@ function jobsHtml() {
   const rec = store.load('cs_drive') || {},
     srec = store.load('cs_stealth') || {};
   const drive = Object.keys(DRIVE_JOBS)
+    .filter(k => !DRIVE_JOBS[k].hidden)
     .map(k => {
       const J = DRIVE_JOBS[k],
         r = rec[k];
@@ -946,6 +981,7 @@ function jobsHtml() {
     .join('');
   const frec = store.load('cs_flight') || {};
   const flight = Object.keys(FLIGHT_JOBS)
+    .filter(k => !FLIGHT_JOBS[k].hidden)
     .map(k => {
       const J = FLIGHT_JOBS[k],
         r = frec[k];
@@ -955,6 +991,7 @@ function jobsHtml() {
     })
     .join('');
   const stealth = Object.keys(STEALTH_JOBS)
+    .filter(k => !STEALTH_JOBS[k].hidden)
     .map(k => {
       const J = STEALTH_JOBS[k],
         r = srec[k];
@@ -966,6 +1003,7 @@ function jobsHtml() {
   return `<div class="card"><p class="eyebrow">Jobs · Juno's side work</p><h2>Jobs</h2>
     <p>Quick jobs that aren't a brawl. Pay and gear from a job can be banked to your campaign or Sprawl save afterwards.</p>
     ${G.ghostPre ? ghostBoardHtml() : ''}
+    ${heistJobHtml()}
     <h3>Driving</h3>
     <p style="font-size:13px">Each runner gets a bike: <b>hold right to throttle</b>, left to brake, up and down to change lanes. Punch and kick riders alongside you, shoot what's ahead (or behind), <b>dodge for nitro</b> and <b>jump over oil</b>. Stay off the civilian cars, and watch for the Kagemori Interceptor on the last stretch.</p>
     ${drive}

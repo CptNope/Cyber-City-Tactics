@@ -246,6 +246,11 @@ const sample = () => {
           setMode('play');
         },
         roof: () => roofStart(),
+        lobby: () => heistStart('front', false),
+        vault: () => {
+          heistStage({ win: true });
+          heistGo();
+        },
         stealth: () => startStealth('arcology', false),
         // the last district: no buildings, a ship, and a boss whose hook, cab and crane loads are their own models
         docks: () => {

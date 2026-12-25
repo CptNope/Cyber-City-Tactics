@@ -240,7 +240,8 @@ function dropRunner() {
   if (G.sheetIdx >= PL.length) G.sheetIdx = 0;
   // everyone left is already out of lives: the run ends as if they'd fallen
   if (!active().length && G.mode !== 'title') {
-    if (G.arena) arenaOver();
+    if (heistRoom()) heistDown();
+    else if (G.arena) arenaOver();
     else if (G.world) worldWipe();
     else if (gauntOn()) gauntEnd(false);
     else if (!G.training && !G.drive && !G.stealth && !G.flight) {

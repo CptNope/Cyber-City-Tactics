@@ -33,6 +33,11 @@ stateDiagram-v2
   jobs --> job
   job --> results: driveover / stealthover / flightover
   results --> jobs: again, bank, or the board
+  jobs --> heistplan: the Kagemori heist
+  heistplan --> job: heistStart()
+  job --> heistnext: a stage done
+  heistnext --> job: heistGo()
+  job --> heistover: home, or busted
   title --> gauntpick: Gauntlet
   gauntpick --> brief: gauntStart()
   play --> perk: district cleared (Gauntlet)
@@ -66,6 +71,7 @@ stateDiagram-v2
 | Driving job | `G.drive` | `startDrive()` | `driveUpdate()` | `driveFinish()` → `driveover` |
 | Drone job | `G.stealth` | `startStealth()` | `stealthUpdate()` | `stealthFinish()` → `stealthover` |
 | Flight job | `G.flight` | `startFlight()` | `flightUpdate()`, then `roofTick()` on a roof | `flightFinish()` → `flightover` |
+| Heist rooms | `G.heist` and `G.dun.heist` | `heistStart()`, `heistEnter()` | `heistTick()` | `heistStage()` → `heistnext`, `heistEnd()` → `heistover` |
 | Juno's side job | `G.cjob` alongside the job's flag | `cjobStart()` | the job's own step | `cjobBack()` → the Den |
 | Online | `NET` | host or join | snapshots | `netLost()` → rejoin |
 

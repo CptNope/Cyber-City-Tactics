@@ -53,7 +53,7 @@ It's plain JavaScript with no framework and no runtime dependencies, split into 
 - **Co-op your way:** one keyboard, two controllers, a phone and a gamepad, or **online** with a five-letter room code.
 - **Arena** with daily and weekly seeded challenges, and **Training** with Juno for anyone new.
 - **River City Ransom and Double Dragon in the fists:** daze a foe and grab it, then punch, knee, throw it any direction, or leap and pile drive it. Doc installs chrome that makes you faster and teaches new moves (Mach fists, Dragon feet, Grand slam, a sprint). Foes fight dirty too: they grab you, unload flurries and throw the furniture.
-- **Jobs:** driving missions on the causeway (Road Rash style), drone stealth through corp floors (with an overwatch seat for a second player), and VTOL flights over the skyline that land in a rooftop brawl. In the campaign, Juno offers one as a side job in every Den.
+- **Jobs:** driving missions on the causeway (Road Rash style), drone stealth through corp floors (with an overwatch seat for a second player), and VTOL flights over the skyline that land in a rooftop brawl. **The Kagemori heist** strings them together: pick a way into the tower, empty the vault while the alarm climbs, then drive the take home. In the campaign, Juno offers one as a side job in every Den.
 
 ## Screenshots
 
@@ -255,6 +255,23 @@ Solo, the door gun fires on its own, slower. Corp drones weave and shoot, gunshi
 |---|---|---|
 | Over the Skyline | Kagemori Arcology | |
 | Into the Storm | Rustline Barrens, at night in a storm | more drones |
+
+### Jobs: the Kagemori heist
+The big one, at the top of the Jobs board: one crew, one wallet and three stages.
+
+![One runner loading bags at the open vault while the other holds off Kagemori security](docs/media/heist.png)
+
+**1. The way in.** Three doors, and each changes what comes after.
+
+| Way in | You play | What it buys you |
+|---|---|---|
+| Through the vents | drone stealth: pull the vault plans and get to the shaft | the alarm starts where you left it (0 if nobody saw you), and an easier lock. Dart the manager and it starts one lower. A blown drone doesn't end the job: you go up loud, alarm 3, with no plans |
+| Onto the roof | a VTOL run past the gunship, then two waves on the pad | alarm 1, and the car is waiting halfway: a third off the drive home |
+| Through the front door | a brawl in the lobby, three waves | alarm 2, but the lobby chief's keycard opens the vault, there are fewer guards left upstairs, and ¥120 from the desk |
+
+**2. The vault.** Crack the lock (**J** at the door), then **stand on the gold square** with your hands free to load bags. There are eight, each worth more than the last (¥90 to ¥195), and each one brings the alarm up. While it's quiet nobody comes; from alarm 1 it only climbs, and more and harder guards come with it. At 5 the building locks down and the vault shuts fifteen seconds later. **Stand in the lift** on the left whenever you've had enough. In co-op, one loads while the other holds them off, or both load faster.
+
+**3. The getaway.** The chase car, with everything you took in the back. The louder you were, the more pursuit cars; the more you took, the more each hit throws out of the window. What's still aboard at the end is your pay.
 
 **Side jobs in the campaign.** In every Den, Juno's card offers one optional job for that stop: a driving, drone or flight job played with your campaign runners (their level, gear and skills). When it ends, **Back to the Den** puts the creds and gear in the party bag and the karma on the runners. One shot per Den, win or lose; quit midway and it's still on offer.
 

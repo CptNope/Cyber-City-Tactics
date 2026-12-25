@@ -505,6 +505,77 @@ body.at-title #pauseBtn {
 .mode:focus-visible {
   background: #33264f;
 }
+/* the heist's plan (modes/heist.js): the tower beside the ways in */
+.heistplan {
+  display: grid;
+  grid-template-columns: minmax(130px, 0.34fr) 1fr;
+  gap: 18px;
+  align-items: center;
+}
+.tower {
+  width: 100%;
+  max-height: 300px;
+  display: block;
+}
+.tower .shell {
+  fill: #1c1530;
+  stroke: #6b6280;
+  stroke-width: 1.5;
+}
+.tower .mast,
+.tower .street {
+  stroke: #6b6280;
+  stroke-width: 1.5;
+  fill: none;
+}
+.tower .beacon {
+  fill: #ff3d4a;
+}
+.tower .win {
+  fill: #ffb36b;
+  opacity: 0.35;
+}
+.tower .vaultmark {
+  fill: #0b0812;
+  stroke: var(--gold);
+  stroke-width: 2;
+}
+.tower .vaultmark.on {
+  fill: #5a3c08;
+}
+.tower .way {
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.tower .way.on {
+  stroke: var(--gold);
+}
+.tower .way.off {
+  display: none;
+}
+.pips {
+  display: inline-flex;
+  gap: 3px;
+}
+.pips i {
+  width: 14px;
+  height: 8px;
+  background: #3a3150;
+}
+.pips i.on {
+  background: #ff3d4a;
+}
+@media (max-width: 560px) {
+  .heistplan {
+    grid-template-columns: 1fr;
+  }
+  .tower {
+    max-height: 170px;
+  }
+}
 /* the coach's prompt lights the button it means (modes/coach.js) */
 .tb.coach,
 #stick.coach #ring {

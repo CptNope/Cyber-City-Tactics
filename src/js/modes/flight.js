@@ -34,6 +34,21 @@ const FLIGHT_JOBS = {
     drones: 1.35,
     pay: 360,
     karma: 170
+  },
+  // the heist's way in from above (modes/heist.js): not on the board by itself
+  tower: {
+    name: 'Kagemori Tower, the roof',
+    sub: 'Past the gunship and onto the pad',
+    stage: 4,
+    len: 4300,
+    drones: 1,
+    pay: 0,
+    karma: 0,
+    roof: [
+      ['sec', 'sec', 'drone'],
+      ['riot', 'ninja', 'sec']
+    ],
+    hidden: true
   }
 };
 const FL = {
@@ -577,7 +592,7 @@ function roofStart() {
     endT: 0,
     k0: G.run.kills
   };
-  F.S.name = 'The Arcology roof';
+  F.S.name = heistOn() ? 'The tower roof' : 'The Arcology roof';
   F.S.sub = 'Hold the pad until security stops coming up the stairs';
   G.ents = [];
   G.projs = [];
@@ -652,6 +667,7 @@ function roofEnd(win) {
   (win ? sfx.level : sfx.boom)();
 }
 function flightFinish() {
+  if (heistOn()) return heistStage({ win: G.flight.win, down: !!(G.flight.roof && !G.flight.roof.win) });
   const F = G.flight,
     J = flightJob(),
     R = F.roof;

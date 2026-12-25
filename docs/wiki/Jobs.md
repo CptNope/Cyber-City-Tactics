@@ -13,6 +13,8 @@ flowchart LR
   DR --> RES[results card]
   SL --> RES
   FL --> RES
+  BOARD --> HE["the Kagemori heist<br/>way in, vault, getaway"]
+  HE --> RES
   ROOF --> RES
   RES -->|board| BANK["jobBank(): creds and gear<br/>to the Sprawl stash or the Den locker"]
   RES -->|side job| BACK["cjobBack(): into the campaign"]
@@ -54,3 +56,30 @@ A VTOL run over a city that scrolls by itself. Runner 1 flies: punch for the can
 |---|---|---|---|---|---|
 | Over the Skyline | Kagemori Arcology | ¥300 | 140 | 3 waves | Fly the team across Kagemori airspace and drop them on the Arcology roof |
 | Into the Storm | Rustline Barrens | ¥360 | 170 | — | A night run out of the Barrens through a lightning storm, gunships on your tail |
+
+## The Kagemori heist
+
+One job in three stages (modes/heist.js, render/r3heist.js), built from the jobs above. `G.heist` is the whole job: `step` (`way`, `vault`, `drive`), `way`, `alarm` (0 to 5), `bags`, `val`, and what the way in earned (`code`, `key`, `near`). `makeCrew()`, `loadGame()`, `attract()` and `cjobClear()` clear it, so nothing else ever starts with one.
+
+```mermaid
+flowchart LR
+  PLAN[heistplan] -->|vents| V["startStealth('tower')"]
+  PLAN -->|roof| R["startFlight('tower')<br/>then roofStart()"]
+  PLAN -->|front door| L["heistEnter('lobby')"]
+  V --> S1["heistStage()<br/>heistnext card"]
+  R --> S1
+  L --> S1
+  S1 --> VA["heistEnter('vault')<br/>vaultTick()"]
+  VA -->|the lift| S2["heistStage()<br/>heistnext card"]
+  S2 --> G["startDrive('getaway')"]
+  G --> E["heistDriven() → heistEnd()<br/>heistover"]
+  VA -->|everyone down| E
+```
+
+- **Stages are ordinary jobs.** `STEALTH_JOBS.tower`, `FLIGHT_JOBS.tower` and `DRIVE_JOBS.getaway` are marked `hidden`, so the board doesn't list them. While `G.heist` is set, `stealthFinish()`, `flightFinish()` and `driveFinish()` hand their result to the heist instead of paying, and `jobCrew()` keeps the crew, wallet and bag, calling `heistPatch()` to put everyone back on their feet.
+- **The lobby and the vault are rooms.** `G.dun` is set with `heist: true` and a building type of its own (`klobby`, `kvault` in `INT`), so everything that handles a Sprawl room handles them. `heistRoom()` says which one you're in.
+- **The alarm.** `heistAlarm(n)` raises it and announces each notch. In the vault it climbs one notch every `HEIST.loud` steps once it reaches 1, plus `HEIST.perBag` a bag (0.5 while it's still quiet). `VAULT_FOES` is who comes at each notch. At 5, `lockdown` counts `HEIST.shutter` steps to the shutters.
+- **The lock** is the heist object itself passed to `startHack()` as the vault: `lockTier` 2 and a network trace with the plans, 3 and a firewall without. `heistHackDone()` opens it, or locks it for four seconds and adds 0.8 to the alarm.
+- **The drive** takes its length from `heistLen()` (68% if the car was waiting), its pursuit cars from `heistPursuit()` and its cargo damage from `heistWeight()`. Pay is `val × cargo / 100`, ¥8 a takedown, and ¥120 if the alarm never passed 2.
+
+`cs_heist` keeps the best haul and the best by each way in. Feats: Inside Job, Every Door (all three ways) and Nothing Left (all eight bags, nine tenths of it home).

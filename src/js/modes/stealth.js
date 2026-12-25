@@ -43,6 +43,23 @@ const STEALTH_JOBS = {
     doors: 1,
     safe: 180,
     target: 'Doc Varga'
+  },
+  // the heist's way in through the vents (modes/heist.js): not on the board by itself
+  tower: {
+    name: 'Kagemori Tower, the vents',
+    sub: 'Up through the tower: pull the vault plans and get to the shaft',
+    stage: 4,
+    len: 2300,
+    cams: 4,
+    guards: 3,
+    lasers: 2,
+    walls: 3,
+    pay: 0,
+    karma: 0,
+    doors: 1,
+    safe: 120,
+    target: 'the manager',
+    hidden: true
   }
 };
 const SF = {
@@ -679,6 +696,7 @@ function stealthEnd(win, msg) {
   (win ? sfx.level : sfx.hurt)();
 }
 function stealthFinish() {
+  if (heistOn()) return heistStage({ win: G.stealth.win, alarm: G.salarm, aide: G.stealth.aide });
   const S = G.stealth,
     J = stealthJob(),
     ghost = S.win && G.salarm === 0;
