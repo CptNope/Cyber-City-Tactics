@@ -362,6 +362,7 @@ const SPSHORT = {
 };
 function updateTouchUI() {
   if (!isTouch()) return;
+  document.body.classList.toggle('scene', shotOn() && G.mode === 'play'); // the buttons make way for a set piece
   const portrait = (window.innerHeight || 0) > (window.innerWidth || 0);
   const wantHint = portrait && !prefs.rotDismissed && (G.mode === 'play' || G.mode === 'den');
   if (rotHint.hidden === wantHint) {

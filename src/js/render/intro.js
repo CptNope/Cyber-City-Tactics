@@ -2,7 +2,8 @@
  * Boss entrances: the first time each boss shows up in a run, letterbox bars slide in, the camera pushes in
  * a touch on the boss, and a name card slams in from the left with a one-line epithet and a sting.
  * Nothing waits on it: the fight is live the whole time (the boss spawns invulnerable for a moment anyway),
- * so there is nothing to skip. Under reduced motion the card simply appears, with no push or slide.
+ * so there is nothing to skip. (In the campaign's 3D view the street is frozen for it, and the camera makes more
+ * of it: render/r3shots.js.) Under reduced motion the card simply appears, with no push or slide.
  * Loaded as a classic script: every file shares one global scope, in the order listed in index.html. */
 'use strict';
 const INTRO_LEN = 96;
@@ -28,6 +29,7 @@ const introRuns = new WeakMap(),
 function introCheck(boss) {
   if (!boss) return;
   if (introE === boss) return;
+  if (G.cut && G.cut.cine && G.cut.wait > INTRO_LEN) return; // the camera is still making its entrance
   let seen = introLoose;
   if (G.run) {
     seen = introRuns.get(G.run);
@@ -69,7 +71,7 @@ function drawIntroBars() {
   // a boss's entrance, or its knockout (koAmt in combat.js): the bars are a little deeper for the knockout
   const ko = typeof koAmt === 'function' ? koAmt() : 0,
     k = Math.max(introK(), ko);
-  if (!k) return;
+  if (!k || shotOn()) return;
   const bar = (ko > introK() ? 20 : 14) * k;
   ctx.fillStyle = '#07050b';
   ctx.fillRect(0, BAND, W, bar);
@@ -84,23 +86,26 @@ function drawIntro() {
   const name = (e.name || e.d.name).toUpperCase(),
     epi = e.rematch ? 'Back for a rematch, already enraged' : EPITHET[e.kind] || '',
     slide = RM ? 0 : Math.pow(1 - Math.min(1, a / 10), 3) * -260,
-    y = BAND + 92;
+    y = shotOn() ? VH - shotBars()[1] - 36 : BAND + 92; // clear of the face in an entrance's last shot
   ctx.font = '600 34px Teko, Impact, sans-serif';
-  const nw = ctx.measureText(name).width;
+  let nw = ctx.measureText(name).width;
+  const nameW = nw;
+  ctx.font = '11px "Chakra Petch", sans-serif';
+  nw = Math.max(nw, ctx.measureText(epi).width - 16); // the plate is as wide as the longer line
   ctx.save();
   ctx.globalAlpha = k;
   ctx.translate(slide, 0);
   // a slanted Neon Pink plate behind the name: the brand's bar shape, leaning into the fight
   ctx.fillStyle = 'rgba(11,8,18,.82)';
   ctx.beginPath();
-  ctx.moveTo(0, y - 34);
-  ctx.lineTo(nw + 52, y - 34);
+  ctx.moveTo(0, y - 40);
+  ctx.lineTo(nw + 54, y - 40);
   ctx.lineTo(nw + 38, y + 22);
   ctx.lineTo(0, y + 22);
   ctx.fill();
   ctx.fillStyle = e.rematch ? '#45d2ff' : '#ff3d8b';
-  ctx.fillRect(0, y + 6, nw + 34, 3);
-  txt(e.rematch ? 'REMATCH' : 'BOSS', 16, y - 22, 11, e.rematch ? '#45d2ff' : '#ffc63d');
+  ctx.fillRect(0, y + 6, nameW + 34, 3);
+  txt(e.rematch ? 'REMATCH' : 'BOSS', 16, y - 27, 11, e.rematch ? '#45d2ff' : '#ffc63d');
   txt(name, 16, y, 34, '#efe9ff');
   if (epi) {
     ctx.font = '11px "Chakra Petch", sans-serif';

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-xrro0UpR3wt5lF0a4Vgf5JLXb+ZDr44UFtvDO7CcaQ4='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self' https://cct-lobby.jca2016satx.workers.dev http://localhost:* http://127.0.0.1:*; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-aSm0ed2RcKp9KhdgKGZhAE/HS46L9WQW/iHWl25Rikc='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self' https://cct-lobby.jca2016satx.workers.dev http://localhost:* http://127.0.0.1:*; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
 <title>Cyber City Tactics</title>
 <meta name="description" content="A vector brawler RPG for one to four players, couch or online: a six-district campaign, an open-world Sprawl, Arena waves, driving, drone and flight jobs, skill trees, legendaries and secrets. Plays offline.">
 <meta property="og:title" content="Cyber City Tactics">
@@ -1521,6 +1521,7 @@ ul.crew {
   cursor: grabbing;
 }
 /* nothing of the game's own controls in the way of the picture (they keep their room, so it doesn't jump) */
+body.scene #pad,
 body:has(#ov[data-m='photo']:not([hidden])) :is(#pauseBtn, #pad) {
   visibility: hidden;
 }
@@ -1682,7 +1683,7 @@ const BUNDLED = true;
 /* ===== src/js/version.js ===== */
 /* Cyber City Tactics · src/js/version.js
  * Written by tools/build.mjs. Do not edit by hand. */
-const APP_VERSION = '2.0.0+7c69bdb';
+const APP_VERSION = '2.0.0+8ce23c0';
 
 /* ===== src/js/core/canvas.js ===== */
 /* Cyber City Tactics · src/js/core/canvas.js
@@ -2802,6 +2803,7 @@ const SPSHORT = {
 };
 function updateTouchUI() {
   if (!isTouch()) return;
+  document.body.classList.toggle('scene', shotOn() && G.mode === 'play'); // the buttons make way for a set piece
   const portrait = (window.innerHeight || 0) > (window.innerWidth || 0);
   const wantHint = portrait && !prefs.rotDismissed && (G.mode === 'play' || G.mode === 'den');
   if (rotHint.hidden === wantHint) {
@@ -6152,7 +6154,9 @@ const cutOpen = si => cutStart('open' + si, CUTS.open[si]);
 function cutBoss(e) {
   if (!e || e.rematch) return false; // a rematch is its own entrance
   if (!cutStart('boss:' + e.kind, CUTS.boss[e.kind])) return false;
-  G.cut.wait = INTRO_LEN; // the name card plays first, then they talk
+  // the name card plays first, then they talk; in 3D the camera gets a proper entrance (render/r3shots.js)
+  G.cut.cine = cineCan(e);
+  G.cut.wait = G.cut.cine ? CINE_LEN : INTRO_LEN;
   return true;
 }
 // one frozen step of a scene: only the clock and the scene move
@@ -6160,9 +6164,22 @@ function cutTick() {
   const c = G.cut;
   if (!c) return;
   const any = k => INP.some(s => s.pressed[k]);
+  if (G.ending) return endingTick(c, any); // the end of the campaign has its own (modes/ending.js)
   if (c.wait > 0) {
     c.wait--; // the boss's name card, with the street already holding still
-    if (any('dodge')) G.cut = null;
+    if (c.cine) cineTick(c);
+    if (any('dodge')) {
+      cineRest(c);
+      G.cut = null;
+    } else if (c.cine && CINE_LEN - c.wait > CINE_SKIP && (any('punch') || any('kick') || any('jump'))) {
+      // on to the name card, and from there to what they have to say
+      if (c.wait > INTRO_LEN) c.wait = INTRO_LEN;
+      else {
+        cineRest(c);
+        introT = Math.min(introT, G.t - INTRO_LEN + 12);
+        c.wait = 0;
+      }
+    }
     return;
   }
   c.t++;
@@ -6199,12 +6216,22 @@ function cutPush() {
   ctx.scale(z, z);
   ctx.translate(-sx, -sy);
 }
+// how to move a scene on, in the device's own language
+const cutHint = () =>
+  PAD.active
+    ? 'X: next · LB: skip'
+    : isTouch()
+      ? shotOn()
+        ? 'Tap to continue' // the buttons are out of the way while the camera is in close
+        : 'Tap to continue · DODGE: skip'
+      : (keysOf(0, 'punch')[0] || 'J') + ': next · ' + (keysOf(0, 'dodge')[0] || 'O') + ': skip';
 // letterbox bars, the speech bubble (or the comms box) and the hint, in HUD space
 function drawCut() {
   const c = G.cut;
   if (!c) return;
   const L = c.lines[c.i];
   if (!L) return;
+  if (shotOn()) return; // the camera is in close: subtitles instead (drawShotGlass in render/r3shots.js)
   const bh = 26;
   if (c.wait > 0) {
     // bars only while the name card plays
@@ -6267,12 +6294,8 @@ function drawCut() {
   ctx.textAlign = 'left';
   lines.forEach((l, i) => ctx.fillText(l, x + 10, y + 17 + i * 14));
   ctx.globalAlpha = 1;
-  // the hint speaks the device's language; on touch it sits up top, clear of the buttons
-  const hint = PAD.active
-    ? 'X: next · LB: skip'
-    : isTouch()
-      ? 'Tap to continue · DODGE: skip'
-      : (keysOf(0, 'punch')[0] || 'J') + ': next · ' + (keysOf(0, 'dodge')[0] || 'O') + ': skip';
+  // on touch the hint sits up top, clear of the buttons
+  const hint = cutHint();
   if (isTouch() && !PAD.active) txt(hint, W / 2, bh - 9, 11, '#a79dc2', 'center');
   else txt(hint, W - 10, H - 9, 11, '#a79dc2', 'right');
 }
@@ -7044,6 +7067,8 @@ function placeRunners(x0) {
 }
 function resetWorld() {
   G.cut = null; // a story scene never outlives the street it was on
+  G.ending = null; // nor does the ending
+  G.sink = 0;
   G.totems = []; // and nor does a totem
   for (const p of PL) p.club = null; // a street weapon stays on the street it was found on
   LATER.length = 0; // team-ups and thorns queued in the last scene stay there
@@ -7345,7 +7370,7 @@ function spawnEnemy(kind, side) {
     pal: d.pal,
     x,
     y: rand(FY0 + 8, FY1 - 6),
-    z: d.fly ? (d.spirit ? 18 : 24) : 0,
+    z: d.crane ? HOOK_UP : d.fly ? (d.spirit ? 18 : 24) : 0,
     vx: 0,
     vz: 0,
     face: side < 0 ? 1 : -1,
@@ -13031,7 +13056,8 @@ function stageClear() {
       logRun('Campaign', 'Won');
       store.del('cs_save3');
       musicPlay('title');
-      setMode('win');
+      const card = () => setMode('win');
+      if (!endingStart((G.debrief || {}).done, card)) card(); // the last scene, then the results
       return;
     }
     for (const p of PL) {
@@ -14547,7 +14573,8 @@ function choiceBoss(e) {
   if (e.kind === 'blackice' && choiceOf('voss') === 'keep') e.hp = e.maxHp = Math.round(e.maxHp * 0.75);
 }
 // The ending: Juno's last word depends on both choices
-function endingText(done) {
+// sentence by sentence: modes/ending.js plays them as a scene, the results card shows them together
+function endingLines(done) {
   const b = choiceOf('books'),
     v = choiceOf('voss');
   const E = {
@@ -14560,17 +14587,322 @@ function endingText(done) {
     'leak:keep':
       "The books burned Kagemori in public, and the back door burned them in private. Pixel's running Voss's old keys like a landlord now. The corp will rebuild; they always do. But for a while, the street owns the tower."
   };
-  const t = E[b + ':' + v];
-  const boat = 'The Kagemori Maru is on the bottom of the bay with Rook’s crane on top of it. ';
-  if (t)
-    return (
-      boat + t + (done ? '' : ' A few crates went out on the forklifts, but somebody else can chase those.')
-    );
-  return done
-    ? boat +
-        "The ICE is slag, Voss is scattered across a thousand dead servers, and nothing they built got out. Kagemori's stock dropped forty points before lunch. Nice work."
-    : boat +
-        "The ICE is slag and Voss is scattered across a thousand dead servers. A few crates went out on the forklifts, but that's somebody else's problem now.";
+  const boat = 'The Kagemori Maru is on the bottom of the bay with Rook’s crane on top of it.',
+    crates = 'A few crates went out on the forklifts, but somebody else can chase those.',
+    t =
+      E[b + ':' + v] ||
+      "The ICE is slag and Voss is scattered across a thousand dead servers. Kagemori's stock dropped forty points before lunch. Nice work.";
+  return [boat, ...t.match(/[^.!?]+[.!?]+/g).map(s => s.trim()), ...(done ? [] : [crates])];
+}
+const endingText = done => endingLines(done).join(' ');
+
+/* ===== src/js/modes/ending.js ===== */
+/* Cyber City Tactics · src/js/modes/ending.js
+ * The campaign's last minute. Juno's closing words (endingLines in modes/choices.js) used to be a paragraph on
+ * the results card; now they play as a scene first: the Kagemori Maru goes down off the quay, then one of four
+ * endings, staged with the people it's about in the place it happened. Which one depends on the two choices.
+ *
+ * It borrows the story scenes' machinery (G.cut, systems/story.js): the street is frozen, any button moves on,
+ * DODGE or pause goes straight to the results. The 3D view adds the camera work (render/r3shots.js); the 2D view
+ * stages the same people. Nothing here changes the run: it's won and logged before the first frame.
+ * Off with Settings → Story scenes, and online, where friends would only be waiting on the host's screen.
+ * Loaded as a classic script: every file shares one global scope, in the order listed in index.html. */
+const END_X = 700, // where on the street the last scene is staged
+  END_SHIP = 330, // and where the ship's bridge stands over the stacks
+  END_FADE = 24;
+const SUIT = {
+  style: 'runner',
+  pal: {
+    skin: '#d9b79a',
+    coat: '#23262f',
+    coat2: '#171a21',
+    pants: '#1b1e26',
+    hair: '#3a3430',
+    acc: '#c9d2e6',
+    boot: '#0c0d10'
+  }
+};
+/* Each ending: where, who is there, and a shot for each of its lines (the last one holds if there are more).
+ *   cast   [who, steps right of centre, depth, which way they face, extras]
+ *          who: p0 to p3 a runner, a Den regular by id, 'suit', or a foe by kind
+ *          extras: walk (speed), state (a held pose), holo (see-through), box (standing on a crate)
+ *   shots  as in render/r3shots.js, with y and s in pixels and dx where to look, from the centre */
+const ENDINGS = {
+  // paid twice, and nobody will ever know: out of the front door, past the guards
+  'sell:wipe': {
+    place: 4,
+    cast: [
+      ['p0', -8, 226, 1, { walk: 0.5 }],
+      ['p1', -46, 238, 1, { walk: 0.5 }],
+      ['p2', -84, 222, 1, { walk: 0.5 }],
+      ['p3', -120, 240, 1, { walk: 0.5 }],
+      ['suit', 62, 196, -1],
+      ['riot', 104, 196, -1],
+      ['riot', 14, 196, 1],
+      ['juno', 210, 232, -1]
+    ],
+    shots: [
+      { dx: [40, 60], y: [52, 40], s: [210, 150], yaw: [36, 26], tilt: [16, 8] },
+      { on: 'p0', dx: [10, 14], y: [36, 38], s: [92, 80], yaw: [44, 34], tilt: [4, 4] },
+      { on: 'suit', y: [48, 50], s: [60, 52], yaw: [-24, -34], tilt: [2, 2] },
+      { on: 'p0', dx: [-20, 30], y: [44, 70], s: [130, 330], yaw: [30, -10], tilt: [6, 24] }
+    ]
+  },
+  // Pixel has Voss in a box
+  'sell:keep': {
+    place: 'den',
+    cast: [
+      ['pixel', -34, 222, 1],
+      ['archmage', 22, 214, -1, { holo: 1, box: 1 }],
+      ['p0', 88, 236, -1],
+      ['p1', 126, 224, -1],
+      ['p2', 160, 238, -1],
+      ['p3', -120, 238, 1],
+      ['juno', -92, 212, 1]
+    ],
+    shots: [
+      { dx: [40, 10], y: [50, 42], s: [220, 150], yaw: [-28, -12], tilt: [14, 8] },
+      { on: 'archmage', y: [44, 48], s: [96, 74], yaw: [-40, -26], tilt: [3, 3] },
+      { on: 'pixel', y: [36, 38], s: [64, 54], yaw: [36, 26], tilt: [4, 4] },
+      { dx: [10, 30], y: [44, 60], s: [150, 300], yaw: [-18, 14], tilt: [6, 22] }
+    ]
+  },
+  // the feeds ran it for a week: three suits in cuffs, and everybody filming
+  'leak:wipe': {
+    place: 1,
+    cast: [
+      ['suit', 16, 214, 1, { walk: 0.34 }],
+      ['suit', 48, 220, 1, { walk: 0.34 }],
+      ['suit', 80, 214, 1, { walk: 0.34 }],
+      ['cop', -22, 226, 1, { walk: 0.34 }],
+      ['cop', 116, 218, 1, { walk: 0.34 }],
+      ['p0', -40, 246, 1],
+      ['p1', -80, 236, 1],
+      ['p2', -112, 248, 1],
+      ['p3', -146, 236, 1],
+      ['pixel', -8, 250, 1]
+    ],
+    shots: [
+      { dx: [90, 60], y: [56, 44], s: [230, 170], yaw: [24, 12], tilt: [16, 9] },
+      { on: 'suit', dx: [30, 34], y: [42, 42], s: [104, 92], yaw: [38, 20], tilt: [5, 5] },
+      { on: 'p0', dx: [-14, -10], y: [40, 40], s: [104, 90], yaw: [34, 24], tilt: [4, 4] },
+      { on: 'p0', dx: [-10, 40], y: [44, 72], s: [130, 340], yaw: [26, -8], tilt: [6, 26] }
+    ]
+  },
+  // the street owns the tower
+  'leak:keep': {
+    place: 4,
+    cast: [
+      ['pixel', 10, 236, 1],
+      ['p0', 58, 220, 1],
+      ['p1', -22, 238, 1],
+      ['p2', 80, 224, -1],
+      ['p3', -56, 226, 1],
+      ['ganger', -96, 214, 1],
+      ['ganger', 118, 240, -1],
+      ['orc', 150, 214, -1],
+      ['juno', -130, 236, 1],
+      ['docker', 186, 232, -1]
+    ],
+    shots: [
+      { dx: [-70, 20], y: [54, 46], s: [210, 180], yaw: [-26, -6], tilt: [14, 9] },
+      { on: 'pixel', y: [36, 38], s: [66, 56], yaw: [34, 24], tilt: [2, 2] },
+      { dx: [110, -40], y: [44, 44], s: [130, 130], yaw: [12, -14], tilt: [5, 5] },
+      { on: 'p0', dx: [-10, 10], y: [46, 84], s: [140, 380], yaw: [-22, 10], tilt: [4, 24] }
+    ]
+  },
+  // no choices on record (a run from before they existed): noodles with Juno
+  none: {
+    place: 'den',
+    cast: [
+      ['juno', -30, 214, 1],
+      ['p0', 24, 230, -1],
+      ['p1', 62, 222, -1],
+      ['p2', 96, 236, -1],
+      ['p3', -84, 236, 1],
+      ['pixel', -112, 222, 1]
+    ],
+    shots: [
+      { dx: [30, 10], y: [50, 42], s: [200, 140], yaw: [-26, -10], tilt: [14, 8] },
+      { on: 'p0', y: [40, 42], s: [84, 74], yaw: [-34, -24], tilt: [4, 4] },
+      { dx: [0, 10], y: [44, 66], s: [140, 300], yaw: [-10, 14], tilt: [6, 24] }
+    ]
+  }
+};
+// the ship going down behind the quay, for Juno's first line
+const END_SINK = { y: [128, 104], s: [330, 270], yaw: [26, 8], tilt: [9, 6], z: -230 };
+const endingKey = () => {
+  const k = choiceOf('books') + ':' + choiceOf('voss');
+  return ENDINGS[k] ? k : 'none';
+};
+/** How long a line stays up on its own: long enough to read it without hurrying. */
+const endingHold = s => clamp(100 + s.length * 2.7, 170, 460);
+/** Play the ending, then `then()`. False (and nothing happens) where there are no story scenes. */
+function endingStart(done, then) {
+  if (prefs.story === false || (typeof NET !== 'undefined' && NET.live)) return false;
+  const lines = endingLines(done);
+  resetWorld();
+  G.den = false;
+  G.stage = STAGES.length - 1;
+  G.ending = { k: endingKey(), at: 'ship', then, hold: 0, out: 0, x: END_SHIP };
+  G.cut = { key: 'ending', lines: lines.map(s => ({ who: 'comms', s })), i: 0, t: 0, wait: 0 };
+  G.sink = 0;
+  G.banner = 0;
+  G.fade = 1;
+  G.bg = genBg(STAGES[G.stage], 1000 + G.stage * 77);
+  G.camX = clamp(END_SHIP - W / 2, 0, STAGES[G.stage].len - W);
+  makeRain(true);
+  PL.forEach((p, i) => endingPut(p, END_SHIP - 20 - i * 34, 214 + (i % 2) * 18, 1));
+  return true;
+}
+/** Stand someone on their mark. */
+function endingPut(e, x, y, face, o) {
+  Object.assign(e, {
+    x,
+    y,
+    z: 0,
+    vx: 0,
+    vz: 0,
+    face,
+    out: false,
+    holding: null,
+    grab: null,
+    inv: 0,
+    flash: 0
+  });
+  setS(e, 'idle');
+  e.dead = false;
+  if (e.hp !== undefined) e.hp = Math.max(1, e.hp);
+  if (o && o.walk) {
+    e.stroll = o.walk;
+    setS(e, 'walk');
+  } else e.stroll = 0;
+  if (o && o.holo) e.spectral = true;
+  if (o && o.box) {
+    e.z = 14; // up out of the crate she's kept in
+    G.props.push({ kind: 'crate', x, y, z: 0 });
+  }
+  if (!G.ents.includes(e)) G.ents.push(e); // (spawnEnemy has already added its own)
+  return e;
+}
+/** The second place: whoever this ending is about, on their marks. */
+function endingPlace() {
+  const E = G.ending,
+    cut = G.cut,
+    D = ENDINGS[E.k];
+  resetWorld();
+  G.ending = E;
+  G.cut = cut;
+  G.den = D.place === 'den';
+  if (!G.den) G.stage = D.place;
+  G.banner = 0;
+  const S = curS();
+  E.x = Math.min(END_X, S.len - 260);
+  G.bg = genBg(S, G.den ? 4242 : 1000 + G.stage * 77);
+  G.camX = clamp(E.x - W / 2, 0, Math.max(0, S.len - W));
+  makeRain(S.rain || S.weather === 'sleet');
+  E.cast = {};
+  for (const [who, dx, y, face, o] of D.cast) {
+    let e;
+    if (/^p\d$/.test(who)) e = PL[+who[1]];
+    else if (who === 'suit') e = endingExtra(SUIT);
+    else if (DEF[who]) {
+      e = spawnEnemy(who, 1);
+      e.elite = null;
+      e.team = 2; // one of the cast, not a foe
+    } else e = endingExtra(NPCS.find(n => n.id === who));
+    if (!e) continue;
+    if (e.kind !== 'player') e.extra = true; // lit like the street, not in a side's colour
+    endingPut(e, E.x + dx, y, face, o);
+    if (!E.cast[who]) E.cast[who] = e;
+  }
+  E.at = 'end';
+}
+const endingExtra = n =>
+  n && {
+    kind: 'npc',
+    style: n.style,
+    pal: n.pal,
+    scale: n.scale || 1,
+    state: 'idle',
+    t: 0,
+    walk: 0,
+    team: 2
+  };
+/** Is the place still being built for the 3D view? Its first seconds are held on black, never shown flat. */
+const endingLoading = () =>
+  typeof R3 !== 'undefined' && R3.ok === true && G.ending.deep && R3.key !== r3Key(curS());
+/** One step of the ending: called by cutTick() in place of an ordinary scene's. */
+function endingTick(c, any) {
+  const E = G.ending;
+  if (!E) return (G.cut = null);
+  if (E.deep === undefined) E.deep = typeof R3 !== 'undefined' && !!R3.on;
+  if (any('dodge')) return endingDone();
+  // on black: wait for the next place to be ready
+  if (E.hold > 0) {
+    G.fade = 1;
+    if (endingLoading() && ++E.hold < 600) return;
+    E.hold = 0;
+    c.t = 0;
+  }
+  for (const e of G.ents) {
+    e.t++;
+    if (!e.stroll) continue;
+    e.x += e.stroll * e.face;
+    e.walk = (e.walk || 0) + e.stroll * 0.32;
+  }
+  if (E.at === 'ship') G.sink = (G.sink || 0) + 1;
+  if (E.out > 0) {
+    // out to black, then on with the next place (or the results)
+    G.fade = 1 - (E.out - 1) / END_FADE;
+    if (--E.out > 0) return;
+    endingPlace();
+    E.hold = 1;
+    c.i = 1;
+    c.t = 0;
+    G.fade = 1;
+    return;
+  }
+  c.t++;
+  const L = c.lines[c.i];
+  if ((c.t >= CUT_MIN && (any('punch') || any('kick') || any('jump'))) || c.t >= endingHold(L.s)) {
+    sfx.click();
+    if (c.i >= c.lines.length - 1) return endingDone();
+    if (E.at === 'ship') {
+      E.out = END_FADE;
+      return;
+    }
+    c.i++;
+    c.t = 0;
+  }
+}
+/** On to the results card. The last picture stays up behind it. */
+function endingDone() {
+  const E = G.ending;
+  if (!E) return;
+  if (E.at === 'end') E.at = 'over'; // (skipped on the quay, the ship stays behind the card)
+  G.cut = null;
+  G.fade = 0;
+  E.then();
+}
+/** The camera for the ending, for shotNow() in render/r3shots.js. */
+function endingShot() {
+  const E = G.ending,
+    c = G.cut;
+  if (E.at === 'ship') {
+    const k = shotEase(clamp((G.sink || 0) / 330, 0, 1)),
+      p = shotPose(END_SINK, k, { x: 262, y: FY0 }, null, 1);
+    p.z = END_SINK.z;
+    return p;
+  }
+  const shots = ENDINGS[E.k].shots,
+    over = !c || E.at === 'over',
+    n = over ? shots.length - 1 : Math.min(shots.length - 1, Math.max(0, c.i - 1)),
+    // the wide shot that closes the scene is kept for the last line
+    d = !over && c.i === c.lines.length - 1 ? shots[shots.length - 1] : shots[n],
+    a = (d.on && E.cast && E.cast[d.on]) || { x: E.x, y: 224 },
+    still = RM ? 0.5 : over ? 1 : c.t / endingHold(c.lines[c.i].s);
+  return shotPose(d, still, a, null, 1);
 }
 
 /* ===== src/js/modes/dungeons.js ===== */
@@ -25924,7 +26256,7 @@ void main() {
  * Loaded as a classic script: every file shares one global scope, in the order listed in index.html. */
 // the off-beat of a figure that blinks (briefly invulnerable, or fading after a fall); never in a photo, where
 // whoever was caught on the wrong frame would be missing from the picture
-const blinkOff = () => !photoOn() && (G.t >> 2) % 2 === 1;
+const blinkOff = () => !photoOn() && !shotOn() && (G.t >> 2) % 2 === 1;
 /* ================= drawing ================= */
 function fillPoly(pts, col) {
   ctx.fillStyle = col;
@@ -28538,7 +28870,8 @@ function drawExtra(e, hd, sh, fl) {
  * Boss entrances: the first time each boss shows up in a run, letterbox bars slide in, the camera pushes in
  * a touch on the boss, and a name card slams in from the left with a one-line epithet and a sting.
  * Nothing waits on it: the fight is live the whole time (the boss spawns invulnerable for a moment anyway),
- * so there is nothing to skip. Under reduced motion the card simply appears, with no push or slide.
+ * so there is nothing to skip. (In the campaign's 3D view the street is frozen for it, and the camera makes more
+ * of it: render/r3shots.js.) Under reduced motion the card simply appears, with no push or slide.
  * Loaded as a classic script: every file shares one global scope, in the order listed in index.html. */
 const INTRO_LEN = 96;
 const EPITHET = {
@@ -28563,6 +28896,7 @@ const introRuns = new WeakMap(),
 function introCheck(boss) {
   if (!boss) return;
   if (introE === boss) return;
+  if (G.cut && G.cut.cine && G.cut.wait > INTRO_LEN) return; // the camera is still making its entrance
   let seen = introLoose;
   if (G.run) {
     seen = introRuns.get(G.run);
@@ -28604,7 +28938,7 @@ function drawIntroBars() {
   // a boss's entrance, or its knockout (koAmt in combat.js): the bars are a little deeper for the knockout
   const ko = typeof koAmt === 'function' ? koAmt() : 0,
     k = Math.max(introK(), ko);
-  if (!k) return;
+  if (!k || shotOn()) return;
   const bar = (ko > introK() ? 20 : 14) * k;
   ctx.fillStyle = '#07050b';
   ctx.fillRect(0, BAND, W, bar);
@@ -28619,23 +28953,26 @@ function drawIntro() {
   const name = (e.name || e.d.name).toUpperCase(),
     epi = e.rematch ? 'Back for a rematch, already enraged' : EPITHET[e.kind] || '',
     slide = RM ? 0 : Math.pow(1 - Math.min(1, a / 10), 3) * -260,
-    y = BAND + 92;
+    y = shotOn() ? VH - shotBars()[1] - 36 : BAND + 92; // clear of the face in an entrance's last shot
   ctx.font = '600 34px Teko, Impact, sans-serif';
-  const nw = ctx.measureText(name).width;
+  let nw = ctx.measureText(name).width;
+  const nameW = nw;
+  ctx.font = '11px "Chakra Petch", sans-serif';
+  nw = Math.max(nw, ctx.measureText(epi).width - 16); // the plate is as wide as the longer line
   ctx.save();
   ctx.globalAlpha = k;
   ctx.translate(slide, 0);
   // a slanted Neon Pink plate behind the name: the brand's bar shape, leaning into the fight
   ctx.fillStyle = 'rgba(11,8,18,.82)';
   ctx.beginPath();
-  ctx.moveTo(0, y - 34);
-  ctx.lineTo(nw + 52, y - 34);
+  ctx.moveTo(0, y - 40);
+  ctx.lineTo(nw + 54, y - 40);
   ctx.lineTo(nw + 38, y + 22);
   ctx.lineTo(0, y + 22);
   ctx.fill();
   ctx.fillStyle = e.rematch ? '#45d2ff' : '#ff3d8b';
-  ctx.fillRect(0, y + 6, nw + 34, 3);
-  txt(e.rematch ? 'REMATCH' : 'BOSS', 16, y - 22, 11, e.rematch ? '#45d2ff' : '#ffc63d');
+  ctx.fillRect(0, y + 6, nameW + 34, 3);
+  txt(e.rematch ? 'REMATCH' : 'BOSS', 16, y - 27, 11, e.rematch ? '#45d2ff' : '#ffc63d');
   txt(name, 16, y, 34, '#efe9ff');
   if (epi) {
     ctx.font = '11px "Chakra Petch", sans-serif';
@@ -31396,7 +31733,7 @@ function render() {
   for (const p of G.projs) list.push({ proj: p, y: p.y });
   for (const o of G.props) list.push({ prop: o, y: o.y });
   for (const T of G.totems || []) list.push({ totem: T, y: T.y });
-  if (G.den) for (const n of NPCS) list.push({ npc: n, y: 208 });
+  if (G.den && !G.ending) for (const n of NPCS) list.push({ npc: n, y: 208 });
   if (G.load) list.push({ load: G.load, y: G.load.y });
   list.sort((a, b) => a.y - b.y);
   for (const o of list) {
@@ -31508,7 +31845,12 @@ function renderHud(r3) {
     G.mode === 'online' ||
     G.mode === 'netlost' ||
     (G.mode === 'netwait' && NET.hm === 'start');
-  if (!noHud) {
+  const scene = !noHud && shotOn();
+  if (scene) {
+    // a set piece: bars, the name card and subtitles, and nothing else
+    introCheck(cineBoss());
+    drawShotGlass();
+  } else if (!noHud) {
     drawIntroBars();
     ctx.save();
     ctx.translate(0, BAND);
@@ -31519,7 +31861,7 @@ function renderHud(r3) {
     ctx.restore();
     drawHudTop();
   }
-  if (!noHud) drawIntro();
+  if (!noHud && !scene) drawIntro();
   if (G.drive && G.mode !== 'title') drawDriveHud();
   if (G.stealth && G.mode !== 'title') drawStealthHud();
   if (G.flight && !G.flight.roof && G.mode !== 'title') drawFlightHud();
@@ -32037,6 +32379,8 @@ function r3Size() {
 // screen shake, pushed in a little for boss intros and cutscenes
 function r3Camera(shx, shy) {
   if (photoOn()) return photoCam(); // photo mode's own camera (ui/photo.js)
+  const shot = shotNow();
+  if (shot) return shotCam(shot); // a boss's entrance, or the ending (render/r3shots.js)
   const cam = R3.cam,
     tx = G.camX + W / 2 + shx,
     tz = zOf(R3_MIDY),
@@ -32058,9 +32402,11 @@ function r3Camera(shx, shy) {
   cam.zoom = zoom;
   // the middle lane sits BAND + 216 down the view, not at its centre: shift the frustum, not the camera,
   // so the picture keeps its angle
-  cam.setViewOffset(W, VH, 0, -(BAND + ly - VH / 2) + shy, W, VH);
+  const offY = -(BAND + ly - VH / 2) + shy;
+  cam.setViewOffset(W, VH, 0, offY, W, VH);
   cam.updateProjectionMatrix();
   cam.updateMatrixWorld();
+  shotReturn(offY);
   R3.k = Math.cos(TILT); // how much shorter heights look than in 2D
 }
 /** Screen position (logical pixels) of a world point, and how many pixels one unit across is there. */
@@ -32097,6 +32443,7 @@ function r3Render(shx, shy) {
   R3.t = G.t;
   r3Camera(shx, shy);
   r3UpdateWorld(S);
+  shotLight();
   r3UpdateFigs();
   r3UpdateFx();
   r3Decals();
@@ -32136,7 +32483,7 @@ function r3Overlays() {
   for (const o of G.props) if (!R3_PROPS[o.kind] && r3Affine(o.x, o.y)) drawProp(o.kind, o.x - G.camX, o.y);
   for (const e of G.ents) {
     if (fogAlpha(e) <= 0 || !r3Affine(e.x, e.y)) continue;
-    if (cl(e) || photoOn()) continue; // a photo has no health bars or markers
+    if (cl(e) || photoOn() || shotOn()) continue; // a photo has no health bars or markers, nor has a scene
     if (e.team === 1 && (e.dazeUntil > G.t || reeling(e)) && dazed(e)) drawDaze(e);
     if (e.state === 'held' && e.heldBy) drawStruggle(e);
     if (e.team === 1 && e.curseT > G.t && e.state !== 'dead') drawCurse(e);
@@ -32815,7 +33162,9 @@ function r3UpdateFigs() {
   const F = R3,
     seen = new Set();
   // the Den's shopkeepers stand outside the entity list; drawing them once keeps their figure current
-  if (G.den) {
+  // (not in the campaign's ending, which brings its own cast)
+  const keepers = G.den && !G.ending;
+  if (keepers) {
     const keep = ctx;
     ctx = R3NULL;
     try {
@@ -32824,7 +33173,7 @@ function r3UpdateFigs() {
       ctx = keep;
     }
   }
-  const list = G.den
+  const list = keepers
     ? G.ents.concat(NPCS.map(n => npcEnt[n.id]).filter(Boolean))
     : G.drive && GHOST.e
       ? G.ents.concat(GHOST.e) // a driving job's ghost rides beside the runners, see-through
@@ -36256,6 +36605,7 @@ function viewY(x, y, z) {
 /* ---------- team light ---------- */
 function r3TeamCol(e) {
   if (e.kind === 'player') return (e.pal && e.pal.acc) || '#45d2ff';
+  if (e.extra) return '#4d5a78'; // the ending's cast
   if (e.team !== 1) return '#7dffb0';
   if (e.elite && ELITES[e.elite]) return ELITES[e.elite].col;
   return e.d && e.d.boss ? '#ffc63d' : '#ff5a34';
@@ -36935,23 +37285,25 @@ function r3BuildDocks(W3, S, len, r) {
     ]);
   }
   // the Kagemori Maru: the hull, her red waterline, boxes on deck, and the bridge at her stern
-  const hx = 150,
+  // (a group of her own, so the campaign's ending can sink her)
+  const hull = [[], [], []],
+    hx = 150,
     hl = DOCK_SHIP + 900,
     hz = -330;
-  steel.push([hx + hl / 2, 14, hz, hl, 80, 130, r3Tint('#31405a', 1.7)]);
-  steel.push([hx + hl / 2, -18, hz + 1, hl - 10, 18, 130, r3Tint('#a82a34', 1.6)]);
-  steel.push([hx + hl / 2, 55, hz + 65, hl, 5, 2, r3Tint('#8c98ab', 0.8)]);
+  hull[1].push([hx + hl / 2, 14, hz, hl, 80, 130, r3Tint('#31405a', 1.7)]);
+  hull[1].push([hx + hl / 2, -18, hz + 1, hl - 10, 18, 130, r3Tint('#a82a34', 1.6)]);
+  hull[1].push([hx + hl / 2, 55, hz + 65, hl, 5, 2, r3Tint('#8c98ab', 0.8)]);
   for (let i = 0; i < 26; i++)
     for (let k = 0, m = 1 + Math.floor(rr(0, 3.6)); k < m; k++)
-      boxes.push([hx + 210 + i * (cw + 4), 54 + ch / 2 + k * ch, hz + 34, cw, ch, cd, col(1.5)]);
-  steel.push([hx + 90, 130, hz, 150, 160, 100, r3Tint('#c3ccd9', 1.1)]);
-  steel.push([hx + 90, 222, hz, 190, 26, 110, r3Tint('#c3ccd9', 1.2)]);
-  glows.push([hx + 90, 223, hz + 55.6, 180, 11, 1, r3Tint('#ffe2a0', 1.5)]);
+      hull[0].push([hx + 210 + i * (cw + 4), 54 + ch / 2 + k * ch, hz + 34, cw, ch, cd, col(1.5)]);
+  hull[1].push([hx + 90, 130, hz, 150, 160, 100, r3Tint('#c3ccd9', 1.1)]);
+  hull[1].push([hx + 90, 222, hz, 190, 26, 110, r3Tint('#c3ccd9', 1.2)]);
+  hull[2].push([hx + 90, 223, hz + 55.6, 180, 11, 1, r3Tint('#ffe2a0', 1.5)]);
   for (let k = 0; k < 4; k++)
     for (let i = 0; i < 8; i++)
-      if (r() < 0.75) glows.push([hx + 34 + i * 16, 78 + k * 32, hz + 50.6, 6, 7, 1, r3Tint(S.win, 1.5)]);
+      if (r() < 0.75) hull[2].push([hx + 34 + i * 16, 78 + k * 32, hz + 50.6, 6, 7, 1, r3Tint(S.win, 1.5)]);
   for (let i = 0; i < 30; i++)
-    glows.push([
+    hull[2].push([
       hx + 30 + i * 49,
       32,
       hz + 65.6,
@@ -37074,6 +37426,9 @@ function r3BuildDocks(W3, S, len, r) {
     k: 0.8,
     sign: F.signs[F.signs.length - 1]
   });
+  D.ship = new T.Group();
+  [boxM, paint, lit].forEach((m, i) => r3Many(D.ship, box, m, hull[i], false));
+  W3.add(D.ship);
   r3Many(W3, box, boxM, boxes, false);
   r3Many(W3, box, paint, steel, false);
   r3Many(W3, box, lit, glows, false);
@@ -37141,6 +37496,9 @@ function r3UpdateDocks() {
   const D = R3.dock;
   if (!D || !(curS() || {}).docks) return;
   D.water.offset.set(G.t * 0.00025, G.t * 0.0004);
+  const sk = Math.min(1, (G.sink || 0) / 330);
+  D.ship.position.y = -185 * sk ** 1.7;
+  D.ship.rotation.z = -0.075 * sk;
   for (const s of D.swing) s.g.rotation.z = RM ? 0 : Math.sin(G.t * 0.017 + s.ph) * 0.09;
   const L = G.load;
   D.load.visible = !!L;
@@ -37270,6 +37628,272 @@ Object.assign(R3_ANIM, {
     P.cable.rotation.z = -Math.atan2(dx * f, h);
   }
 });
+
+/* ===== src/js/render/r3shots.js ===== */
+/* Cyber City Tactics · src/js/render/r3shots.js
+ * The camera's set pieces in the 3D view: a boss's entrance and the campaign's endings.
+ *
+ * A shot is a few numbers: what to look at, how much of it fills the picture, and from which side and height,
+ * each as [start, end] so the camera glides between them. shotNow() says which shot is up (or null, and the
+ * fight camera has it), shotCam() points the camera, and when a scene ends the view eases back to the fight.
+ *
+ * Entrances only take the camera while the street is frozen by the boss's story scene (systems/story.js), so
+ * nobody is ever hit by something off screen. Everywhere else (Arena, boss rush, the Sprawl, online, story
+ * scenes off, reduced motion, the 2D view) a boss still arrives with the short push-in from intro.js.
+ * Loaded as a classic script: every file shares one global scope, in the order listed in index.html. */
+const CINE_REVEAL = 66, // steps each shot of an entrance is up; the third runs as long as the name card
+  CINE_DETAIL = 54,
+  CINE_LEN = CINE_REVEAL + CINE_DETAIL + INTRO_LEN,
+  CINE_SKIP = 40; // a press can't skip before this: you're often still punching when they arrive
+/* An entrance is three shots: [reveal, detail, hero]. Bosses arrive on the right, facing left.
+ *   m     whose spot to look at: 0 the boss, 1 the runner, or in between
+ *   y, s  height to look at, and height of the picture, in boss heights
+ *   yaw   degrees round from straight on; minus is the boss's front
+ *   tilt  degrees above level; minus looks up
+ *   ox    how far right of centre to frame it (the name card is on the left)
+ *   over  over the boss's shoulder: stand just behind them, however far off the runner is */
+const CINE = {
+  // boots first, then over his shoulder at how small you are
+  troll: [
+    { y: [0.1, 0.34], s: [0.75, 0.95], yaw: [-50, -34], tilt: [3, 3] },
+    { over: 1, m: [0.75, 0.75], y: [0.5, 0.5], yaw: [83, 79], tilt: [8, 7] },
+    { y: [0.56, 0.6], s: [1.5, 1.25], yaw: [-46, -14], tilt: [2, 5], ox: [0.17, 0.17] }
+  ],
+  // a run down the street at blade height, and her face
+  blade: [
+    { m: [1, 0], y: [0.6, 0.6], s: [1.5, 1.1], yaw: [-26, -44], tilt: [4, 4] },
+    { y: [0.74, 0.76], s: [0.6, 0.46], yaw: [-52, -40], tilt: [2, 2] },
+    { y: [0.55, 0.58], s: [1.35, 1.2], yaw: [-52, 8], tilt: [6, 6], ox: [0.17, 0.17] }
+  ],
+  // down from the roof of the tunnel, then up at it from the floor
+  saint: [
+    { y: [0.5, 0.5], s: [4.2, 1.9], yaw: [8, -12], tilt: [52, 22] },
+    { y: [0.8, 0.84], s: [0.8, 0.62], yaw: [-28, -36], tilt: [-6, -8] },
+    { y: [0.55, 0.58], s: [1.55, 1.3], yaw: [-10, -44], tilt: [4, 7], ox: [0.17, 0.17] }
+  ],
+  // a long, slow walk up to her stall
+  vesper: [
+    { y: [0.6, 0.66], s: [3.4, 1.3], yaw: [-6, -14], tilt: [12, 5] },
+    { y: [0.74, 0.76], s: [0.62, 0.5], yaw: [-46, -34], tilt: [3, 3] },
+    { y: [0.55, 0.57], s: [1.4, 1.2], yaw: [-34, 4], tilt: [6, 6], ox: [0.17, 0.17] }
+  ],
+  // from behind you, up at her; then close
+  archmage: [
+    { m: [0.6, 0.3], y: [0.6, 0.7], s: [2.3, 1.7], yaw: [-54, -46], tilt: [4, 3] },
+    { y: [0.76, 0.77], s: [0.56, 0.48], yaw: [-22, -34], tilt: [-3, -3] },
+    { y: [0.55, 0.58], s: [1.5, 1.2], yaw: [-48, -10], tilt: [3, 5], ox: [0.25, 0.25] }
+  ],
+  // most of the way round it, then into the core
+  blackice: [
+    { y: [0.4, 0.34], s: [2.6, 1.5], yaw: [-55, 34], tilt: [22, 8] },
+    { y: [0.3, 0.3], s: [1.05, 0.6], yaw: [0, 0], tilt: [2, 2] },
+    { y: [0.36, 0.36], s: [1.6, 1.3], yaw: [26, -30], tilt: [6, 6], ox: [0.17, 0.17] }
+  ],
+  // the cab, lit, forty metres up; down the cable; and what's on the end of it
+  crane: [
+    { cab: 1, y: [2.05, 2.05], s: [1.5, 1.05], yaw: [-30, -12], tilt: [-16, -12] },
+    { y: [2.1, 1.5], s: [1.3, 1.1], yaw: [-34, -44], tilt: [-10, -4] },
+    { m: [0.04, 0.04], y: [1.3, 1.2], s: [2.6, 2.3], yaw: [-40, -6], tilt: [0, 5], ox: [0.13, 0.13] }
+  ]
+};
+CINE.rook = CINE.troll;
+// while they talk: a medium shot of whoever is speaking, from the other one's side
+const CINE_TALK = {
+  boss: { y: [0.64, 0.66], s: [1.2, 1.08], yaw: [-38, -30], tilt: [5, 5] },
+  p: { m: [1, 1], y: [0.66, 0.68], s: [1.2, 1.08], yaw: [36, 28], tilt: [5, 5] }
+};
+/** Can this entrance have the camera to itself? Asked once, as the scene starts. */
+const cineCan = e =>
+  !!(e && CINE[e.kind]) &&
+  typeof R3 !== 'undefined' &&
+  R3.on &&
+  !RM &&
+  !(typeof NET !== 'undefined' && NET.live);
+const cineBoss = () => G.ents.find(e => e.team === 1 && e.d && e.d.boss && e.state !== 'dead');
+const shotEase = k => k * k * (3 - 2 * k);
+const shotMix = (v, k, d) => (v ? v[0] + (v[1] - v[0]) * k : d);
+/** Turn a shot's numbers into a place to look and a place to stand. a, b: who m mixes between. */
+function shotPose(d, k, a, b, hgt) {
+  const q = shotEase(clamp(k, 0, 1)),
+    m = b ? shotMix(d.m, q, 0) : 0,
+    ax = d.cab && a.cabX !== undefined ? a.cabX : a.x,
+    yaw = shotMix(d.yaw, q, 0),
+    // over the shoulder: as far back as the boss is from the spot, and a couple of steps more
+    far = d.over && b ? Math.abs(b.x - ax) * m * Math.sin((yaw * Math.PI) / 180) + 135 : 0;
+  return {
+    x: ax + ((b ? b.x : ax) - ax) * m + shotMix(d.dx, q, 0),
+    y: shotMix(d.y, q, 0.5) * hgt + (a.d && a.d.fly ? a.z || 0 : 0),
+    z: zOf(a.y + ((b ? b.y : a.y) - a.y) * m),
+    s: far ? far * 2 * Math.tan((R3_FOV * Math.PI) / 360) : shotMix(d.s, q, 1.4) * hgt,
+    yaw,
+    tilt: shotMix(d.tilt, q, 6),
+    ox: shotMix(d.ox, q, 0)
+  };
+}
+/** The shot an entrance is on: pure, so it can be tested without a picture. */
+function cineShot(c) {
+  const e = cineBoss(),
+    p = PL.find(q => !q.out && q.state !== 'dead') || PL[0];
+  if (!e || !p) return null;
+  const list = CINE[e.kind];
+  if (!list) return null;
+  const hgt = 60 * ((e.d && e.d.scale) || 1),
+    t = CINE_LEN - c.wait;
+  if (c.wait > 0) {
+    if (t < CINE_REVEAL) return shotPose(list[0], t / CINE_REVEAL, e, p, hgt);
+    if (t < CINE_REVEAL + CINE_DETAIL) return shotPose(list[1], (t - CINE_REVEAL) / CINE_DETAIL, e, p, hgt);
+    return shotPose(list[2], (t - CINE_REVEAL - CINE_DETAIL) / INTRO_LEN, e, p, hgt);
+  }
+  const L = c.lines[c.i];
+  if (L && L.who === 'p') return shotPose(CINE_TALK.p, c.t / 170, e, p, 60);
+  // the crane has no face to cut to: stay on its hook
+  return shotPose(e.d.crane ? list[2] : CINE_TALK.boss, e.d.crane ? 1 : c.t / 170, e, p, hgt);
+}
+/** One step of an entrance: cuts have a sound, and the boss squares up as the name lands. */
+function cineTick(c) {
+  const e = cineBoss(),
+    t = CINE_LEN - c.wait;
+  if (t === 1 || t === CINE_REVEAL) sfx.whiff();
+  if (!e || !r3Puppeted(e)) return;
+  const h = t - CINE_REVEAL - CINE_DETAIL;
+  if (h === 10) {
+    c.pose = e.state;
+    setS(e, 'windup');
+  } else if (c.pose && h > 58) cineRest(c);
+  else if (c.pose && e.t < 13) e.t++;
+}
+/** Put the boss back as the fight left them, however the scene ended. */
+function cineRest(c) {
+  if (!c || !c.pose) return;
+  const e = cineBoss();
+  if (e && e.state === 'windup') setS(e, c.pose);
+  c.pose = null;
+}
+/** The shot that's up right now, or null. */
+function shotNow() {
+  if (G.ending) return endingShot();
+  if (G.cut && G.cut.cine && G.mode === 'play') return cineShot(G.cut);
+  return null;
+}
+/** Is the camera off on a set piece? The HUD, health bars and touch buttons step aside while it is. */
+const shotOn = () => !!(G.ending || (G.cut && G.cut.cine && G.mode === 'play' && R3.on));
+/* ---------- the camera ---------- */
+const SHOT = { at: 0, key: '', pos: null, look: null, oy: 0, z: 1 };
+function shotCam(s) {
+  const cam = R3.cam,
+    a = W / VH,
+    // on a tall screen the picture is narrow: stand further back so they still fit across it
+    see = Math.max(s.s * 1.12, (s.s * 0.82) / a),
+    d = see / (2 * Math.tan((R3_FOV * Math.PI) / 360)),
+    yaw = (s.yaw * Math.PI) / 180,
+    tilt = (s.tilt * Math.PI) / 180;
+  cam.aspect = a;
+  cam.zoom = 1;
+  cam.position.set(
+    s.x + d * Math.sin(yaw) * Math.cos(tilt),
+    Math.max(5, s.y + d * Math.sin(tilt)),
+    s.z + d * Math.cos(yaw) * Math.cos(tilt)
+  );
+  cam.lookAt(s.x, s.y, s.z);
+  // centred between the bars, not on the screen
+  const [top, low] = G.cut ? shotBars() : [0, 0];
+  cam.setViewOffset(W, VH, a > 1.2 ? -s.ox * W : 0, (low - top) / 2, W, VH);
+  cam.updateProjectionMatrix();
+  cam.updateMatrixWorld();
+  R3.k = Math.max(0.3, Math.cos(tilt));
+  if (!SHOT.pos) {
+    SHOT.pos = cam.position.clone();
+    SHOT.look = cam.quaternion.clone();
+  }
+  SHOT.pos.copy(cam.position);
+  SHOT.look.copy(cam.quaternion);
+  SHOT.at = performance.now();
+  SHOT.key = R3.key;
+}
+/** A key light for the faces: the street's own light is made for a camera far above it. */
+function shotLight() {
+  const on = shotOn() && R3.on,
+    f = R3.fill;
+  if (!f) return;
+  if (R3.fillK === undefined || R3.fillOf !== f) {
+    R3.fillOf = f;
+    R3.fillK = f.intensity;
+  }
+  f.intensity = R3.fillK * (on ? 2.1 : 1);
+  if (!on) return;
+  const p = R3.cam.position,
+    t = f.target.position;
+  f.position.set(p.x + (t.x - p.x) * 0.1, p.y + 130, p.z + 60);
+}
+/** Just after a scene: glide from its last frame back to where the fight camera already is. */
+function shotReturn(offY) {
+  if (!SHOT.pos || SHOT.key !== R3.key || RM) return;
+  const k = (performance.now() - SHOT.at) / 420;
+  if (k >= 1) return;
+  const cam = R3.cam,
+    q = shotEase(Math.max(0, k));
+  cam.position.lerpVectors(SHOT.pos, cam.position, q);
+  cam.quaternion.slerpQuaternions(SHOT.look, cam.quaternion, q);
+  cam.zoom = 1 + (cam.zoom - 1) * q;
+  cam.setViewOffset(W, VH, 0, offY * q, W, VH);
+  cam.updateProjectionMatrix();
+  cam.updateMatrixWorld();
+}
+/* ---------- on the glass ---------- */
+/** Subtitle size: 13 on the game's own scale, but never under about 14 real pixels on a phone. */
+const subPx = () => Math.round(Math.max(13, (14 * W) / (window.innerWidth || W)));
+/** Letterbox bars across the whole view, [top, bottom]. One is deep enough to carry what's being said, so words
+ * never cover the face the camera came in for; the picture is framed in what's left (shotCam). It's the lower
+ * one in 3D; the flat view's street runs along the bottom, so there it's the upper one. */
+const shotBars = () => {
+  const thin = Math.round(clamp(VH * 0.075, 18, 40)),
+    deep = Math.round(Math.max(thin, subPx() * (W / VH < 1 ? 6 : 4.6)));
+  return R3.on ? [thin, deep] : [deep, thin];
+};
+function drawShotBars() {
+  const [top, low] = shotBars();
+  ctx.fillStyle = '#07050b';
+  ctx.fillRect(0, 0, W, top);
+  ctx.fillRect(0, VH - low, W, low);
+  ctx.font = Math.round(subPx() * 0.8) + 'px "Chakra Petch", sans-serif';
+  ctx.fillStyle = '#8f86a8';
+  ctx.textAlign = 'right';
+  // clear of the pause button on a touch screen
+  ctx.fillText(cutHint(), W - (isTouch() && R3.on ? 64 : 12), R3.on ? top - 8 : VH - 6);
+}
+function drawSubtitle(who, s, col, t) {
+  const [top, low] = shotBars(),
+    px = subPx(),
+    lh = Math.round(px * 1.24),
+    lines = wrapTip(s, (Math.min(W - 40, px * 37) * 11) / px), // (it measures at 11 px)
+    mid = R3.on ? VH - low / 2 : top / 2,
+    y = mid - (lines.length * lh) / 2 + 2;
+  ctx.globalAlpha = RM ? 1 : Math.min(1, t / 8);
+  txt(who.toUpperCase(), W / 2, y, px, col, 'center');
+  ctx.font = px + 'px "Chakra Petch", sans-serif';
+  ctx.fillStyle = '#efe9ff';
+  ctx.textAlign = 'center';
+  lines.forEach((l, i) => ctx.fillText(l, W / 2, y + (i + 1) * lh));
+  ctx.globalAlpha = 1;
+}
+/** Everything on the glass during a set piece. */
+function drawShotGlass() {
+  const c = G.cut,
+    L = c && c.lines[c.i];
+  if (!c || !L) return;
+  drawShotBars();
+  if (c.wait > 0) drawIntro();
+  else {
+    const e = cineBoss(),
+      boss = L.who === 'boss';
+    drawSubtitle(
+      boss ? (e && (e.name || e.d.name)) || '' : L.who === 'comms' ? 'Juno' : (PL[0] && PL[0].name) || '',
+      L.s,
+      boss ? '#ff3d4a' : L.who === 'comms' ? '#ff3d8b' : '#ffc63d',
+      c.t
+    );
+  }
+}
 
 /* ===== src/js/ui/attract.js ===== */
 /* Cyber City Tactics · src/js/ui/attract.js
@@ -38760,6 +39384,7 @@ function togglePause() {
     else if (G.mode === 'netmenu' || G.mode === 'sheet') setMode('play');
     return;
   }
+  if (G.ending && G.cut) return document.hidden ? undefined : endingDone(); // nothing to pause: on to the results
   if (G.mode === 'play' || G.mode === 'den') {
     G.ret = G.mode;
     setMode('pause');

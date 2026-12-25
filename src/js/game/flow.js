@@ -26,6 +26,8 @@ function placeRunners(x0) {
 }
 function resetWorld() {
   G.cut = null; // a story scene never outlives the street it was on
+  G.ending = null; // nor does the ending
+  G.sink = 0;
   G.totems = []; // and nor does a totem
   for (const p of PL) p.club = null; // a street weapon stays on the street it was found on
   LATER.length = 0; // team-ups and thorns queued in the last scene stay there
@@ -327,7 +329,7 @@ function spawnEnemy(kind, side) {
     pal: d.pal,
     x,
     y: rand(FY0 + 8, FY1 - 6),
-    z: d.fly ? (d.spirit ? 18 : 24) : 0,
+    z: d.crane ? HOOK_UP : d.fly ? (d.spirit ? 18 : 24) : 0,
     vx: 0,
     vz: 0,
     face: side < 0 ? 1 : -1,

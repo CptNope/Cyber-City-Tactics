@@ -4,7 +4,7 @@
 'use strict';
 // the off-beat of a figure that blinks (briefly invulnerable, or fading after a fall); never in a photo, where
 // whoever was caught on the wrong frame would be missing from the picture
-const blinkOff = () => !photoOn() && (G.t >> 2) % 2 === 1;
+const blinkOff = () => !photoOn() && !shotOn() && (G.t >> 2) % 2 === 1;
 /* ================= drawing ================= */
 function fillPoly(pts, col) {
   ctx.fillStyle = col;

@@ -273,7 +273,7 @@ The wave after Horizon two's open items (which stay where they are). Release wor
 - [x] **Photo mode in 3D (S).** The Horizon two item, now with a free camera that orbits the frozen fight, depth of field, and the neon, noir and VHS filters. *Built, with soft focus above and below the fight.*
 - [ ] **Signature moves as keyframed animation (M).** Pile drivers, grand slams and boss finishers as authored clips (three.js `AnimationMixer`) blended over the game's pose for those moments. Faces get a blink and a grimace on hits.
 - [x] ~~**Breakables in pieces (S).**~~ Shipped: crates, drums, bins and vending machines burst into tumbling pieces, and heavy blows kick chips off the road (`render/r3street.js`).
-- [ ] **3D boss entrances and endings (M).** Camera cuts and a slow orbit for each boss's name card, and the four epilogues staged in 3D on the place they talk about.
+- [x] **3D boss entrances and endings (M).** Camera cuts and a slow orbit for each boss's name card, and the four epilogues staged in 3D on the place they talk about. *Built, with the ship going down first.*
 - [ ] **A 3D block map (S).** The Sprawl's M map as a tilted diorama of the block, with turf colours, tags and Sable's cart.
 
 ### Balance and feel

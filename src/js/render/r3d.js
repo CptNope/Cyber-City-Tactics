@@ -200,6 +200,8 @@ function r3Size() {
 // screen shake, pushed in a little for boss intros and cutscenes
 function r3Camera(shx, shy) {
   if (photoOn()) return photoCam(); // photo mode's own camera (ui/photo.js)
+  const shot = shotNow();
+  if (shot) return shotCam(shot); // a boss's entrance, or the ending (render/r3shots.js)
   const cam = R3.cam,
     tx = G.camX + W / 2 + shx,
     tz = zOf(R3_MIDY),
@@ -221,9 +223,11 @@ function r3Camera(shx, shy) {
   cam.zoom = zoom;
   // the middle lane sits BAND + 216 down the view, not at its centre: shift the frustum, not the camera,
   // so the picture keeps its angle
-  cam.setViewOffset(W, VH, 0, -(BAND + ly - VH / 2) + shy, W, VH);
+  const offY = -(BAND + ly - VH / 2) + shy;
+  cam.setViewOffset(W, VH, 0, offY, W, VH);
   cam.updateProjectionMatrix();
   cam.updateMatrixWorld();
+  shotReturn(offY);
   R3.k = Math.cos(TILT); // how much shorter heights look than in 2D
 }
 /** Screen position (logical pixels) of a world point, and how many pixels one unit across is there. */
@@ -260,6 +264,7 @@ function r3Render(shx, shy) {
   R3.t = G.t;
   r3Camera(shx, shy);
   r3UpdateWorld(S);
+  shotLight();
   r3UpdateFigs();
   r3UpdateFx();
   r3Decals();
@@ -299,7 +304,7 @@ function r3Overlays() {
   for (const o of G.props) if (!R3_PROPS[o.kind] && r3Affine(o.x, o.y)) drawProp(o.kind, o.x - G.camX, o.y);
   for (const e of G.ents) {
     if (fogAlpha(e) <= 0 || !r3Affine(e.x, e.y)) continue;
-    if (cl(e) || photoOn()) continue; // a photo has no health bars or markers
+    if (cl(e) || photoOn() || shotOn()) continue; // a photo has no health bars or markers, nor has a scene
     if (e.team === 1 && (e.dazeUntil > G.t || reeling(e)) && dazed(e)) drawDaze(e);
     if (e.state === 'held' && e.heldBy) drawStruggle(e);
     if (e.team === 1 && e.curseT > G.t && e.state !== 'dead') drawCurse(e);

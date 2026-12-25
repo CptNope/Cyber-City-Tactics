@@ -616,6 +616,7 @@ function togglePause() {
     else if (G.mode === 'netmenu' || G.mode === 'sheet') setMode('play');
     return;
   }
+  if (G.ending && G.cut) return document.hidden ? undefined : endingDone(); // nothing to pause: on to the results
   if (G.mode === 'play' || G.mode === 'den') {
     G.ret = G.mode;
     setMode('pause');

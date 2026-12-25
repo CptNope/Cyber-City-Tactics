@@ -89,7 +89,8 @@ function choiceBoss(e) {
   if (e.kind === 'blackice' && choiceOf('voss') === 'keep') e.hp = e.maxHp = Math.round(e.maxHp * 0.75);
 }
 // The ending: Juno's last word depends on both choices
-function endingText(done) {
+// sentence by sentence: modes/ending.js plays them as a scene, the results card shows them together
+function endingLines(done) {
   const b = choiceOf('books'),
     v = choiceOf('voss');
   const E = {
@@ -102,15 +103,11 @@ function endingText(done) {
     'leak:keep':
       "The books burned Kagemori in public, and the back door burned them in private. Pixel's running Voss's old keys like a landlord now. The corp will rebuild; they always do. But for a while, the street owns the tower."
   };
-  const t = E[b + ':' + v];
-  const boat = 'The Kagemori Maru is on the bottom of the bay with Rook’s crane on top of it. ';
-  if (t)
-    return (
-      boat + t + (done ? '' : ' A few crates went out on the forklifts, but somebody else can chase those.')
-    );
-  return done
-    ? boat +
-        "The ICE is slag, Voss is scattered across a thousand dead servers, and nothing they built got out. Kagemori's stock dropped forty points before lunch. Nice work."
-    : boat +
-        "The ICE is slag and Voss is scattered across a thousand dead servers. A few crates went out on the forklifts, but that's somebody else's problem now.";
+  const boat = 'The Kagemori Maru is on the bottom of the bay with Rook’s crane on top of it.',
+    crates = 'A few crates went out on the forklifts, but somebody else can chase those.',
+    t =
+      E[b + ':' + v] ||
+      "The ICE is slag and Voss is scattered across a thousand dead servers. Kagemori's stock dropped forty points before lunch. Nice work.";
+  return [boat, ...t.match(/[^.!?]+[.!?]+/g).map(s => s.trim()), ...(done ? [] : [crates])];
 }
+const endingText = done => endingLines(done).join(' ');

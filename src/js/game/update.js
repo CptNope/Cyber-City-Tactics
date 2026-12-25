@@ -513,7 +513,8 @@ function stageClear() {
       logRun('Campaign', 'Won');
       store.del('cs_save3');
       musicPlay('title');
-      setMode('win');
+      const card = () => setMode('win');
+      if (!endingStart((G.debrief || {}).done, card)) card(); // the last scene, then the results
       return;
     }
     for (const p of PL) {

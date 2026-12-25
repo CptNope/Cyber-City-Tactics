@@ -93,6 +93,7 @@ function viewY(x, y, z) {
 /* ---------- team light ---------- */
 function r3TeamCol(e) {
   if (e.kind === 'player') return (e.pal && e.pal.acc) || '#45d2ff';
+  if (e.extra) return '#4d5a78'; // the ending's cast
   if (e.team !== 1) return '#7dffb0';
   if (e.elite && ELITES[e.elite]) return ELITES[e.elite].col;
   return e.d && e.d.boss ? '#ffc63d' : '#ff5a34';

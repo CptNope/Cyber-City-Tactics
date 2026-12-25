@@ -794,7 +794,7 @@ function render() {
   for (const p of G.projs) list.push({ proj: p, y: p.y });
   for (const o of G.props) list.push({ prop: o, y: o.y });
   for (const T of G.totems || []) list.push({ totem: T, y: T.y });
-  if (G.den) for (const n of NPCS) list.push({ npc: n, y: 208 });
+  if (G.den && !G.ending) for (const n of NPCS) list.push({ npc: n, y: 208 });
   if (G.load) list.push({ load: G.load, y: G.load.y });
   list.sort((a, b) => a.y - b.y);
   for (const o of list) {
@@ -906,7 +906,12 @@ function renderHud(r3) {
     G.mode === 'online' ||
     G.mode === 'netlost' ||
     (G.mode === 'netwait' && NET.hm === 'start');
-  if (!noHud) {
+  const scene = !noHud && shotOn();
+  if (scene) {
+    // a set piece: bars, the name card and subtitles, and nothing else
+    introCheck(cineBoss());
+    drawShotGlass();
+  } else if (!noHud) {
     drawIntroBars();
     ctx.save();
     ctx.translate(0, BAND);
@@ -917,7 +922,7 @@ function renderHud(r3) {
     ctx.restore();
     drawHudTop();
   }
-  if (!noHud) drawIntro();
+  if (!noHud && !scene) drawIntro();
   if (G.drive && G.mode !== 'title') drawDriveHud();
   if (G.stealth && G.mode !== 'title') drawStealthHud();
   if (G.flight && !G.flight.roof && G.mode !== 'title') drawFlightHud();
