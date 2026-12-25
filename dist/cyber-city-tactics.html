@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-mArBIspONE5TblUcVVyo4tSFT5e2Vz84i80ezomChTg='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self' https://cct-lobby.jca2016satx.workers.dev http://localhost:* http://127.0.0.1:*; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-1VWQiHwnL6JlGzQ3ZzuVLlV0vZh9HCx1bYo3V/crtTg='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self' https://cct-lobby.jca2016satx.workers.dev http://localhost:* http://127.0.0.1:*; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
 <title>Cyber City Tactics</title>
 <meta name="description" content="A vector brawler RPG for one to four players, couch or online: a six-district campaign, an open-world Sprawl, Arena waves, driving, drone and flight jobs, skill trees, legendaries and secrets. Plays offline.">
 <meta property="og:title" content="Cyber City Tactics">
@@ -1683,7 +1683,7 @@ const BUNDLED = true;
 /* ===== src/js/version.js ===== */
 /* Cyber City Tactics · src/js/version.js
  * Written by tools/build.mjs. Do not edit by hand. */
-const APP_VERSION = '2.0.0+982bd0a';
+const APP_VERSION = '2.0.0+7da3fdc';
 
 /* ===== src/js/core/canvas.js ===== */
 /* Cyber City Tactics · src/js/core/canvas.js
@@ -37723,7 +37723,8 @@ function shotPose(d, k, a, b, hgt) {
   return {
     x: ax + ((b ? b.x : ax) - ax) * m + shotMix(d.dx, q, 0),
     y: shotMix(d.y, q, 0.5) * hgt + (a.d && a.d.fly ? a.z || 0 : 0),
-    z: zOf(a.y + ((b ? b.y : a.y) - a.y) * m),
+    // (the cab runs on its beam behind the street, not over the lane its hook is in)
+    z: d.cab ? 14 : zOf(a.y + ((b ? b.y : a.y) - a.y) * m),
     s: far ? far * 2 * Math.tan((R3_FOV * Math.PI) / 360) : shotMix(d.s, q, 1.4) * hgt,
     yaw,
     tilt: shotMix(d.tilt, q, 6),

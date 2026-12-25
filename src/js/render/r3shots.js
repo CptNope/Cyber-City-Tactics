@@ -92,7 +92,8 @@ function shotPose(d, k, a, b, hgt) {
   return {
     x: ax + ((b ? b.x : ax) - ax) * m + shotMix(d.dx, q, 0),
     y: shotMix(d.y, q, 0.5) * hgt + (a.d && a.d.fly ? a.z || 0 : 0),
-    z: zOf(a.y + ((b ? b.y : a.y) - a.y) * m),
+    // (the cab runs on its beam behind the street, not over the lane its hook is in)
+    z: d.cab ? 14 : zOf(a.y + ((b ? b.y : a.y) - a.y) * m),
     s: far ? far * 2 * Math.tan((R3_FOV * Math.PI) / 360) : shotMix(d.s, q, 1.4) * hgt,
     yaw,
     tilt: shotMix(d.tilt, q, 6),
