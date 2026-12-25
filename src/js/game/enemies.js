@@ -708,7 +708,7 @@ function dragonTick(e, cd) {
       const safe = Math.floor(Math.random() * LANES);
       e.br = { t: 0, lanes: [0, 1, 2].filter(l => l !== safe) };
       setS(e, 'breath');
-      sfx.spell();
+      sfx.cue('breath');
       return;
     }
     if (br) {
@@ -1084,7 +1084,7 @@ function streetTick(e, d, cd) {
         p.struggle = 0;
         e.holdP = p;
         setS(e, 'hold');
-        sfx.grab();
+        sfx.cue('grabbed');
         say(
           p,
           G.mode === 'play' && isTouch() ? 'TAP TO BREAK FREE' : 'MASH TO BREAK FREE',

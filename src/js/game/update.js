@@ -5,6 +5,7 @@
 /* ================= world update ================= */
 function update() {
   G.t++;
+  from(null); // (each thing that's stepped says where it is: core/audio.js)
   if (G.banner > 0) G.banner--;
   else if (G.banner < 0) G.banner++;
   if (G.goT > 0 && !G.waveLive) G.goT--;
@@ -20,11 +21,20 @@ function update() {
   for (const p of PL) {
     if (p.parryT > 0) p.parryT--;
     if (p.chiT > 0) p.chiT--;
-    if (!p.out) upRunner(p);
+    if (!p.out) {
+      from(p);
+      upRunner(p);
+    }
   }
+  from(null);
   reviveTick();
   totemTick();
-  for (const e of G.ents) if (e.kind === 'ally') upAlly(e);
+  for (const e of G.ents)
+    if (e.kind === 'ally') {
+      from(e);
+      upAlly(e);
+    }
+  from(null);
   if (G.mode !== 'play' && G.mode !== 'den') return;
   // melee slots per target
   for (const p of PL) {
@@ -37,7 +47,12 @@ function update() {
   }
   const slowSkip = G.slowFoes > 0 && G.t % 2 === 1;
   if (G.slowFoes > 0) G.slowFoes--;
-  for (const e of G.ents) if (e.team === 1 && (!slowSkip || e.d.passive)) upEnemy(e);
+  for (const e of G.ents)
+    if (e.team === 1 && (!slowSkip || e.d.passive)) {
+      from(e);
+      upEnemy(e);
+    }
+  from(null);
   if (G.coop) teamTick();
   for (const e of G.ents) if (e.team === 0 && e.d && e.d.turret) turretTick(e); // a hacked turret
   for (const z of G.zaps) {
@@ -97,6 +112,7 @@ function update() {
   }
   G.ents = G.ents.filter(e => !e.gone);
   for (const pr of G.projs) {
+    from(pr);
     pr.x += pr.vx * (pr.team === 1 && G.slowFoes > 0 ? 0.5 : 1);
     pr.life--;
     if (pr.k === 'prop') {
@@ -250,6 +266,7 @@ function update() {
       break;
     }
   }
+  from(null);
   G.projs = G.projs.filter(p => p.life > 0);
   tickFx();
   for (const k of G.picks) {
@@ -392,6 +409,7 @@ function waves() {
       if (w.boss) {
         G.banner = -120;
         musicPlay('boss');
+        sfx.cue('boss');
         cutBoss(G.ents.find(e => e.team === 1 && e.d && e.d.boss && e.state !== 'dead'));
         if (PARTY.contract && PARTY.contract.key === 'ghost' && !PARTY.contract.failed) contractTick('ghost');
       }

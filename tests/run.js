@@ -112,6 +112,7 @@ const TESTS = [
   { file: 'docks', minPass: 40 },
   { file: 'shots', minPass: 34 },
   { file: 'heist', minPass: 65 },
+  { file: 'sound', minPass: 36 },
   { file: 'view3d', minPass: 12 },
   { file: 'campaign-bot', slow: true, retries: 2, expect: [/^WIN /m, /overlays ok/] },
   {

@@ -164,9 +164,11 @@ function flightUpdate() {
   flightPilot(v, F);
   flightGunner(v, F);
   for (const e of G.ents) {
+    from(e);
     if (e.air) flightFoe(e, v, F);
     if (e.flash > 0) e.flash--;
   }
+  from(null);
   flightShots(v, F);
   flightTowers(v, F);
   flightPickups(v);
@@ -432,7 +434,7 @@ function flightTowers(v, F) {
       if (t.lock >= 40 && !t.flak) {
         t.flak = { x: v.x, z: v.z, t: 34 };
         t.lock = 0;
-        sfx.clank();
+        sfx.cue('flak');
       }
     }
     if (t.flak && --t.flak.t <= 0) {
@@ -466,7 +468,11 @@ function flightFoe(e, v, F) {
     e.x += (G.camX + W - 90 - e.x) * 0.03;
     e.z += (clamp(v.z, 90, 210) - e.z) * 0.012 + Math.sin(e.t * 0.03) * 0.5;
     if (e.t % 70 === 0) for (const k of [-0.3, -0.15, 0, 0.15, 0.3]) flightAimed(e, v, 3.2, k, 8);
-    if (e.t % 160 === 80) flightShot(e.x - 30, e.z, -2, 0, 22, 'missile', true);
+    if (e.t % 160 === 80) {
+      from(e);
+      sfx.cue('missile');
+      flightShot(e.x - 30, e.z, -2, 0, 22, 'missile', true);
+    }
     return;
   }
   if (e.gun) {

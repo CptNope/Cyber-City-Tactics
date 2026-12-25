@@ -695,6 +695,13 @@ async function youtube() {
   // clips are cached in .work: YT_CLIPS=brawl,boss captures just those (run two at once on two cores),
   // YT_BUILD=1 skips capturing and builds from what's cached (with YT_THUMBS=1, only the thumbnails)
   const TMP = join(YT, '.work');
+  // a cached clip keeps the sounds it made: one from before a change to how they're logged is recorded again
+  const SOUND_V = 2,
+    soundOf = dir => {
+      const j = JSON.parse(readFileSync(join(dir, 'ev.json'), 'utf8'));
+      if (j.v !== SOUND_V) throw new Error(`${dir}: recorded with older sound; capture this clip again`);
+      return j.ev;
+    };
   const PICK = (process.env.YT_CLIPS || '').split(',').filter(Boolean);
   const BUILD_ONLY = !!process.env.YT_BUILD;
   mkdirSync(TMP, { recursive: true });
@@ -720,9 +727,25 @@ async function youtube() {
       window.__ev = [];
       window.__vt = 0;
       A.ac = { currentTime: 0, state: 'running', resume() {} };
-      A.tone = (f, d, type, v, slide) =>
-        __ev.push([__vt, 't', f, d, type || 'square', v || 0.06, slide || 0]);
-      A.noise = (d, v, cut) => __ev.push([__vt, 'n', d, v || 0.12, cut || 2400]);
+      // each sound with the side it came from, to be played again below
+      A.tone = (f, d, type, v, slide, wait) => {
+        const [pan, k] = A.where(A.at);
+        __ev.push([__vt + (wait || 0), 't', pan, f, d, type || 'square', (v || 0.06) * k, slide || 0]);
+      };
+      A.noise = (d, v, cut, hp, to, wait, q) => {
+        const [pan, k] = A.where(A.at);
+        __ev.push([
+          __vt + (wait || 0),
+          'n',
+          pan,
+          d,
+          (v || 0.12) * k,
+          cut || 2400,
+          hp || false,
+          to || 0,
+          q || 0
+        ]);
+      };
       A.muffle = () => {};
       // a set piece's bars, without the "press to skip" a player sees
       drawShotBars = () => {
@@ -770,7 +793,7 @@ async function youtube() {
       dir = join(TMP, name);
     if (PICK.length && !PICK.includes(name)) return; // another process captures this one
     if (BUILD_ONLY) {
-      clips[name] = { dir, frames, ev: JSON.parse(readFileSync(join(dir, 'ev.json'), 'utf8')) };
+      clips[name] = { dir, frames, ev: soundOf(dir) };
       return;
     }
     rmSync(dir, { recursive: true, force: true });
@@ -794,6 +817,8 @@ async function youtube() {
             if (__drive) __drive(i, k);
             else __cap.auto();
             stepOnce();
+            from(null);
+            if (!G.cut) footsteps();
             G.toasts = [];
           }
           return __cap.compose(cw, ch); // renders once
@@ -806,7 +831,7 @@ async function youtube() {
       );
     }
     clips[name] = { dir, frames, ev: await pg.evaluate(() => __ev) };
-    writeFileSync(join(dir, 'ev.json'), JSON.stringify(clips[name].ev));
+    writeFileSync(join(dir, 'ev.json'), JSON.stringify({ v: SOUND_V, ev: clips[name].ev }));
     console.log('youtube clip', name, frames);
   };
   await clip('brawl', 330, () =>
@@ -947,6 +972,40 @@ async function youtube() {
     G.banner = 0;
     G.tip = null;
   });
+  // the heist: one loads, the rest hold them off
+  await clip(
+    'vault',
+    105,
+    () => {
+      G.pendN = 4;
+      G.pendArch = ['samurai', 'mage', 'gunslinger', 'runner'];
+      heistStart('front', true);
+      document.getElementById('ov').style.display = 'none';
+      heistStage({ win: true });
+      heistGo();
+      const H = G.heist;
+      Object.assign(H, { bags: 3, val: 315, alarm: 3.3, load: 70 });
+      const at = [
+        [H.x - 10, LOADPAD.y],
+        [H.x + 74, 226],
+        [H.x - 84, 232],
+        [H.x + 40, 246]
+      ];
+      PL.forEach((p, i) => Object.assign(p, { x: at[i][0], y: at[i][1], inv: 0 }));
+      ['riot', 'sec', 'ninja', 'sec', 'riot'].forEach((k, i) => {
+        const e = spawnEnemy(k, i % 2 ? -1 : 1);
+        e.elite = null;
+        e.x = i % 2 ? 60 + i * 12 : W - 60 - i * 10;
+      });
+      G.fade = 0;
+      G.banner = 0;
+      G.texts = [];
+      G.tip = null;
+      H.openT = G.t - 90;
+    },
+    // the autopilot fights for everyone; then runner 1 is put back to work
+    `__cap.auto(); const p = PL[0]; Object.assign(p, { x: G.heist.x - 10, y: LOADPAD.y, state: 'idle', inv: 0, hp: p.maxHp, face: 1 }); for (const q in INP[0].held) INP[0].held[q] = false; for (const q in INP[0].pressed) INP[0].pressed[q] = false;`
+  );
   // the end: the ship goes down, and three suits go to jail
   const END = `if (!i && !k) { prefs.story = true; G.choices = { books: 'leak', voss: 'wipe' }; endingStart(true, () => {}); G.fade = 1; }`;
   const quay = () => {
@@ -1109,47 +1168,30 @@ async function youtube() {
     const ap = await page(320, 180);
     const wav = await ap.evaluate(
       async ([dur, events, song, endSong]) => {
-        prefs.music = false;
-        prefs.sound = false;
+        prefs.music = prefs.sound = true;
         const sr = 44100,
           ac = new OfflineAudioContext(2, Math.ceil(sr * (dur + 0.5)), sr);
-        A.ac = ac;
-        A.master = ac.createGain();
-        A.master.gain.value = 0.8;
-        A.master.connect(ac.destination);
-        const mus = ac.createGain();
-        mus.gain.value = 0.55;
-        mus.connect(ac.destination);
-        let last = -1;
+        A.build(ac);
+        A.echo('street', PLACES.street);
+        // the rain under it all
+        cityBuild();
+        SC.layers.rain.g.value = 0.11;
+        SC.layers.roof.g.value = 0.05;
+        SC.layers.hum.g.value = 0.014;
         for (const e of events) {
-          if (e[0] - last < 0.02 && e[1] === 'n') continue; // thin out stacked noise bursts
-          if (e[1] === 't') A.osc(A.master, e[2], e[0], e[3], e[4], e[5], e[6] || 0);
-          else A.nz(A.master, e[0], e[2], e[3], e[4]);
-          last = e[0];
+          const to = A.side(e[2]);
+          if (e[1] === 't') A.osc(to, e[3], e[0], e[4], e[5], e[6], e[7]);
+          else A.nz(to, e[0], e[3], e[4], e[5], e[6], e[7], e[8]);
         }
         // the music: one song for the action, the title theme under the end card, faded in and out
         const seq = (S, from, to, out) => {
           const spb = 60 / S.bpm / 4;
-          for (let st = 0, t = from; t < to; st++, t += spb) {
-            const s16 = st % 16,
-              bar = Math.floor(st / 16) % S.prog.length,
-              root = S.root + S.prog[bar];
-            const b = S.bass[s16];
-            if (b && b !== '.')
-              A.osc(out, midi(root - 12 + ({ r: 0, f: 7, o: 12 }[b] || 0)), t, spb * 1.7, 'triangle', 0.11);
-            const ar = S.arp[s16];
-            if (ar && ar !== '.') A.osc(out, midi(root + 12 + MINOR[+ar]), t, spb * 0.8, 'square', 0.022);
-            const L = S.lead[st % S.lead.length];
-            if (L && L !== '.') A.osc(out, midi(root + 24 + MINOR[+L]), t, spb * 2.2, 'square', 0.03);
-            if (S.kick[s16] === 'x') A.osc(out, 140, t, 0.14, 'sine', 0.35, -100);
-            if (S.snare[s16] === 's') A.nz(out, t, 0.12, 0.12, 1800);
-            if (S.hat[s16] === 'h') A.nz(out, t, 0.03, 0.04, 7000, true);
-          }
+          for (let st = 0, t = from; t < to; st++, t += spb) songStep(S, st, t, out, false);
         };
         const g1 = ac.createGain(),
           g2 = ac.createGain();
-        g1.connect(mus);
-        g2.connect(mus);
+        g1.connect(A.mus);
+        g2.connect(A.mus);
         const endAt = Math.max(0, dur - endSong);
         g1.gain.setValueAtTime(0, 0);
         g1.gain.linearRampToValueAtTime(1, 0.4);
@@ -1276,6 +1318,12 @@ async function youtube() {
       { clip: 'drive', from: 0, to: 75, cap: c1('Bike chases') },
       { clip: 'flight', from: 0, to: 75, cap: c1('VTOL runs') },
       { clip: 'stealth', from: 0, to: 60, cap: c1('Drone stealth') },
+      {
+        clip: 'vault',
+        from: 0,
+        to: 100,
+        cap: c1('The Kagemori heist', 'Take what you dare, then drive it home')
+      },
       { card: onlineCard(W1, H1, 'Couch or online.<br>One five-letter code.', 104), dur: 3.8 },
       {
         clip: 'finale',

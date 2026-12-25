@@ -339,8 +339,25 @@ function settingsHtml() {
       [true, 'On'],
       [false, 'Off']
     ]);
+  // one row for off and how loud; now: the setting as it stands
+  const vol = (k, now) =>
+    `<div class="seg" role="group">${[
+      ['off', 'Off'],
+      ['low', 'Quiet'],
+      ['mid', 'Normal'],
+      ['high', 'Loud']
+    ]
+      .map(([v, l]) => `<button data-a="pref:${k}:${v}" aria-pressed="${now === v}">${l}</button>`)
+      .join('')}</div>`;
   return `<div class="card"><p class="eyebrow">Settings</p><h2>Tune your rig</h2><div>
-  ${row('Sound effects', '', onoff('sound'))}${row('Music', 'Chiptune tracks for each district', onoff('music'))}
+  ${row('Sound effects', '', vol('vsfx', prefs.sound ? prefs.vsfx : 'off'))}
+  ${row('Music', 'Chiptune tracks for each district', vol('vmus', prefs.music ? prefs.vmus : 'off'))}
+  ${row(
+    'The city',
+    prefs.sound ? 'Rain, crowds, engines, sirens a few blocks away' : 'Off while sound effects are off',
+    vol('city', prefs.city)
+  )}
+  ${row('Mono sound', prefs.mono ? 'Everything in the middle' : 'Sounds come from the side they happen on', onoff('mono'))}
   ${row(
     'Graphics',
     prefs.gfx === 'auto'
@@ -407,6 +424,7 @@ function settingsHtml() {
       ['full', 'Full']
     ])
   )}
+  ${row('Captions', 'Writes warnings on the screen as they sound: alarms, sirens, crane loads, a grab to break', onoff('captions'))}
   ${row('High contrast', 'Brighter text and borders in menus, heavier outlines on every word in play', onoff('contrast'))}
   ${row('Colour-blind safe', 'Blue and orange for fair game and off-limits (with ✓ and ✕ on signs) instead of green and pink', onoff('cb'))}
   ${row(

@@ -409,7 +409,13 @@ ov.addEventListener('click', e => {
         raw = parts[2];
       const v = raw === 'true' ? true : raw === 'false' ? false : raw;
       if (k === 'music') setMusic(v);
-      else if (k === 'crew') {
+      else if (k === 'vsfx' || k === 'vmus') {
+        // off keeps the volume you had, for when it comes back on
+        const on = v !== 'off';
+        if (on) prefs[k] = v;
+        if (k === 'vmus') setMusic(on);
+        else prefs.sound = on;
+      } else if (k === 'crew') {
         prefs.crew = clamp(+v || 2, 2, MAX_RUNNERS); // the co-op crew size picked before a run
         G.pendN = 0;
       } else prefs[k] = v;
@@ -539,6 +545,7 @@ ov.addEventListener('click', e => {
     }
     case 'mute':
       prefs.sound = !prefs.sound;
+      A.mix();
       savePrefs();
       renderOv();
       break;

@@ -92,7 +92,7 @@ function nightHourStart(h) {
         h % 2 ? { kind: 'drum', x: x + 60, y: FY1 - 12, z: 0 } : clubProp(pick(CLUB_KINDS), x + 50, FY0 + 40)
       );
   }
-  if (H0.sweep) sfx.boom();
+  if (H0.sweep) sfx.cue('siren');
   musicPlay(H0.boss || H0.sweep ? 'boss' : h < 2 ? 'den' : 'd' + Math.min(4, h - 1));
   N.perk = h === 2 || h === 4 || h === 6;
 }

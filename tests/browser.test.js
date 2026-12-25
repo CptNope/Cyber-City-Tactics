@@ -69,6 +69,38 @@ const { pathToFileURL } = require('url');
         (await page.evaluate(() => G.mode)) === 'brief' || (await page.evaluate(() => G.mode)) === 'play',
         'a run starts'
       );
+      // the real sound graph, rendered offline: a punch on the left, then a pile-up
+      const snd = await page.evaluate(async () => {
+        const play = async fn => {
+          const ac = new OfflineAudioContext(2, 44100, 44100);
+          A.build(ac);
+          A.echo('tunnel', PLACES.tunnel);
+          fn();
+          A.at = null;
+          const b = await ac.startRendering(),
+            peak = c => b.getChannelData(c).reduce((m, v) => Math.max(m, Math.abs(v)), 0);
+          return [peak(0), peak(1)];
+        };
+        const left = await play(() => {
+            A.at = G.camX;
+            sfx.hit();
+          }),
+          many = await play(() => {
+            for (let i = 0; i < 12; i++) for (const k of ['boom', 'heavy', 'ko', 'shot']) sfx[k]();
+          });
+        prefs.mono = true;
+        const mono = await play(() => {
+          A.at = G.camX;
+          sfx.hit();
+        });
+        prefs.mono = false;
+        A.ac = A.end = A.wet = A.master = null;
+        A.pans = [];
+        return { left, many, mono };
+      });
+      ok(snd.left[0] > 0.02 && snd.left[0] > snd.left[1] * 1.8, 'a hit on the left is heard on the left');
+      ok(Math.max(...snd.many) > 0.2 && Math.max(...snd.many) <= 1, 'a dozen explosions at once never clip');
+      ok(Math.abs(snd.mono[0] - snd.mono[1]) < 0.001, 'mono sound is the same in both ears');
       ok(errs.length === 0, 'no errors on the modular page' + (errs.length ? ': ' + errs.join(' | ') : ''));
       await page.close();
     }

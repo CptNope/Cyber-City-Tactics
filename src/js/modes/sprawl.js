@@ -873,6 +873,7 @@ function worldTick() {
     if (w.copT <= 0) {
       const n = 1 + Math.floor(w.heat / 2);
       for (let i = 0; i < n; i++) spawnEnemy(copKind(w.heat, i), i % 2 ? -1 : 1);
+      sfx.cue('siren');
       w.copT = Math.round(Math.max(360, 1320 - w.heat * 180) * (anyHas('jam') ? 1.3 : 1));
       tip(
         'heat',

@@ -85,6 +85,7 @@ function comboBeat(src) {
 function hurt(t, dmg, dir, o) {
   o = o || {};
   if (t.state === 'dead' || t.inv > 0) return false;
+  from(t); // a hit is heard where it lands
   if (t.vault && !t.vaultDone) {
     // a vault doesn't break: you hack it, once the room is clear
     if (o.src && o.src.kind === 'player' && G.mode === 'play') {
@@ -1010,6 +1011,7 @@ function burst(x, y, z, col, n) {
 function explode(pr, o) {
   o = o || {};
   const big = !o.gun && pr.src && has(pr.src, 'over') ? 1.6 : 1;
+  from(pr);
   sfx.boom();
   G.shake = 7;
   burst(pr.x, pr.y, pr.z, '#ff6a3d', 18);

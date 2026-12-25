@@ -344,12 +344,12 @@ function heistAlarm(n) {
   if (now >= 5) {
     H.lockdown = HEIST.shutter;
     heistShout('LOCKDOWN · GET TO THE LIFT', '#ff3d4a');
-    sfx.boom();
+    sfx.cue('lockdown');
     musicPlay('boss');
     return;
   }
   G.flash = 0.2;
-  sfx.clank();
+  sfx.cue('alarm');
   heistShout('ALARM ' + now, '#ff3d4a');
   if (was < 1) musicPlay('d4');
 }
@@ -364,7 +364,7 @@ function vaultTick(H) {
     H.shut = true;
     H.load = 0;
     heistShout('THE VAULT IS SHUT', '#ff3d4a');
-    sfx.boom();
+    sfx.cue('shutter');
     G.shake = 8;
   }
   // guards: nobody at all while it's quiet, then more and harder ones at a time (you already met some of them

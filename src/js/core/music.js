@@ -137,6 +137,52 @@ function musicPlay(name) {
   M.step = 0;
   if (A.ac) M.next = A.ac.currentTime + 0.08;
 }
+/** One sixteenth of a song at time t, into `out`: the bass in the middle, the arpeggio stepping side to side. */
+function songStep(S, step, t, out, calm) {
+  const spb = 60 / S.bpm / 4,
+    st = step % 16,
+    root = S.root + S.prog[Math.floor(step / 16) % S.prog.length];
+  const b = S.bass[st];
+  if (b && b !== '.') {
+    const f = midi(root - 12 + ({ r: 0, f: 7, o: 12 }[b] || 0));
+    A.osc(out, f, t, spb * 1.7, 'triangle', 0.11);
+    if (!calm) A.osc(out, f * 2.005, t, spb * 0.9, 'sawtooth', 0.012); // a little edge, so small speakers have a bass line
+  }
+  const ar = S.arp[st];
+  if (ar && ar !== '.')
+    A.osc(
+      musicSide(out, st % 4 < 2 ? 0 : 1),
+      midi(root + 12 + MINOR[+ar]),
+      t,
+      spb * 0.8,
+      'square',
+      calm ? 0.014 : 0.022
+    );
+  const L = S.lead[step % S.lead.length];
+  if (!calm && L && L !== '.') {
+    const f = midi(root + 24 + MINOR[+L]);
+    A.osc(out, f, t, spb * 2.2, 'square', 0.026);
+    A.osc(musicSide(out, 1), f * 1.004, t + spb * 3, spb * 1.6, 'square', 0.007); // its echo, off to one side
+  }
+  if (!calm && S.kick[st] === 'x') A.osc(out, 150, t, 0.16, 'sine', 0.38, -112);
+  if (!calm && S.snare[st] === 's') {
+    A.nz(out, t, 0.14, 0.12, 1900);
+    A.osc(out, 190, t, 0.07, 'triangle', 0.06, -60);
+  }
+  if (S.hat[st] === 'h' && (!calm || st % 4 === 2))
+    A.nz(musicSide(out, 0), t, 0.03, st % 4 === 2 ? 0.045 : 0.03, 7000, true);
+}
+/** The left (0) or right (1) of a music bus, made the first time it's asked for. */
+function musicSide(out, right) {
+  if (prefs.mono || !A.ac.createStereoPanner) return out;
+  const k = right ? '_r' : '_l';
+  if (!out[k]) {
+    out[k] = A.ac.createStereoPanner();
+    out[k].pan.value = right ? 0.45 : -0.45;
+    out[k].connect(out);
+  }
+  return out[k];
+}
 function musicTick() {
   const a = A.ac;
   if (!a || !M.cur || !prefs.music) return;
@@ -144,24 +190,8 @@ function musicTick() {
   const spb = 60 / S.bpm / 4;
   if (M.next < a.currentTime - 0.2) M.next = a.currentTime + 0.05;
   while (M.next < a.currentTime + 0.15) {
-    const st = M.step % 16;
-    if (st === 0) M.calm = musicCalmNow();
-    const calm = M.calm,
-      bar = Math.floor(M.step / 16) % S.prog.length,
-      t = M.next,
-      root = S.root + S.prog[bar],
-      out = A.mus;
-    const b = S.bass[st];
-    if (b && b !== '.')
-      A.osc(out, midi(root - 12 + ({ r: 0, f: 7, o: 12 }[b] || 0)), t, spb * 1.7, 'triangle', 0.11);
-    const ar = S.arp[st];
-    if (ar && ar !== '.')
-      A.osc(out, midi(root + 12 + MINOR[+ar]), t, spb * 0.8, 'square', calm ? 0.014 : 0.022);
-    const L = S.lead[M.step % S.lead.length];
-    if (!calm && L && L !== '.') A.osc(out, midi(root + 24 + MINOR[+L]), t, spb * 2.2, 'square', 0.03);
-    if (!calm && S.kick[st] === 'x') A.osc(out, 140, t, 0.14, 'sine', 0.35, -100);
-    if (!calm && S.snare[st] === 's') A.nz(out, t, 0.12, 0.12, 1800);
-    if (S.hat[st] === 'h' && (!calm || st % 4 === 2)) A.nz(out, t, 0.03, 0.04, 7000, true);
+    if (M.step % 16 === 0) M.calm = musicCalmNow();
+    songStep(S, M.step, M.next, A.mus, M.calm);
     M.next += spb;
     M.step++;
   }
@@ -170,5 +200,5 @@ setInterval(musicTick, 25);
 function setMusic(on) {
   prefs.music = on;
   savePrefs();
-  if (A.mus) A.mus.gain.value = on ? 0.55 : 0;
+  A.mix();
 }
