@@ -1227,7 +1227,8 @@ function revive(q, h) {
   if (h) say(h, 'GOT YOU', '#7dffb0', 60, 50, true);
 }
 function clampX(p) {
-  if (G.den || (G.world && !G.dun)) p.x = clamp(p.x, G.camX + 10, Math.min(curS().len - 10, G.camX + W - 10));
+  if (G.den || (G.world && !G.dun) || shiftOn())
+    p.x = clamp(p.x, G.camX + 10, Math.min(curS().len - 10, G.camX + W - 10));
   else p.x = clamp(p.x, G.camX + 10, G.camX + W - 10);
 }
 function respawn(p) {

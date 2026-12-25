@@ -70,7 +70,7 @@ function drawRideCar(e) {
     down = e.state === 'down',
     L = 30,
     spin = (e.walk || 0) * 0.22;
-  if (e.inv > 0 && !down && (G.t >> 2) % 2) return;
+  if (e.inv > 0 && !down && blinkOff()) return;
   shadow(sx, e.y, 34 * VEH_SCALE);
   ctx.save();
   ctx.translate(sx, gy);
@@ -134,7 +134,7 @@ function drawBike(e) {
     gy = e.y - e.z,
     down = e.state === 'dead' || e.state === 'down',
     col = (e.pal && e.pal.acc) || '#ff3d8b';
-  if (e.inv > 0 && !down && (G.t >> 2) % 2) return; // blinks with its rider while they're briefly safe
+  if (e.inv > 0 && !down && blinkOff()) return; // blinks with its rider while they're briefly safe
   shadow(sx, e.y, 20);
   ctx.save();
   ctx.translate(sx, down ? e.y : gy);
@@ -298,6 +298,15 @@ function drawDriveHud() {
     ctx.lineTo(px + 3, by - 3);
     ctx.fill();
   }
+  // the ghost's place on the line, and how far off it you are
+  if (GHOST.e) {
+    const gx = bx + bw * clamp(GHOST.e.x / J.len, 0, 1),
+      gap = ghostGap();
+    ctx.fillStyle = '#9fe9ff';
+    ctx.fillRect(gx - 1, by - 2, 2, 10);
+    txt(fmtGap(gap), bx + bw - 2, by + 19, 11, gap <= 0 ? '#7dffb0' : '#ff8a5c', 'right');
+  }
+  drawGhostTag();
   for (let i = 0; i < 3; i++)
     for (let j = 0; j < 2; j++) {
       ctx.fillStyle = (i + j) % 2 ? '#efe9ff' : '#0b0812';

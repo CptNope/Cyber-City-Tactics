@@ -427,7 +427,7 @@ function camera() {
   const minX = Math.min(...a.map(p => p.x)),
     maxX = Math.max(...a.map(p => p.x));
   let target = Math.min((minX + maxX) / 2 - W * 0.42, minX - 14);
-  if (G.den || (G.world && !G.dun)) {
+  if (G.den || (G.world && !G.dun) || shiftOn()) {
     G.camX += (clamp(target, 0, Math.max(0, S.len - W)) - G.camX) * 0.12;
     return;
   }

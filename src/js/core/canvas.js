@@ -50,6 +50,7 @@ function lerpRender(a) {
     };
   for (const e of G.ents) mix(e);
   for (const q of G.projs) mix(q);
+  if (G.drive && GHOST.e) mix(GHOST.e);
   const cam = G.camX;
   if (G.pcamX !== undefined && Math.abs(cam - G.pcamX) < 40) G.camX = G.pcamX + (cam - G.pcamX) * a;
   try {
@@ -153,6 +154,7 @@ function fit() {
   cvs.width = Math.round(cw * dpr);
   cvs.height = Math.round(ch * dpr);
   SCALE = cvs.width / W;
+  if (typeof PHOTO !== 'undefined') PHOTO.dirty = 4; // resizing wipes the canvas: photo mode draws again
 }
 addEventListener('resize', fit);
 addEventListener('orientationchange', () => setTimeout(fit, 120));

@@ -233,12 +233,12 @@ The next wave, picked from what playing the shipped systems turned up. Every ite
 
 ### Modes
 - [x] ~~**Roguelite run.**~~ Shipped as the Gauntlet: every district in a random order with a random mutator, one life, a perk after each boss, foes scaled by depth, G-XXXX seeds, a gauntlet of the day, a score and two feats.
-- [ ] **Boss rush (S).** Every boss back to back, with a perk between each, on a timer. Unlocked by finishing the campaign; best times saved per difficulty.
-- [ ] **Photo mode (S).** Promoted from the parking lot: pause, free the camera across the street, hide the HUD, pick a filter (neon, noir, VHS), and save the picture. Uses the downloads path that Save backup uses.
+- [x] **Boss rush (S).** Every boss back to back, with a perk between each, on a timer. Unlocked by finishing the campaign; best times saved per difficulty. *Built: README › Boss rush.*
+- [x] **Photo mode (S).** Promoted from the parking lot: pause, free the camera across the street, hide the HUD, pick a filter (neon, noir, VHS), and save the picture. Uses the downloads path that Save backup uses. *Built: README › Photo mode.*
 
 ### Online and sharing
 - [ ] **Leaderboard snapshots (M).** Moved here from above: an optional, opt-in way to compare daily and weekly scores with friends, for example a share code that encodes your score and seed so others can verify it.
-- [ ] **Ghost runs (M).** The daily challenge records your runner's position each step (small, and it doesn't depend on the game replaying exactly the same); share the code and a friend races your ghost, drawn as a translucent runner.
+- [x] **Ghost runs (M).** The daily challenge records your runner's position each step (small, and it doesn't depend on the game replaying exactly the same); share the code and a friend races your ghost, drawn as a translucent runner. *Built on the driving jobs rather than the daily challenge: a race needs a road.*
 - [ ] **Spectate (M).** A third browser joins an online room as a watcher, drawing the host's snapshots without sending buttons. Needs the host to hold two peer connections.
 
 ### Presentation
@@ -270,7 +270,7 @@ The wave after Horizon two's open items (which stay where they are). Release wor
 - [ ] **Street-level life (M).** *(Onlookers who film the fight and run from explosions, parked cars, awnings, fire escapes and cables are in.)* Still to come: cars that take a dent, a dog that barks at you. Bring the sky traffic and billboards down into a landscape view.
 - [x] ~~**Light you can see (M).**~~ Shipped: cones and pools of light under the lamps, and a wet road that mirrors the whole street, fighters and signs included, at full quality.
 - [ ] **Camera choices (S).** *(A camera that moves in on the fight, with Close and Wide in Settings, is in.)* Still to come: a classic side view, or a higher brawler angle, plus a "steady camera" switch for anyone the push-ins bother, separate from reduced motion.
-- [ ] **Photo mode in 3D (S).** The Horizon two item, now with a free camera that orbits the frozen fight, depth of field, and the neon, noir and VHS filters.
+- [x] **Photo mode in 3D (S).** The Horizon two item, now with a free camera that orbits the frozen fight, depth of field, and the neon, noir and VHS filters. *Built, with soft focus above and below the fight.*
 - [ ] **Signature moves as keyframed animation (M).** Pile drivers, grand slams and boss finishers as authored clips (three.js `AnimationMixer`) blended over the game's pose for those moments. Faces get a blink and a grimace on hits.
 - [x] ~~**Breakables in pieces (S).**~~ Shipped: crates, drums, bins and vending machines burst into tumbling pieces, and heavy blows kick chips off the road (`render/r3street.js`).
 - [ ] **3D boss entrances and endings (M).** Camera cuts and a slow orbit for each boss's name card, and the four epilogues staged in 3D on the place they talk about.
@@ -284,7 +284,7 @@ The wave after Horizon two's open items (which stay where they are). Release wor
 ### Content
 - [ ] **A seventh district: the Kagemori Docks (L).** A container port at night, made for 3D: cranes swinging loads, stacks to climb, a ship to board, forklift drivers who join the fight, and a boss who fights from a crane cab.
 - [ ] **A parkour job (M).** A rooftop chase after a courier: jump the gaps, slide under signs, and tackle them before they reach the drop.
-- [ ] **Night Shift (S).** Endless survival on a Sprawl block until dawn, with a cop sweep at 3 a.m.
+- [x] **Night Shift (S).** Endless survival on a Sprawl block until dawn, with a cop sweep at 3 a.m. *Built, with a searchlight to stay out of.*
 
 ### Accessibility
 - [ ] **The 3D view under the accessibility settings (S).** Check colour-blind and high-contrast modes against the neon rim light, the effects and the signs, and keep 3D readable with bloom off.

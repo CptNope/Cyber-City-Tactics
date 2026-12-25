@@ -199,6 +199,7 @@ function r3Size() {
 // Where the camera stands this frame: framed on the middle lane under the view's centre, shaken with the 2D
 // screen shake, pushed in a little for boss intros and cutscenes
 function r3Camera(shx, shy) {
+  if (photoOn()) return photoCam(); // photo mode's own camera (ui/photo.js)
   const cam = R3.cam,
     tx = G.camX + W / 2 + shx,
     tz = zOf(R3_MIDY),
@@ -273,7 +274,7 @@ function r3Render(shx, shy) {
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.clearRect(0, 0, cvs.width, cvs.height);
   ctx.setTransform(SCALE, 0, 0, SCALE, 0, 0);
-  r3Vignette();
+  if (!photoOn()) r3Vignette();
   r3Overlays();
   ctx.setTransform(SCALE, 0, 0, SCALE, 0, 0);
 }
@@ -292,12 +293,13 @@ function r3Overlays() {
     drawStealthCones();
   }
   if (G.hazard && r3Affine(G.camX + W / 2, R3_MIDY)) drawHazard();
+  if (shiftOn() && G.night.light && r3Affine(G.night.light.x, G.night.light.y)) drawNightLight();
   for (const k of G.picks) if (r3Affine(k.x, k.y)) drawPick(k);
   for (const p of G.projs) if (r3Affine(p.x, p.y)) drawProj(p);
   for (const o of G.props) if (!R3_PROPS[o.kind] && r3Affine(o.x, o.y)) drawProp(o.kind, o.x - G.camX, o.y);
   for (const e of G.ents) {
     if (fogAlpha(e) <= 0 || !r3Affine(e.x, e.y)) continue;
-    if (cl(e)) continue;
+    if (cl(e) || photoOn()) continue; // a photo has no health bars or markers
     if (e.team === 1 && (e.dazeUntil > G.t || reeling(e)) && dazed(e)) drawDaze(e);
     if (e.state === 'held' && e.heldBy) drawStruggle(e);
     if (e.team === 1 && e.curseT > G.t && e.state !== 'dead') drawCurse(e);
@@ -333,6 +335,8 @@ function r3Overlays() {
   r3Affine(G.camX + W / 2, R3_MIDY);
   drawBeams();
   for (const e of G.ents) if (e.d && e.d.dragon && e.br) drawBreath(e);
+  ctx.globalAlpha = 1;
+  if (photoOn()) return;
   drawCompare();
   drawRevive();
   ctx.globalAlpha = 1;

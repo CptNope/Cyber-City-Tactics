@@ -702,7 +702,7 @@ const R3_ANIM = {
 function r3PlaceBeast(o, e) {
   const dead = e.state === 'dead',
     fa = fogAlpha(e),
-    blink = (e.inv > 0 && e.state !== 'down' && (G.t >> 2) % 2) || (dead && e.t > 40 && (G.t >> 2) % 2),
+    blink = (e.inv > 0 && e.state !== 'down' && blinkOff()) || (dead && e.t > 40 && blinkOff()),
     passive = e.d && e.d.passive,
     gone = dead && passive && e.t > 40,
     sc = ((e.d && e.d.scale) || e.scale || 1) * (e.mini ? 0.7 : 1),

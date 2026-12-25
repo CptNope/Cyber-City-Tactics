@@ -269,7 +269,7 @@ function drawHudTop() {
           (G.wd.street.event ? ' · ' + EVENTS[G.wd.street.event].name.toUpperCase() : '') +
           (G.wd.turf && !G.wd.street.event ? ' · ' + FACTIONS[G.wd.turf].name.toUpperCase() + ' TURF' : '')
       : G.arena
-        ? 'WAVE ' + G.awave
+        ? arenaLines().l1
         : G.training
           ? 'TRAINING'
           : G.den
@@ -278,8 +278,9 @@ function drawHudTop() {
   let line2 = null,
     col2 = '#efe9ff';
   if (G.arena) {
-    line2 = 'SCORE ' + G.score.toLocaleString();
-    col2 = '#ffc63d';
+    const A0 = arenaLines();
+    line2 = A0.l2;
+    col2 = A0.c2;
   } else if (G.training) {
     line2 = ARCH[PL[0].arch].name.toUpperCase();
     col2 = '#a79dc2';
@@ -338,7 +339,7 @@ function drawHudTop() {
   ctx.restore();
   if (G.coop && !inBand) {
     const s =
-      (G.arena ? 'WAVE ' + G.awave + ' · ' : G.den ? 'THE DEN' : '') +
+      (G.arena ? arenaLines().l1 + ' · ' : G.den ? 'THE DEN' : '') +
       (line2 || '') +
       (PL.length >= 3
         ? (line2 || G.den || G.arena ? '  ·  ' : '') + '¥' + PARTY.creds + '  ·  MED ' + PARTY.med
@@ -348,6 +349,21 @@ function drawHudTop() {
 }
 // day and night on the street: a cold wash at night with a pool of light around each runner, a warm one by day
 function drawTimeOfDay() {
+  if (shiftOn()) {
+    // the small hours press in, then the last hour turns from violet to gold
+    const k = nightDawnK(G.night);
+    ctx.fillStyle = `rgba(6,8,32,${0.2 * (1 - k)})`;
+    ctx.fillRect(0, 0, W, H);
+    if (k > 0) {
+      const g = ctx.createLinearGradient(0, 0, 0, H);
+      g.addColorStop(0, `rgba(255,140,90,${0.3 * k})`);
+      g.addColorStop(0.6, `rgba(255,190,130,${0.14 * k})`);
+      g.addColorStop(1, `rgba(120,90,160,${0.1 * k})`);
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, W, H);
+    }
+    return;
+  }
   if (!G.world || !G.wd || G.dun || evOn('blackout')) return;
   const w = G.wd,
     left = phaseLeft(w),
@@ -450,7 +466,7 @@ function drawHud() {
           : G.drive || G.stealth || G.flight
             ? S.name.toUpperCase()
             : G.arena
-              ? 'WAVE ' + G.awave
+              ? arenaLines().big
               : 'DISTRICT ' + (G.stage + 1) + ' — ' + S.name.toUpperCase(),
       sub = G.dun
         ? 'Room ' + (G.dun.room + 1) + ' of ' + G.dun.rooms
@@ -459,9 +475,7 @@ function drawHud() {
           : G.drive || G.stealth || G.flight
             ? S.sub
             : G.arena
-              ? G.awave % 5 === 0
-                ? 'Boss wave'
-                : S.name
+              ? arenaLines().sub
               : S.sub;
     txt(big, W / 2, 122, 30, '#efe9ff', 'center');
     ctx.font = '12px "Chakra Petch", sans-serif';
@@ -735,6 +749,9 @@ function textPx(t) {
   return t.big ? 22 : t.sm ? 12 : 16;
 }
 function render() {
+  const photo = photoOn();
+  if (photo && PHOTO.dirty <= 0 && !R3.pending) return; // a frozen picture is only drawn again when something changed
+  if (photo) PHOTO.dirty--;
   ctx.setTransform(SCALE, 0, 0, SCALE, 0, 0);
   if (!G.bg) G.bg = genBg(STAGES[0], 1000);
   let shx = 0,
@@ -743,14 +760,15 @@ function render() {
     shx = rand(-G.shake, G.shake) * 0.6;
     shy = rand(-G.shake, G.shake) * 0.6;
   }
-  if (G.kick && !RM && prefs.shake) shx += G.kick; // the jolt of a hit, the way it travelled
+  if (photo) shx = shy = 0;
+  else if (G.kick && !RM && prefs.shake) shx += G.kick; // the jolt of a hit, the way it travelled
   // street fights in 3D (render/r3d.js) when the device can; the HUD below is the same either way
   const r3 = r3On();
   R3.on = r3;
   if (R3.shown !== r3) r3Show(r3);
   if (r3) {
     r3Render(shx, shy);
-    return renderHud(true);
+    return photo ? photoDevelop(true) : renderHud(true);
   }
   if (BAND > 0) drawSkyBand();
   ctx.save();
@@ -762,11 +780,15 @@ function render() {
     drawStealthCones();
   } else {
     drawBg();
-    if (G.drive) drawRoad();
+    if (G.drive) {
+      drawRoad();
+      drawGhost();
+    }
     if (G.flight) G.flight.roof ? drawRoof() : drawTowers();
   }
   if (G.dun && G.dun.b.type === 'club') drawDanceFloor();
   if (G.hazard) drawHazard();
+  drawNightLight();
   for (const k of G.picks) drawPick(k);
   const list = G.ents.map(e => ({ e, y: e.y }));
   for (const p of G.projs) list.push({ proj: p, y: p.y });
@@ -819,7 +841,9 @@ function render() {
       if (o.e.kind === 'player' && marked(o.e)) drawMark(o.e);
       if (o.e.team === 1 && o.e.healT > 0 && o.e.state !== 'dead') drawHealing(o.e);
       if (o.e.kind === 'player' && o.e.trail && o.e.trail !== 'none') drawTrail(o.e);
-      if (o.e.team === 1 && !cl && !o.e.air) drawFoeBar(o.e);
+      if (photo) {
+        // a photo has no health bars
+      } else if (o.e.team === 1 && !cl && !o.e.air) drawFoeBar(o.e);
       else if (o.e.kind === 'ally') drawAllyBar(o.e);
       ctx.globalAlpha = 1;
     }
@@ -833,8 +857,10 @@ function render() {
   drawBeams();
   for (const e of G.ents) if (e.d && e.d.dragon && e.br) drawBreath(e);
   drawFx();
-  drawCompare();
-  drawRevive();
+  if (!photo) {
+    drawCompare();
+    drawRevive();
+  }
   // particles: fast ones are drawn as short motion streaks, slow ones as chips
   const streaks = !lowFx();
   ctx.lineCap = 'round';
@@ -855,13 +881,17 @@ function render() {
     }
   }
   ctx.globalAlpha = 1;
-  for (const t of G.texts) {
+  for (const t of photo ? [] : G.texts) {
     ctx.globalAlpha = Math.min(1, t.life / 12);
     txt(t.s, t.x - G.camX, t.y - t.z, textPx(t), t.c, 'center');
   }
   ctx.globalAlpha = 1;
   drawRain();
   ctx.restore();
+  if (photo) {
+    if (BOT > 0) drawGroundBand();
+    return photoDevelop(false);
+  }
   renderHud(false);
 }
 // Everything drawn over the street in screen space: bands, the HUD, cutscene bars, flashes and fades

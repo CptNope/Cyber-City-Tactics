@@ -143,6 +143,7 @@ function startDrive(id, coop) {
     G.ents.push(p);
   }
   if (J.car) carSeat();
+  ghostStart(G.drive.id); // modes/ghost.js
   makeRain(S.rain || S.weather === 'sleet');
   G.fade = 1;
   G.banner = 150;
@@ -228,6 +229,7 @@ function driveUpdate() {
     for (const p of a) p.x = clamp(p.x, G.camX + 16, G.camX + W - 40);
     G.ddist = Math.min(1, Math.max(...a.map(p => p.x)) / J.len);
   }
+  ghostTick();
   G.ents = G.ents.filter(e => e.kind === 'player' || e.x > G.camX - 260);
   // the finish line, or the clock running out
   if (!D.done && G.ddist >= 1) driveEnd(true);
@@ -917,6 +919,7 @@ function driveFinish() {
     pay,
     karma,
     best,
+    ghost: ghostFinish(D.win, best),
     coop: G.coop,
     take: jobTake()
   };
@@ -962,9 +965,12 @@ function jobsHtml() {
     .join('');
   return `<div class="card"><p class="eyebrow">Jobs · Juno's side work</p><h2>Jobs</h2>
     <p>Quick jobs that aren't a brawl. Pay and gear from a job can be banked to your campaign or Sprawl save afterwards.</p>
+    ${G.ghostPre ? ghostBoardHtml() : ''}
     <h3>Driving</h3>
     <p style="font-size:13px">Each runner gets a bike: <b>hold right to throttle</b>, left to brake, up and down to change lanes. Punch and kick riders alongside you, shoot what's ahead (or behind), <b>dodge for nitro</b> and <b>jump over oil</b>. Stay off the civilian cars, and watch for the Kagemori Interceptor on the last stretch.</p>
     ${drive}
+    ${G.ghostPre ? '' : ghostBoardHtml()}
+    <div class="row"><button class="btn sm ghost" data-a="ghosttog" aria-pressed="${prefs.ghosts !== false}">${prefs.ghosts !== false ? 'Your best run rides with you: on' : 'Your best run rides with you: off'}</button></div>
     <h3>Drone stealth</h3>
     <p style="font-size:13px">Each runner flies a drone through a corp floor. <b>Stay out of the light cones</b>: cameras sweep from the ceiling and guards see ahead of them. Walls only open at their vents and lasers blink on and off. <b>Punch</b> hacks the terminal, <b>kick</b> fires a shock dart (only works from behind; dart the job's target for a bonus), <b>dodge</b> cloaks for a moment. <b>Overwatch co-op</b> keeps runner 2 off the floor with a reticle: punch loops a camera or laser, kick pings a noise that pulls guards over. Get seen too long and the alarm goes up; three alarms and the floor locks down.</p>
     ${stealth}
@@ -985,5 +991,6 @@ function driveOverHtml() {
       <div class="item"><div><div class="nm">Interceptor</div></div><div class="acts">${r.boss ? (r.win ? 'Wrecked (+¥150)' : 'Wrecked') : 'Got away'}</div></div>
       <div class="item"><div><div class="nm">Paid</div></div><div class="acts" style="color:var(--gold)">¥${r.pay || 0}${r.karma ? ` · ${r.karma} karma` : ''}</div></div>
     </div>
+    ${ghostOverHtml(r)}
     ${jobEndHtml(r.take, '<button class="btn" data-a="driveagain">Ride it again</button>')}</div>`;
 }

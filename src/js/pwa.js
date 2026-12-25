@@ -269,6 +269,13 @@ function pwaShortcut() {
     } catch (err) {}
     return;
   }
+  // a friend's ghost: the Jobs board, with the race on top
+  if (qs.has('ghost') && ghostFromLink(qs)) {
+    try {
+      history.replaceState(null, '', location.pathname);
+    } catch (err) {}
+    return;
+  }
   const go = qs.get('go');
   const to = { daily: 'arenapick', arena: 'arenapick', sprawl: 'worldpick', codex: 'codex' }[go];
   if (!to) return;

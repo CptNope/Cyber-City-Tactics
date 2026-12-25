@@ -2,6 +2,21 @@
  * Every menu button: one click handler keyed by data-a attributes.
  * Loaded as a classic script: every file shares one global scope, in the order listed in index.html. */
 'use strict';
+/** Copy text and say so on the button that asked. */
+function copyText(t, id, yes, no) {
+  const say = s => {
+    const b = document.getElementById(id);
+    if (b) b.textContent = s;
+  };
+  try {
+    navigator.clipboard.writeText(t).then(
+      () => say(yes),
+      () => say(no)
+    );
+  } catch (err) {
+    say(no);
+  }
+}
 ov.addEventListener('pointerdown', e => {
   if (e.target.closest && e.target.closest('#hkBtn') && G.hack) {
     e.preventDefault();
@@ -202,8 +217,59 @@ ov.addEventListener('click', e => {
       keep = false;
       break;
     }
+    case 'rushpick':
+    case 'nightpick':
+      setMode(a);
+      keep = false;
+      break;
+    case 'rush1':
+    case 'rush2':
+      rushStart(a === 'rush2');
+      keep = false;
+      break;
+    case 'night1':
+    case 'night2':
+      nightStart(a === 'night2');
+      keep = false;
+      break;
+    case 'rushagain':
+    case 'nightagain':
+      G.pendDiff = G.diff;
+      if (a === 'rushagain') rushStart(G.coop);
+      else nightStart(G.coop);
+      keep = false;
+      break;
+    case 'photo':
+      photoOpen();
+      keep = false;
+      break;
+    case 'ph':
+      photoAct(arg, parts[2]);
+      break;
+    case 'ghostgo':
+      ghostRace();
+      keep = false;
+      break;
+    case 'ghostseed': {
+      const inp = document.getElementById('ghostCode');
+      G.ghostErr = !ghostTake(inp && inp.value);
+      renderOv();
+      break;
+    }
+    case 'ghostdrop':
+      G.ghostPre = null;
+      renderOv();
+      break;
+    case 'ghosttog':
+      prefs.ghosts = prefs.ghosts === false;
+      savePrefs();
+      renderOv();
+      break;
+    case 'copyghost':
+      copyText(ghostLink(), 'ghostBtn', 'Copied', 'This browser won’t let the game copy');
+      break;
     case 'copyshare': {
-      const t = G.mode === 'gauntover' ? gauntShareLine() : shareLine(),
+      const t = shareLine(),
         btn = document.getElementById('copyBtn');
       const done = ok => {
         if (btn) btn.textContent = ok ? 'Copied' : 'Select the text above to copy';
@@ -235,7 +301,8 @@ ov.addEventListener('click', e => {
         pk.go();
         sfx.level();
         setMode('play');
-        nextArenaWave();
+        if (rushOn()) rushNext();
+        else if (!shiftOn()) nextArenaWave();
       }
       keep = false;
       break;

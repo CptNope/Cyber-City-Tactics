@@ -34,6 +34,8 @@ function modesHtml() {
     sw = store.load('cs_world'),
     best = (store.load('cs_arena') || [])[0],
     dy = thisDay(),
+    nb = (store.load('cs_night') || {}).best,
+    rb = Object.values(rushBests()).sort((a, b) => a.t - b.t)[0],
     row = (a, name, what, note) =>
       `<button class="mode" data-a="${a}"><b>${name}</b><span>${what}</span>${note ? `<i>${note}</i>` : ''}</button>`;
   return `<div class="card"><h2>Game modes</h2><div class="modes">
@@ -41,6 +43,8 @@ function modesHtml() {
     ${row('worldpick', 'The Sprawl', 'An open street of fourteen doors. Raid gangs and corps, win turf, run from the cops.', sw && sw.wd ? `Saved on block ${sw.wd.level}` : '')}
     ${row('arenapick', 'Arena', `Endless waves, a perk every third. Today's daily: ${esc(MODS[dy.mod].name)}.`, best && best.score ? `Best score ${Number(best.score).toLocaleString()}` : '')}
     ${row('gauntpick', 'Gauntlet', 'Every district in a random order, on one life.', '')}
+    ${row('nightpick', 'Night Shift', 'Hold one block from 10 PM to dawn. The cops sweep it at 3 AM.', nb ? (nb.dawn ? 'Held until dawn' : 'Best shift ended at ' + esc(nb.clock)) : '')}
+    ${row('rushpick', 'Boss rush', 'All six bosses back to back, against the clock.', rushOpen() ? (rb ? `Best time ${fmtSplit(rb.t)}` : '') : 'Finish the campaign to unlock it')}
     ${row('jobs', 'Jobs', 'Ride a bike through traffic, fly a drone past the guards, or take a VTOL over the skyline.', '')}
     </div><div class="row"><button class="btn ghost" data-a="back2title">Back</button></div></div>`;
 }
@@ -100,6 +104,11 @@ function renderOv() {
   if (m === 'stealthover') h = stealthOverHtml();
   if (m === 'gauntpick') h = gauntPickHtml();
   if (m === 'gauntover') h = gauntOverHtml();
+  if (m === 'rushpick') h = rushPickHtml();
+  if (m === 'rushover') h = rushOverHtml();
+  if (m === 'nightpick') h = nightPickHtml();
+  if (m === 'nightover') h = nightOverHtml();
+  if (m === 'photo') h = photoHtml();
   if (m === 'flightover') h = flightOverHtml();
   if (m === 'online' || m === 'netwait' || m === 'netmenu' || m === 'netlost' || m === 'nethub')
     h = netHtml(m);
@@ -143,7 +152,7 @@ function renderOv() {
     <h3>Best runs</h3>${scoreTable()}</div>`;
   }
   if (m === 'perk') {
-    h = `<div class="card"><p class="eyebrow">${gauntOn() ? `Gauntlet · ${G.gaunt.i} of ${G.gaunt.order.length} cleared · next: ${esc(STAGES[G.gaunt.order[G.gaunt.i]].name)}` : `Arena · wave ${G.awave} cleared · score ${G.score.toLocaleString()}`}</p><h2>Pick a perk</h2>
+    h = `<div class="card"><p class="eyebrow">${gauntOn() ? `Gauntlet · ${G.gaunt.i} of ${G.gaunt.order.length} cleared · next: ${esc(STAGES[G.gaunt.order[G.gaunt.i]].name)}` : rushOn() ? `Boss rush · ${esc(DEF[RUSH[G.rush.i]].name)} down · ${fmtSplit(G.rush.t)} · next: ${esc(DEF[RUSH[G.rush.i + 1]].name)}` : shiftOn() ? `Night Shift · ${nightClock(G.night)}` : `Arena · wave ${G.awave} cleared · score ${G.score.toLocaleString()}`}</p><h2>Pick a perk</h2>
     <div class="list">${G.perks
       .map(id => {
         const pk = PERKS.find(x => x.id === id);
@@ -170,12 +179,12 @@ function renderOv() {
     <div class="row"><button class="btn" data-a="go">Take the job</button><button class="btn ghost" data-a="sheet">Character</button>${G.briefFromDen && !gauntOn() ? '<button class="btn ghost" data-a="notyet">Not yet</button>' : ''}</div></div>`;
   }
   if (m === 'sheet') {
-    h = `<div class="card"><p class="eyebrow">${G.ret === 'brief' ? 'Before the job' : G.ret === 'den' ? 'The Den' : G.ret === 'perk' ? 'Arena · between waves' : G.arena ? 'Paused · arena wave ' + G.awave : G.world ? 'The Sprawl · block ' + G.wd.level : 'Paused · district ' + (G.stage + 1)}</p><h2>Runners</h2>${charHtml()}${G.ret === 'play' && !G.arena ? jobHtml(PARTY.contract) : ''}
+    h = `<div class="card"><p class="eyebrow">${G.ret === 'brief' ? 'Before the job' : G.ret === 'den' ? 'The Den' : G.arena ? (G.ret === 'perk' ? 'Before the next fight · ' : 'Paused · ') + arenaLines().where : G.world ? 'The Sprawl · block ' + G.wd.level : 'Paused · district ' + (G.stage + 1)}</p><h2>Runners</h2>${charHtml()}${G.ret === 'play' && !G.arena ? jobHtml(PARTY.contract) : ''}
     <div class="row"><button class="btn" data-a="close">${G.ret === 'play' ? 'Back to the fight' : G.ret === 'perk' ? 'Back to the perks' : 'Done'}</button></div></div>`;
   }
   if (m === 'pause') {
-    h = `<div class="card"><p class="eyebrow">Paused · ${G.world ? 'the Sprawl · block ' + G.wd.level + ' · heat ' + G.wd.heat : G.training ? 'training step ' + (G.tstep + 1) + ' of ' + TRAIN.length : G.arena ? 'arena wave ' + G.awave + ' · score ' + G.score.toLocaleString() : G.den ? 'the Den' : 'district ' + (G.stage + 1)} · ${DIFF[G.diff].name}${G.ng && !G.arena ? ' NG+' + G.ng : ''}</p><h2>Catch your breath</h2>${G.den || G.arena ? '' : jobHtml(PARTY.contract)}
-    <div class="row"><button class="btn" data-a="resume">Resume</button><button class="btn ghost" data-a="sheet">Character</button>${G.world && G.wd && !G.dun ? '<button class="btn ghost" data-a="map">Block map</button>' : ''}${netHost() ? '' : crewBtns()}${G.training ? '<button class="btn ghost" data-a="skipstep">Skip this step</button>' : ''}<button class="btn ghost" data-a="settings">Settings</button><button class="btn ghost" data-a="quit">${G.training ? 'Leave training' : 'Quit to title'}</button></div>${helpHtml()}</div>`;
+    h = `<div class="card"><p class="eyebrow">Paused · ${G.world ? 'the Sprawl · block ' + G.wd.level + ' · heat ' + G.wd.heat : G.training ? 'training step ' + (G.tstep + 1) + ' of ' + TRAIN.length : G.arena ? arenaLines().where : G.den ? 'the Den' : 'district ' + (G.stage + 1)} · ${DIFF[G.diff].name}${G.ng && !G.arena ? ' NG+' + G.ng : ''}</p><h2>Catch your breath</h2>${G.den || G.arena ? '' : jobHtml(PARTY.contract)}
+    <div class="row"><button class="btn" data-a="resume">Resume</button><button class="btn ghost" data-a="sheet">Character</button>${G.world && G.wd && !G.dun ? '<button class="btn ghost" data-a="map">Block map</button>' : ''}${netHost() ? '' : crewBtns()}${NET.live ? '' : '<button class="btn ghost" data-a="photo">Photo mode</button>'}${G.training ? '<button class="btn ghost" data-a="skipstep">Skip this step</button>' : ''}<button class="btn ghost" data-a="settings">Settings</button><button class="btn ghost" data-a="quit">${G.training ? 'Leave training' : 'Quit to title'}</button></div>${helpHtml()}</div>`;
   }
   if (m === 'npc') h = npcHtml(G.npc);
   if (m === 'settings') h = settingsHtml();
@@ -243,6 +252,10 @@ function renderOv() {
       'arenaover',
       'gauntpick',
       'gauntover',
+      'rushpick',
+      'rushover',
+      'nightpick',
+      'nightover',
       'trainpick',
       'trained',
       'bcard',
@@ -251,7 +264,7 @@ function renderOv() {
       'codex'
     ].includes(m)
   ) {
-    const f = ov.querySelector(m === 'modes' ? '.mode' : '.btn');
+    const f = ov.querySelector('.btn.go') || ov.querySelector(m === 'modes' ? '.mode' : '.btn');
     if (f) f.focus({ preventScroll: true });
   }
   padRestoreFocus();
@@ -606,7 +619,8 @@ function togglePause() {
   if (G.mode === 'play' || G.mode === 'den') {
     G.ret = G.mode;
     setMode('pause');
-  } else if (G.mode === 'pause' || (G.mode === 'sheet' && (G.ret === 'play' || G.ret === 'den')))
+  } else if (G.mode === 'photo') photoClose();
+  else if (G.mode === 'pause' || (G.mode === 'sheet' && (G.ret === 'play' || G.ret === 'den')))
     setMode(G.ret);
   else if (G.mode === 'npc') setMode('den');
   else if (G.mode === 'bcard' || G.mode === 'safe') setMode('play');

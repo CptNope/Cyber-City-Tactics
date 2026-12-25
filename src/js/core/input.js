@@ -702,6 +702,7 @@ function pollPads() {
     }
     // Menus: navigate with the D-pad or stick (held directions repeat), A to pick, B to go back.
     if (!ACTIVE() && G.mode !== 'hack') {
+      if (G.mode === 'photo') photoPad(gp);
       const dir = ['up', 'down', 'left', 'right'].find(d => st[d]);
       const nav = PAD.nav[gp.index] || (PAD.nav[gp.index] = { dir: null, next: 0 });
       if (!dir) nav.dir = null;
