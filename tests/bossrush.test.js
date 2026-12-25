@@ -23,7 +23,7 @@ const guard = () => {
 const drop = e => A.kill(e, 1, {});
 
 /* ---------- boss rush ---------- */
-ok(new Set(A.RUSH).size === 6 && A.RUSH.every(k => A.DEF[k].boss), 'six different bosses');
+ok(new Set(A.RUSH).size === 7 && A.RUSH.every(k => A.DEF[k].boss), 'seven different bosses');
 ok(
   A.RUSH.every((k, i) => A.STAGES[i].waves.some(w => w.boss && w.spawn.includes(k))),
   'each on the street the campaign puts them on'
@@ -58,10 +58,10 @@ A.togglePause();
 const held = G.rush.t;
 steps(120);
 ok(G.mode === 'pause' && G.rush.t === held, 'and stops with the game paused');
-ok(/boss rush · 1 of 6/.test(els.ov._h), 'the pause screen says where you are');
+ok(/boss rush · 1 of 7/.test(els.ov._h), 'the pause screen says where you are');
 A.togglePause();
 const seen = [];
-for (let n = 0; n < 6; n++) {
+for (let n = 0; n < 7; n++) {
   for (let i = 0; i < 400 && !boss(); i++) {
     guard();
     if (G.mode === 'perk') click('perk:' + G.perks[0]);
@@ -75,6 +75,7 @@ for (let n = 0; n < 6; n++) {
   __PL()[0].hp = 10;
   G.slow = 0;
   drop(b);
+  if (b.kind === 'rook') drop(b); // the crane came down; now the man
   steps(4);
   if (n === 0) {
     ok(minion.state === 'dead', "a boss's people go down with them");
@@ -87,16 +88,16 @@ for (let n = 0; n < 6; n++) {
 }
 ok(
   seen.join() === A.RUSH.map((k, i) => k + '@' + i).join(),
-  'all six in order, each on their own street: ' + seen.join(' ')
+  'all seven in order, each on their own street: ' + seen.join(' ')
 );
 for (let i = 0; i < 400 && G.mode === 'play'; i++) step(1);
-ok(G.mode === 'rushover' && G.rushres.win && G.rushres.best, 'six down: it is over, and a best time');
+ok(G.mode === 'rushover' && G.rushres.win && G.rushres.best, 'seven down: it is over, and a best time');
 const best = A.store.load('cs_rush').best['1'];
-ok(best && best.t === G.rushres.t && best.splits.length === 6, 'the time and its splits are kept');
+ok(best && best.t === G.rushres.t && best.splits.length === 7, 'the time and its splits are kept');
 ok(!!L().feats.rush, 'the feat is earned');
-ok(/all six bosses in/.test(A.shareLine()), 'and there is a line to share');
+ok(/all seven bosses in/.test(A.shareLine()), 'and there is a line to share');
 click('rushagain');
-ok(A.rushOn() && G.rush.ref && G.rush.ref.length === 6, 'the next run races the best splits');
+ok(A.rushOn() && G.rush.ref && G.rush.ref.length === 7, 'the next run races the best splits');
 for (let i = 0; i < 200 && !boss(); i++) step(1);
 G.rush.t = best.splits[0] + 600;
 guard();
@@ -114,7 +115,7 @@ ok(/No time on/.test(els.ov._h), 'each difficulty keeps its own time');
 click('rush2');
 ok(A.rushOn() && G.coop && !G.rush.ref && A.rushKey() === '2c', 'co-op keeps its own too');
 A.store.set('cs_rush', {
-  best: { 1: 'x', '9z': { t: 1, splits: [] }, 0: { t: 50, splits: [50] } },
+  best: { 1: 'x', '9z': { t: 1, splits: [] }, 0: { t: 50, splits: [1, 2, 3, 4, 5, 6, 50] } },
   runs: 'q'
 });
 ok(Object.keys(A.rushBests()).join() === '0', 'a damaged record is ignored, not trusted');

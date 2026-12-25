@@ -46,7 +46,7 @@ It's plain JavaScript with no framework and no runtime dependencies, split into 
 ## At a glance
 
 - **In 3D:** a tilted three-quarter camera over neon low-poly streets, wet roads that pour every sign's colour back at you, rain, fog and bloom, built with three.js. The districts, the Den, the Sprawl and its buildings, driving jobs, flights over the skyline, the rooftop fights and the drone stealth jobs are all 3D, with 3D hounds, mechs, drones, a dragon and a VTOL. Settings → View switches back to the original flat art.
-- **Six districts, six bosses**, from the Gutter King under the dead monorail to Mother Vesper's ghoul night market and the Black ICE inside the corp's network.
+- **Seven districts, seven bosses**, from the Gutter King under the dead monorail to Mother Vesper's ghoul night market, the Black ICE inside the corp's network, and a harbormaster who fights from the cab of his crane.
 - **Two choices that change the ending.** Sell the books or leak them. Wipe the core or keep the key.
 - **The Sprawl:** an open-world street of doors to crack. Corps and gangs are fair game; families and corner shops aren't, and the city remembers. Cops, heat, street cred, a black-market trader and a 60-slot stash.
 - **A real RPG under it:** karma levels, five skill trees, cyberware, spells, 70+ feats, legendaries and a Codex of lore to piece together.
@@ -113,7 +113,7 @@ To play locally, run `npm start` (no install needed) and open the URL it prints.
 ## Game modes
 
 ### Campaign
-Six districts, each with waves of enemies, a side contract from the fixer, and a boss:
+Seven districts, each with waves of enemies, a side contract from the fixer, and a boss:
 
 | # | District | Boss |
 |---|---|---|
@@ -123,6 +123,9 @@ Six districts, each with waves of enemies, a side contract from the fixer, and a
 | 4 | Undercity Market | Mother Vesper |
 | 5 | Kagemori Arcology | Director Voss |
 | 6 | Kagemori Host (inside the Matrix) | Black ICE |
+| 7 | Kagemori Docks | Harbormaster Rook |
+
+**The Kagemori Docks** close the campaign: a container port at night, then the deck of the *Kagemori Maru*. Crane loads come down where a shadow has been growing, and they flatten foes as readily as you. Forklifts line up, honk and ram everything in their lane; wreck one and the driver jumps off fighting. **Harbormaster Rook** starts in the cab of his crane, out of reach until his hook comes down and jams in the deck. Take enough off him and the crane comes down too, with him climbing out of it.
 
 Between districts you walk **the Den**, a street hub where you talk to the locals:
 
@@ -175,7 +178,7 @@ Every district of the campaign in a random order, each with a random mutator (Gl
 Hold one Sprawl block from 10 PM until dawn: about six minutes, three lives, a street that scrolls both ways, and a different crowd every hour. Gangs first, ghouls at midnight, the Gutter King at one, then a **police sweep at 3 AM** under a helicopter's searchlight: stay out of the light, or more of them come. Vending machines come back every hour, and you pick a perk at midnight, two and four. Your best shift is kept on the device. Feat: *Graveyard Shift* (see the dawn).
 
 ### Boss rush
-Finish the campaign and all six bosses line up back to back, each on their own street, with a perk between each. The clock only runs while a boss is up. Best times are kept per difficulty, solo and co-op apart, and every kill shows how far you are from your best run's split. Feat: *Back to Back*.
+Finish the campaign and all seven bosses line up back to back, each on their own street, with a perk between each. The clock only runs while a boss is up. Best times are kept per difficulty, solo and co-op apart, and every kill shows how far you are from your best run's split. Feat: *Back to Back*.
 
 ### Photo mode
 **Pause → Photo mode** freezes the fight and hands you the camera: drag to look around, pinch or scroll to close in, Shift-drag or two fingers to slide. Pick a look (Neon, Noir or VHS), soft focus and a caption, then save the picture (at least 1,920 pixels across) or share it. Keys: arrows look, WASD slides, + and − close in, Esc goes back. On a controller, the right stick looks and the triggers close in.
@@ -346,7 +349,7 @@ Summoned spirits and drones don't replace a companion you've hired from Kit; the
 
 **Weapon trails.** Next to the coats, pick a trail: a streak of light behind every punch, kick and swing. *Spark* (your first parry), *Neon* (a 25-hit combo), *Ember* (beat the Hollow Saint), *Black ICE* (beat Black ICE), *Lantern* (find every lore shard) and *Wyrmfire* (slay Ssareth). Trails switch off in the light graphics mode.
 
-**Coats.** Pick a coat for each runner on the start screen. You start with your signature colors, and feats unlock seven more: Chrome, Neon Fang, Ember, Black ICE, Most Wanted, Prime Gold and Lantern-bearer.
+**Coats.** Pick a coat for each runner on the start screen. You start with your signature colors, and feats unlock eight more: Chrome, Hi-Vis, Neon Fang, Ember, Black ICE, Most Wanted, Prime Gold and Lantern-bearer.
 
 ### Attributes
 Each level gives **2 attribute points** and **1 skill point**.

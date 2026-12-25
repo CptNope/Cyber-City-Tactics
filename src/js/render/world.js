@@ -67,10 +67,11 @@ function drawBg() {
       ctx.fill();
     }
   }
+  if (S.docks) drawDocksBack(S, base, cx); // render/docks.js
   for (const b of B.near) {
     const x = b.x - cx * 0.55;
     if (x > W + 60 || x + b.w < -60) continue;
-    if (!S.tunnel) {
+    if (!S.tunnel && !S.docks) {
       ctx.fillStyle = lite ? S.near : GR.near;
       ctx.fillRect(x, base - b.h, b.w, b.h + 2);
       ctx.fillStyle = 'rgba(255,255,255,.05)';
@@ -189,6 +190,7 @@ function drawBg() {
   ctx.lineTo(W, 212.5);
   ctx.stroke();
   ctx.globalAlpha = 1;
+  if (S.docks) drawDeck(base);
   if (S.tunnel) {
     ctx.strokeStyle = '#3a4a40';
     ctx.lineWidth = 2;

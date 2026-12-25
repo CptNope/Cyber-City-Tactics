@@ -30,6 +30,9 @@ function resetWorld() {
   for (const p of PL) p.club = null; // a street weapon stays on the street it was found on
   LATER.length = 0; // team-ups and thorns queued in the last scene stay there
   G.hazard = null;
+  G.load = null; // a crane load, and the wreck of Rook's crane, stay on the Docks
+  G.loadT = undefined;
+  G.wreck = null;
   G.drive = null;
   G.stealth = null;
   G.flight = null;

@@ -1,5 +1,5 @@
 /* Cyber City Tactics · src/js/modes/bossrush.js
- * Boss rush: the campaign's six bosses back to back, each on their own street, against the clock. A perk and a
+ * Boss rush: the campaign's seven bosses back to back, each on their own street, against the clock. A perk and a
  * patch-up between each. Finishing the campaign unlocks it. The best time is kept per difficulty, solo and
  * co-op apart, with a split for every boss, so each kill says how far ahead of your best run you are.
  *
@@ -8,7 +8,7 @@
  * frames never cost time. arenaTick() and arenaOver() hand over to rushTick() and rushEnd() while it's on.
  * Loaded as a classic script after arena.js: every file shares one global scope. */
 'use strict';
-const RUSH = ['troll', 'blade', 'saint', 'vesper', 'archmage', 'blackice']; // each on the street of STAGES[i]
+const RUSH = ['troll', 'blade', 'saint', 'vesper', 'archmage', 'blackice', 'crane']; // each on the street of STAGES[i]
 const rushOn = () => !!(G.arena && G.rush);
 const rushOpen = () => !!LEG.feats.win;
 const rushKey = () => G.diff + (G.coop ? 'c' : '');
@@ -25,7 +25,14 @@ function rushBests() {
   if (rec && isObj(rec.best))
     for (const k of Object.keys(rec.best)) {
       const b = rec.best[k];
-      if (/^[0-2]c?$/.test(k) && isObj(b) && b.t > 0 && Array.isArray(b.splits)) out[k] = b;
+      if (
+        /^[0-2]c?$/.test(k) &&
+        isObj(b) &&
+        b.t > 0 &&
+        Array.isArray(b.splits) &&
+        b.splits.length === RUSH.length
+      )
+        out[k] = b; // a time from when there were six bosses isn't comparable
     }
   return out;
 }
@@ -44,8 +51,8 @@ function rushStart(coop) {
   setMode('play');
   tip(
     'rush',
-    'Boss rush: six bosses, one clock. It only runs while a boss is up. Spend your points from CHAR first.',
-    'Boss rush: six bosses, one clock. It only runs while a boss is up. Press C to spend your points first.'
+    'Boss rush: seven bosses, one clock. It only runs while a boss is up. Spend your points from CHAR first.',
+    'Boss rush: seven bosses, one clock. It only runs while a boss is up. Press C to spend your points first.'
   );
   return true;
 }
@@ -70,7 +77,7 @@ function rushStreet(i) {
   );
   spawnPassive('vend', W * 0.3, 182);
   G.fade = 1;
-  musicPlay('d' + Math.min(i, 5));
+  musicPlay('d' + i);
 }
 function rushNext() {
   const R = G.rush;
@@ -135,7 +142,7 @@ function rushEnd(win) {
   store.set('cs_rush', { best, runs: (rec.runs || 0) + 1 });
   logRun(
     'Boss rush',
-    win ? 'All six down' : 'Fell to ' + DEF[RUSH[Math.max(0, R.i)]].name,
+    win ? 'All seven down' : 'Fell to ' + DEF[RUSH[Math.max(0, R.i)]].name,
     win ? fmtSplit(R.t) : R.splits.length + ' of ' + RUSH.length
   );
   if (win) feat('rush');
@@ -152,7 +159,7 @@ function rushPickHtml() {
     b1 = best[G.pendDiff],
     b2 = best[G.pendDiff + 'c'];
   if (!rushOpen())
-    return `<div class="card"><h2>Boss rush</h2><p>Six bosses, one clock. Finish the campaign once and it opens.</p>
+    return `<div class="card"><h2>Boss rush</h2><p>Seven bosses, one clock. Finish the campaign once and it opens.</p>
     <div class="row"><button class="btn" data-a="${store.load('cs_save3') ? 'cont' : 'pick'}">${store.load('cs_save3') ? 'Continue the campaign' : 'Start a campaign'}</button><button class="btn ghost" data-a="modes">Back</button></div></div>`;
   return `<div class="card"><h2>Boss rush</h2>
     <p>${RUSH.map(k => esc(DEF[k].name)).join(', ')}. Back to back, each on their own street, three lives, a perk between each. The clock only runs while a boss is up.</p>
@@ -165,7 +172,7 @@ function rushShareLine() {
   const r = G.rushres || { splits: [] },
     how = `${DIFF[G.diff].name}, ${G.coop ? 'co-op' : 'solo'}`;
   return r.win
-    ? `Cyber City Tactics boss rush: all six bosses in ${fmtSplit(r.t)} (${how}). Beat it: ${HOME}`
+    ? `Cyber City Tactics boss rush: all seven bosses in ${fmtSplit(r.t)} (${how}). Beat it: ${HOME}`
     : `Cyber City Tactics boss rush: ${r.splits.length} of ${RUSH.length} bosses down in ${fmtSplit(r.t)} (${how}). ${HOME}`;
 }
 function rushOverHtml() {
@@ -180,7 +187,7 @@ function rushOverHtml() {
     return `<div class="item"><div><div class="nm">${esc(DEF[k].name)}</div><div class="ds">${s === undefined ? (i === r.i && !r.win ? 'You fell here' : 'Not reached') : 'took ' + own}</div></div><div class="acts">${s === undefined ? '' : `<b>${fmtSplit(s)}</b>${gap === null ? '' : ` <span style="color:${gap <= 0 ? 'var(--ok)' : 'var(--neon)'}">${fmtGap(gap)}</span>`}`}</div></div>`;
   }).join('');
   return `<div class="card"><h1>${r.win ? fmtSplit(r.t) : r.splits.length + ' of ' + RUSH.length}</h1>
-    <p>${r.win ? `All six bosses down on ${DIFF[G.diff].name}.${r.best ? ' Your best time yet.' : r.prev ? ` Your best is ${fmtSplit(r.prev.t)}.` : ''}` : `${esc(DEF[RUSH[r.i]].name)} put you down.${r.prev ? ` Your best full run is ${fmtSplit(r.prev.t)}.` : ''}`}</p>
+    <p>${r.win ? `All seven bosses down on ${DIFF[G.diff].name}.${r.best ? ' Your best time yet.' : r.prev ? ` Your best is ${fmtSplit(r.prev.t)}.` : ''}` : `${esc(DEF[RUSH[r.i]].name)} put you down.${r.prev ? ` Your best full run is ${fmtSplit(r.prev.t)}.` : ''}`}</p>
     <div class="row"><button class="btn" data-a="rushagain">Run it again</button><button class="btn ghost" data-a="rushpick">Change setup</button><button class="btn ghost" data-a="quit">Title</button></div>
     <div class="list">${rows}</div>
     ${statsHtml()}

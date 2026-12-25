@@ -58,6 +58,10 @@ Base numbers before scaling (see below). Bosses enrage at half health.
 | `dragon` | Ssareth | 1500 | 20 | 62 | 0.55 | 80 | boss, heavy | Ssareth, who lights the way. On the ground it claws and sweeps its tail; in the air you can only shoot it, cast at it or jump-kick it, while |
 | `vesper` | Mother Vesper | 280 | 14 | 26 | 1.05 | 60 | boss, drain | Mother Vesper steps into mist and reforms behind you mid-swing. Roll as the fog closes in, and remember she drinks from every hit. Once angr |
 | `archmage` | Director Voss | 270 | 13 | 24 | 0.8 | 100 | boss, ranged:hex3, teleport | Director Voss teleports and fires hexes, five at a time when enraged. |
+| `docker` | Docker | 36 | 8 | 24 | 0.88 | 72 | thrower | Rook's night crew. Big swings, hard hats, and they'll pick up anything lying around. |
+| `forklift` | Forklift | 64 | 13 | 26 | 1.15 | 90 | forklift, heavy | Lines up, honks and rams everything in its lane, then stalls. Wreck it and the driver gets off fighting. |
+| `crane` | Harbormaster Rook | 330 | 17 |  | 1.5 | 96 | boss, crane, heavy | The hook of Rook's crane: out of reach until it drops and jams. |
+| `rook` | Harbormaster Rook | 330 | 16 | 32 | 0.9 | 74 | boss, charge, grab | Rook on foot, once the crane is down. The same entity and health bar as `crane`. |
 
 ## Fireteams
 
@@ -119,3 +123,7 @@ A foe's health and damage are its `DEF` numbers multiplied together:
 | Street | 0.75 | 0.7 | 1.25 | 0.03 | 0.9 | Softer hits, fewer elites. For learning the streets. |
 | Runner | 1 | 1 | 1 | 0.08 | 1 | The intended run. Elites show up from the start. |
 | Prime | 1.35 | 1.35 | 0.8 | 0.16 | 1.3 | Faster, tougher, meaner. Elites everywhere, and they hit hard. |
+
+## Rook's crane
+
+`craneTick()` in game/docks.js. The entity is the hook, and `e.cs` is what it's doing: `hunt` (high up, following a runner), `aim` (42 steps over its spot), `fall`, `stuck` (150 steps, the only time it takes full damage), `rise`, `wind` and `sweep` (a whole lane), `crew` (two dockers in a container). He picks a drop or a sweep once per attack. At 55% health, or on any hit that would have killed it, `craneFall()` turns the same entity into `rook`, so there is one health bar and never a moment without a boss.

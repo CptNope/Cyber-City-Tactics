@@ -42,7 +42,7 @@ function r3FightWant() {
     if (e.x < G.camX - 8 || e.x > G.camX + W + 8) continue;
     foes++;
     // something big or up in the air needs headroom
-    if (e.big || e.air || (e.d && (e.d.dragon || e.d.mech))) max = Math.min(max, 1.15);
+    if (e.big || e.air || (e.d && (e.d.dragon || e.d.mech || e.d.crane))) max = Math.min(max, 1.15);
     const far = Math.max(lo0 - e.x, e.x - hi0, 0);
     // whoever is close, whoever runs the fight, and whoever is about to shoot stays in the picture
     if (far < 200 || (e.d && e.d.boss) || e.state === 'shoot' || e.state === 'cast') {

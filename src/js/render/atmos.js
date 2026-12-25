@@ -294,7 +294,7 @@ function litFigures() {
       e.state === 'dead' ||
       e.veh ||
       e.drone ||
-      (e.d && (e.d.fly || e.d.passive || e.d.dragon)) ||
+      (e.d && (e.d.fly || e.d.passive || e.d.dragon || e.d.crane || e.d.forklift)) ||
       e.cloaked
     )
       continue;

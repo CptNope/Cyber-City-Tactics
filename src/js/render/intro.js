@@ -13,6 +13,8 @@ const EPITHET = {
   vesper: 'Buys what Kagemori throws away. Sells it back',
   archmage: 'Kagemori security director. Owns the street, the cops and the sky',
   blackice: 'Lethal countermeasure. It does not negotiate',
+  crane: 'Runs the port from forty meters up',
+  rook: 'Out of the cab. Out of patience',
   avatar: 'What Project LANTERN was built to wake',
   dragon: 'Who lights the way',
   interceptor: 'Kagemori closes the causeway. This is the door'

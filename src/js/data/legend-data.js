@@ -134,6 +134,13 @@ const BEST = {
     'Rigger drones keep their distance and shoot. Jump-kick them out of the air. Short one out and PUNCH beside it to hack it.',
   turret:
     'Sentry turrets hold the back wall of black sites and precincts. Get out of their lane, or short one out and hack it.',
+  docker:
+    "Rook's night crew. Big swings, hard hats, and they'll pick up anything lying around. Leave one under a falling crane load.",
+  forklift:
+    'It lines up, honks and rams everything in its lane, friends included. Step aside, then hit it while it stalls. Wreck it and the driver gets off fighting.',
+  crane:
+    "Harbormaster Rook's crane. You can't touch the hook until it comes down. Step out of the ring, then hit it while it's jammed in the deck.",
+  rook: 'Harbormaster Rook, out of the cab. He charges the length of the deck and grabs what he catches. Angry, he slams the ground: jump the shockwaves.',
   blackice: 'Black ICE fires lane-wide beams. Change lanes or roll, then hit the core while it vents.',
   troll:
     "The Gutter King. Huge hits and ground slams once he's angry. Jump the shockwaves, and don't stand still in front of him: he grabs, and it takes a lot of mashing to get loose.",
@@ -273,6 +280,8 @@ const FEATS = [
   { id: 'b_saint', name: 'Ash to Ash', desc: 'Beat the Hollow Saint.', lp: 15, leg: 'maul' },
   { id: 'b_vesper', name: 'Closing Time', desc: 'Beat Mother Vesper.', lp: 15, leg: 'vfang' },
   { id: 'b_archmage', name: 'Hostile Takeover', desc: 'Beat Director Voss.', lp: 15, leg: 'smartlink' },
+  { id: 'b_rook', name: 'Man Overboard', desc: 'Beat Harbormaster Rook.', lp: 15 },
+  { id: 'crush', name: 'Handle With Care, Then Drop', desc: 'Get a foe flattened by a crane load.', lp: 10 },
   { id: 'b_blackice', name: 'Defragmented', desc: 'Delete Black ICE.', lp: 15, leg: 'iceshard' },
   { id: 'win', name: 'Legend of the Sprawl', desc: 'Finish the campaign.', lp: 30 },
   { id: 'prime', name: 'Prime Time', desc: 'Finish the campaign on Prime.', lp: 40 },
@@ -322,7 +331,7 @@ const FEATS = [
   { id: 'w25', name: 'Gladiator', desc: 'Reach Arena wave 25.', lp: 25, stat: 'wave', n: 25 },
   { id: 'daily', name: 'Daily Grind', desc: 'Play a daily challenge.', lp: 5 },
   { id: 'gaunt3', name: 'Run the Gauntlet', desc: 'Clear three districts in one Gauntlet run.', lp: 10 },
-  { id: 'rush', name: 'Back to Back', desc: 'Beat all six bosses in one boss rush.', lp: 25 },
+  { id: 'rush', name: 'Back to Back', desc: 'Beat all seven bosses in one boss rush.', lp: 25 },
   { id: 'dawn', name: 'Graveyard Shift', desc: 'Hold the block until dawn in Night Shift.', lp: 20 },
   { id: 'tail', name: 'Chasing Tail Lights', desc: 'Beat a friend’s ghost on a driving job.', lp: 10 },
   { id: 'photo', name: 'Say Neon', desc: 'Save a picture in photo mode.', lp: 5 },

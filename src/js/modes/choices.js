@@ -103,8 +103,14 @@ function endingText(done) {
       "The books burned Kagemori in public, and the back door burned them in private. Pixel's running Voss's old keys like a landlord now. The corp will rebuild; they always do. But for a while, the street owns the tower."
   };
   const t = E[b + ':' + v];
-  if (t) return t + (done ? '' : ' Some of her nodes are still running, but that is Kagemori’s problem now.');
+  const boat = 'The Kagemori Maru is on the bottom of the bay with Rook’s crane on top of it. ';
+  if (t)
+    return (
+      boat + t + (done ? '' : ' A few crates went out on the forklifts, but somebody else can chase those.')
+    );
   return done
-    ? "Her nodes are crashed and the ICE is slag. Voss is gone for good this time, scattered across a thousand dead servers. Kagemori's stock dropped forty points before lunch. Nice work."
-    : "The ICE is down and Voss is scattered across a thousand dead servers. Some of her nodes are still running, but that's Kagemori's problem now.";
+    ? boat +
+        "The ICE is slag, Voss is scattered across a thousand dead servers, and nothing they built got out. Kagemori's stock dropped forty points before lunch. Nice work."
+    : boat +
+        "The ICE is slag and Voss is scattered across a thousand dead servers. A few crates went out on the forklifts, but that's somebody else's problem now.";
 }

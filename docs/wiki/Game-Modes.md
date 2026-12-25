@@ -81,7 +81,7 @@ A roguelite run on the campaign's own districts (modes/gauntlet.js). `gauntPlan(
 
 ## Boss rush
 
-The campaign's six bosses back to back, each on their own street, against a clock (modes/bossrush.js). Finishing the campaign unlocks it. It borrows the Arena's rules, so `G.arena` is set; `arenaCrew()` builds the party for all three, and `arenaLines()` is what each calls itself in the HUD, the banner and the pause menu.
+The campaign's seven bosses back to back, each on their own street, against a clock (modes/bossrush.js). Finishing the campaign unlocks it. It borrows the Arena's rules, so `G.arena` is set; `arenaCrew()` builds the party for all three, and `arenaLines()` is what each calls itself in the HUD, the banner and the pause menu.
 
 - `G.rush = { i, t, splits, ref }`. `t` counts game steps while a boss is up, so menus, perk picks and slow frames never cost time.
 - `ref` holds the splits of the best run on this difficulty (solo and co-op apart), so every kill shows the gap.

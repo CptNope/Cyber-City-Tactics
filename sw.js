@@ -10,7 +10,7 @@
  */
 
 /* BUILD:MANIFEST */
-const VERSION = '31ae48bddeaf';
+const VERSION = '7c69bdb27063';
 const PRECACHE = [
   './',
   'index.html',
@@ -45,6 +45,7 @@ const PRECACHE = [
   'src/js/game/allies.js',
   'src/js/game/crew.js',
   'src/js/game/enemies.js',
+  'src/js/game/docks.js',
   'src/js/game/update.js',
   'src/js/modes/sprawl.js',
   'src/js/modes/blackmarket.js',
@@ -75,6 +76,7 @@ const PRECACHE = [
   'src/js/render/facility.js',
   'src/js/render/air.js',
   'src/js/render/world.js',
+  'src/js/render/docks.js',
   'src/js/render/sprawl.js',
   'src/js/render/hud.js',
   'src/js/render/r3d.js',
@@ -83,6 +85,7 @@ const PRECACHE = [
   'src/js/render/r3fx.js',
   'src/js/render/r3world.js',
   'src/js/render/r3street.js',
+  'src/js/render/r3docks.js',
   'src/js/ui/attract.js',
   'src/js/ui/screens.js',
   'src/js/ui/overlay.js',

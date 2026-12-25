@@ -63,6 +63,13 @@ function upEnemy(e) {
     if (e.t > (e.unit && !e.revived && unitMedic(e) ? 420 : 70)) e.gone = true;
     return;
   }
+  // the Docks' machines run their own step, whatever has just hit them (game/docks.js)
+  if (e.d.crane) return craneTick(e, e.d.cool * (e.coolMul || 1));
+  if (e.d.forklift) {
+    if (e.inv > 0) e.inv--;
+    if (e.stunT > 0) e.stunT--;
+    return forkTick(e, e.d.cool * (e.coolMul || 1));
+  }
   if (e.inv > 0 && (e.state === 'down' || e.state === 'hurt')) e.inv--; // a release's grace runs out on the floor too
   if (e.state === 'down') {
     if (e.t > 58 && (e.z === 0 || (e.d.fly && e.t > 80))) {
@@ -387,7 +394,7 @@ function upEnemy(e) {
   }
   if (
     e.enraged &&
-    (e.kind === 'troll' || e.kind === 'saint' || e.kind === 'avatar') &&
+    (e.kind === 'troll' || e.kind === 'saint' || e.kind === 'avatar' || e.kind === 'rook') &&
     e.cool <= 0 &&
     ady < 40 &&
     adx < 200 &&

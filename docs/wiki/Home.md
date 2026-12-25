@@ -8,7 +8,7 @@ A neon brawler RPG for one to four players, couch or online, that runs in any br
 mindmap
   root((Cyber City Tactics))
     Modes
-      Campaign: six districts
+      Campaign: seven districts
       The Sprawl: open world
       Arena: endless waves
       Jobs: drive, drone, flight

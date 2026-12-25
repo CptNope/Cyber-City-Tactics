@@ -1,5 +1,5 @@
 /* Cyber City Tactics · src/js/data/content.js
- * Runner palettes and coats, every enemy and boss definition (DEF), the six districts (STAGES), the Den and
+ * Runner palettes and coats, every enemy and boss definition (DEF), the seven districts (STAGES), the Den and
  * the training alley.
  * Loaded as a classic script: every file shares one global scope, in the order listed in index.html. */
 'use strict';
@@ -52,6 +52,7 @@ const MAX_RUNNERS = 4;
 const COATS = {
   sig: { name: 'Signature' },
   chrome: { name: 'Chrome', feat: 'k100', coat: '#56626e', coat2: '#424c56', acc: '#9fe9ff' },
+  hivis: { name: 'Hi-Vis', feat: 'b_rook', coat: '#d2571f', coat2: '#9c3f16', acc: '#ffe28a' },
   neon: { name: 'Neon Fang', feat: 'c25', coat: '#3a1240', coat2: '#2a0e30', acc: '#ff3d8b' },
   ember: { name: 'Ember', feat: 'b_saint', coat: '#5a1e12', coat2: '#44160d', acc: '#ff6a3d' },
   ice: { name: 'Black ICE', feat: 'b_blackice', coat: '#0b1a26', coat2: '#07121a', acc: '#45d2ff' },
@@ -716,6 +717,83 @@ const DEF = {
       acc: '#ffc63d',
       boot: '#1a1426'
     }
+  },
+  // the Kagemori Docks (game/docks.js)
+  docker: {
+    name: 'Docker',
+    hp: 36,
+    spd: 0.88,
+    dmg: 8,
+    reach: 24,
+    cool: 72,
+    scale: 1.04,
+    thrower: true,
+    uniform: true,
+    creds: [12, 20],
+    karma: 17,
+    style: 'cap',
+    pal: {
+      skin: '#b97a5c',
+      coat: '#d2571f',
+      coat2: '#9c3f16',
+      pants: '#2a3244',
+      hair: '#ffc63d',
+      acc: '#ffe28a',
+      boot: '#14110f'
+    }
+  },
+  // a forklift with a driver: it lines up, honks and rams. It never falls over; wreck it and the driver fights on
+  forklift: {
+    name: 'Forklift',
+    hp: 64,
+    spd: 1.15,
+    dmg: 13,
+    reach: 26,
+    cool: 90,
+    scale: 1,
+    forklift: true,
+    heavy: true,
+    creds: [22, 34],
+    karma: 30
+  },
+  // Harbormaster Rook: the hook of his crane first, then the man
+  crane: {
+    name: 'Harbormaster Rook',
+    hp: 330,
+    spd: 1.5,
+    dmg: 17,
+    reach: 0,
+    cool: 96,
+    scale: 1,
+    boss: true,
+    crane: true,
+    heavy: true,
+    creds: [170, 220],
+    karma: 200
+  },
+  rook: {
+    name: 'Harbormaster Rook',
+    hp: 330,
+    spd: 0.9,
+    dmg: 16,
+    reach: 32,
+    cool: 74,
+    scale: 1.34,
+    boss: true,
+    charge: 3.6,
+    grab: 0.2,
+    creds: [170, 220],
+    karma: 200,
+    style: 'cap',
+    pal: {
+      skin: '#c08a68',
+      coat: '#e0a01e',
+      coat2: '#a87410',
+      pants: '#232a3a',
+      hair: '#f2f2f7',
+      acc: '#ff5a34',
+      boot: '#0f0d10'
+    }
   }
 };
 const STAGES = [
@@ -947,6 +1025,47 @@ const STAGES = [
       { at: 1040, spawn: ['ice', 'ice', 'riot', 'glitch'] },
       { at: 1320, boss: true, spawn: ['blackice', 'glitch'] }
     ]
+  },
+  {
+    name: 'Kagemori Docks',
+    weather: 'rain',
+    sub: 'Their last ship sails at dawn. Be on it.',
+    len: 2150,
+    sky: ['#050b1c', '#16304a'],
+    moon: '#dfe9ff',
+    far: '#0c1a2c',
+    near: '#1a2a3c',
+    win: '#ffb05c',
+    wall: '#141c28',
+    ground: ['#232b36', '#10151d'],
+    line: '#c8921e',
+    rain: true,
+    docks: true,
+    signs: [
+      ['KAGEMORI', '#ff3d4a'],
+      ['PIER 9', '#ffc63d'],
+      ['CUSTOMS', '#45d2ff'],
+      ['DANGER', '#ff6a3d']
+    ],
+    props: [
+      ['drum', 320, 225],
+      ['crate', 660, 212],
+      ['drum', 1020, 238],
+      ['crate', 1360, 220],
+      ['drum', 1700, 232]
+    ],
+    passives: [
+      ['vend', 600, 182],
+      ['vend', 1260, 182]
+    ],
+    waves: [
+      { at: 120, spawn: ['docker', 'docker', 'sec'] },
+      { at: 440, spawn: ['forklift', 'docker', 'ganger'] },
+      { at: 800, spawn: ['ninja', 'forklift', 'docker'] },
+      { at: 1130, spawn: ['docker', 'riot', 'docker', 'drone'] },
+      { at: 1430, spawn: ['mech', 'forklift', 'docker'] }, // up the gangway
+      { at: 1670, boss: true, spawn: ['crane', 'docker'] }
+    ]
   }
 ];
 const TRAIN_STAGE = {
@@ -996,7 +1115,7 @@ const CLUBS = {
 };
 const CLUB_KINDS = Object.keys(CLUBS);
 // foes who pick street weapons up, and the chance they walk in already carrying one
-const CLUB_FOES = { ganger: 0.25, biker: 0.3, orc: 0.15 };
+const CLUB_FOES = { ganger: 0.25, docker: 0.4, biker: 0.3, orc: 0.15 };
 // River City endings: on their last legs some foes beg (spare them and they pay you off) and some run
 //   beg: the chance a beaten foe drops to its knees instead of fighting on; run: the chance it flees
 const MERCY = {

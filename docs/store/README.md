@@ -42,9 +42,9 @@ Everything is captured in the 3D view (forced on even where Chromium only has so
 
 > Seattle, 2079. Magic came back, dragons came with it, and the corps bought the sky.
 >
-> You and up to three friends are shadowrunners with a fixer called Juno and six districts between you and Director Voss. Punch, kick, shoot, cast, grab, throw and pile drive your way from the gang turf under the dead monorail to the Kagemori host itself.
+> You and up to three friends are shadowrunners with a fixer called Juno and seven districts to fight through. Punch, kick, shoot, cast, grab, throw and pile drive your way from the gang turf under the dead monorail to the Kagemori host itself, and out to their last ship.
 >
-> - **Six districts, six bosses**, from the Gutter King to Mother Vesper's ghoul night market and the Black ICE inside the corp's network.
+> - **Seven districts, seven bosses**, from the Gutter King to Mother Vesper's ghoul night market, the Black ICE inside the corp's network, and a harbormaster who fights from the cab of his crane.
 > - **Two choices that change the ending.** Sell the books or leak them. Wipe the core or keep the key.
 > - **The Sprawl:** an open-world street of doors to crack. Corps and gangs are fair game; families and corner shops aren't, and the city remembers. Cops, heat, street cred, a black-market trader and a 60-slot stash.
 > - **Fists from River City Ransom and Double Dragon:** daze a foe, grab it, then punch, knee, throw it any direction or leap and pile drive it. Buy chrome that teaches new moves: Mach fists, Dragon feet, Grand slam, a sprint. Foes grab back, unload flurries and throw the furniture.

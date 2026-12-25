@@ -344,7 +344,7 @@ function r3BuildWorld(S) {
   F.decals = new Map(); // their planes live in W3, so they are freed with it
   F.decalT = 0;
   F.facades = [];
-  F.fac = F.roofLights = F.city = null;
+  F.fac = F.roofLights = F.city = F.dock = null;
   // the edge light on every figure takes the district's first neon colour
   r3RimColor((S.signs && S.signs[0] && S.signs[0][1]) || S.win || '#45d2ff');
   // two lights for the brightest effects (muzzle flashes, fireballs, impacts), shared by every place
@@ -357,6 +357,7 @@ function r3BuildWorld(S) {
   if (G.dun) return r3BuildRoom(S, W3);
   if (G.stealth) return r3BuildFacility(S, W3);
   const tunnel = !!S.tunnel,
+    docks = !!S.docks, // no buildings: container stacks, the bay and a ship (render/r3docks.js)
     matrix = !!S.matrix,
     len = Math.max(S.len || 1500, 1600) + WMAX + 400,
     r = srng(((S.name || '').length * 7919 + (S.len || 0)) >>> 0),
@@ -385,14 +386,14 @@ function r3BuildWorld(S) {
     new T.HemisphereLight(
       r3Hex(S.sky[1]).lerp(new T.Color('#9a8cff'), 0.35),
       new T.Color(S.ground[1]),
-      tunnel ? 1.7 : 0.34
+      tunnel ? 1.7 : S.docks ? 0.9 : 0.34
     )
   );
   const moon = new T.DirectionalLight(S.moon, 1.4);
   moon.position.set(-260, 820, -420);
   W3.add(moon, moon.target);
   F.moonLight = moon;
-  const fill = new T.DirectionalLight('#b8c4ff', 0.75);
+  const fill = new T.DirectionalLight('#b8c4ff', S.docks ? 1.5 : 0.75); // the port's floodlights
   fill.position.set(120, 260, 600);
   W3.add(fill, fill.target);
   F.fill = fill;
@@ -539,9 +540,9 @@ function r3BuildWorld(S) {
     front.push(b);
     at = b.x + b.w + 2;
   }
-  fillRow(at, len);
+  if (!docks) fillRow(at, len);
   let x = -400;
-  while (x < len + 200) {
+  while (!docks && x < len + 200) {
     const w = rr(90, 200);
     mid.push({ x, w, h: rr(240, 460), z: back - 130 - rr(0, 60), d: 90, col: r3Hex(S.near, rr(0.6, 0.9)) });
     x += w + rr(10, 60);
@@ -557,7 +558,11 @@ function r3BuildWorld(S) {
     ? r3Facade({ alt, cw: 9, ch: 9, win: S.win, glow: 0.5, density: 0.012, wire: false, plain: true })
     : r3Facade({ alt, cw: 11, ch: 13, win: S.win, glow: 0.9, density: 0.16, shop: S.win, wire: matrix });
   F.facades = [frontMat];
-  if (!tunnel) {
+  if (docks) {
+    const farMat = r3Facade({ alt, cw: 14, ch: 16, win: S.win, glow: 1.1, density: 0.14 });
+    W3.add(r3Row(far, farMat, 200));
+    F.facades = [farMat];
+  } else if (!tunnel) {
     const midMat = r3Facade({ alt, cw: 12, ch: 14, win: S.win, glow: 0.8, density: 0.14, wire: matrix }),
       farMat = r3Facade({ alt, cw: 14, ch: 16, win: S.win, glow: 1.1, density: 0.12, wire: matrix });
     W3.add(r3Row(front, frontMat, 70), r3Row(mid, midMat, 90), r3Row(far, farMat, 200));
@@ -635,7 +640,8 @@ function r3BuildWorld(S) {
     }
     W3.add(pole, arm, head);
   }
-  for (const s of F.signs) F.lamps.push({ x: s.x, y: s.y, z: back + 10, col: s.col, k: 0.8, sign: s });
+  if (docks) r3BuildDocks(W3, S, len, r);
+  else for (const s of F.signs) F.lamps.push({ x: s.x, y: s.y, z: back + 10, col: s.col, k: 0.8, sign: s });
   // reflections: soft streaks of colour on the road under each light
   if (wet && refl.length) {
     const sc = document.createElement('canvas');
@@ -685,7 +691,7 @@ function r3BuildWorld(S) {
   if (!tunnel) r3Moon(W3, S);
   if (!tunnel) r3BuildCity(W3, S, len, r);
   // its own dice, so dressing the street never moves a building or a sign
-  if (!matrix) r3Dress(W3, S, front, len, srng(len * 31 + (S.name || '').length), fixed.length > 0);
+  if (!matrix) r3Dress(W3, S, front, len, srng(len * 31 + (S.name || '').length), docks || fixed.length > 0);
   if (!matrix)
     r3Shafts(
       W3,
@@ -938,6 +944,7 @@ function r3UpdateWorld(S) {
   F.scene.fog.far = (fog ? 1300 : 2600) + back;
   r3UpdateFacility();
   r3UpdateRoof();
+  r3UpdateDocks();
   if (F.exitDoor) F.exitDoor.material.color.set(G.exitOpen ? '#7dffb0' : '#ff3d4a').multiplyScalar(2);
   if (F.dance) {
     const cols = ['#ff3d8b', '#45d2ff', '#ffc63d', '#b98cff', '#7dffb0'],

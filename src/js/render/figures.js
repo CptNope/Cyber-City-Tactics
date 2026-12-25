@@ -727,6 +727,8 @@ function drawFig(e) {
   if (e.d && e.d.passive) return drawPassive(e);
   if (e.d && e.d.ice) return drawIce(e);
   if (e.d && e.d.spirit) return drawSpirit(e);
+  if (e.d && e.d.crane) return drawCrane(e);
+  if (e.d && e.d.forklift) return drawForklift(e);
   if (e.d && e.d.fly) return drawDrone(e);
   if (e.d && e.d.quad) return drawHound(e);
   if (e.d && e.d.mech) return drawMech(e);

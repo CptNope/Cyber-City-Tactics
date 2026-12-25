@@ -795,10 +795,12 @@ function render() {
   for (const o of G.props) list.push({ prop: o, y: o.y });
   for (const T of G.totems || []) list.push({ totem: T, y: T.y });
   if (G.den) for (const n of NPCS) list.push({ npc: n, y: 208 });
+  if (G.load) list.push({ load: G.load, y: G.load.y });
   list.sort((a, b) => a.y - b.y);
   for (const o of list) {
     if (o.proj) drawProj(o.proj);
     else if (o.totem) drawTotem(o.totem);
+    else if (o.load) drawLoad(o.load);
     else if (o.prop) {
       shadow(o.prop.x - G.camX, o.prop.y, 8);
       drawProp(o.prop.kind, o.prop.x - G.camX, o.prop.y);
