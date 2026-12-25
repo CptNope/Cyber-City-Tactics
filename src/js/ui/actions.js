@@ -100,17 +100,28 @@ ov.addEventListener('click', e => {
       break;
     case 'jobbank': {
       const res =
-        G.mode === 'stealthover'
-          ? G.sresult
-          : G.mode === 'flightover'
-            ? G.fresult
-            : G.mode === 'heistover'
-              ? G.hresult
-              : G.dresult;
+        G.mode === 'parkover'
+          ? G.presult
+          : G.mode === 'stealthover'
+            ? G.sresult
+            : G.mode === 'flightover'
+              ? G.fresult
+              : G.mode === 'heistover'
+                ? G.hresult
+                : G.dresult;
       if (res && jobBank(res.take, arg)) renderOv();
       keep = false;
       break;
     }
+    case 'park':
+      cjobClear();
+      startPark(arg, parts[2] === '2');
+      keep = false;
+      break;
+    case 'parkagain':
+      startPark((G.park && G.park.id) || 'market', G.coop);
+      keep = false;
+      break;
     case 'heistplan':
       heistPlan(arg === '2');
       keep = false;

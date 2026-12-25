@@ -296,6 +296,10 @@ function drawHudTop() {
   } else if (G.stealth) {
     line2 = G.salarm ? 'ALARM ' + G.salarm + '/3' : 'UNSEEN';
     col2 = G.salarm ? '#ff3d4a' : '#7dffb0';
+  } else if (G.park) {
+    const n = PK.tags - Math.max(0, (courierOf() || { hp: 0 }).hp);
+    line2 = n ? n + ' OF ' + PK.tags + ' TACKLES' : 'CATCH THEM';
+    col2 = '#ffc63d';
   } else if (heistRoom()) {
     const H = G.heist;
     // (in co-op the bags are counted beside the alarm, in the middle)
@@ -469,7 +473,7 @@ function drawHud() {
         ? G.dun.b.name.toUpperCase()
         : G.world
           ? 'BLOCK ' + G.wd.level + ' — THE SPRAWL'
-          : G.drive || G.stealth || G.flight
+          : G.drive || G.stealth || G.flight || G.park
             ? S.name.toUpperCase()
             : G.arena
               ? arenaLines().big
@@ -480,7 +484,7 @@ function drawHud() {
           : 'Room ' + (G.dun.room + 1) + ' of ' + G.dun.rooms
         : G.world
           ? 'Find a door. Choose who you hurt.'
-          : G.drive || G.stealth || G.flight
+          : G.drive || G.stealth || G.flight || G.park
             ? S.sub
             : G.arena
               ? arenaLines().sub
@@ -794,6 +798,10 @@ function render() {
       drawGhost();
     }
     if (G.flight) G.flight.roof ? drawRoof() : drawTowers();
+    if (G.park) {
+      drawPark();
+      drawParkMarks();
+    }
   }
   if (G.dun && G.dun.b.type === 'club') drawDanceFloor();
   if (heistRoom()) drawHeistPads();
@@ -938,6 +946,7 @@ function renderHud(r3) {
   if (G.stealth && G.mode !== 'title') drawStealthHud();
   if (G.flight && !G.flight.roof && G.mode !== 'title') drawFlightHud();
   if (heistRoom() && !noHud) drawHeistHud();
+  if (G.park && G.mode !== 'title') drawParkHud();
   netDrawTags();
   if (prefs.fps) drawFpsMeter();
   if (legDirty && G.t % 900 === 0) saveLeg();

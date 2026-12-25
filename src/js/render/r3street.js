@@ -26,7 +26,7 @@ function r3FightWant() {
     return out;
   }
   if (RM || prefs.cam === 'wide' || !P.length) return out;
-  if (G.den || G.drive || G.stealth || G.training || (G.flight && !G.flight.roof)) return out;
+  if (G.den || G.drive || G.stealth || G.park || G.training || (G.flight && !G.flight.roof)) return out;
   let lo = Infinity,
     hi = -Infinity,
     max = R3_ZOOM_MAX,

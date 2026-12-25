@@ -44,25 +44,27 @@ function r3On() {
 }
 // which place the scene was built for: a district, the Den, a Sprawl block, a room of a building
 const r3Key = S =>
-  (G.stealth
-    ? 'stealth' + G.stealth.id + ':' + G.stealth.walls.map(w => w.x).join(',')
-    : G.flight && G.flight.roof
-      ? 'roof' + G.flight.id
-      : G.drive
-        ? 'drive' + (G.drive.id || '')
-        : G.flight
-          ? 'flight' + (G.flight.id || '') + ':' + (G.flight.towers || []).length
-          : G.dun
-            ? 'room' + G.dun.b.id + ':' + G.dun.room + ':' + (G.wd ? G.wd.level : 0)
-            : G.world && G.wd
-              ? 'block' + G.wd.level + ':' + G.wd.seed
-              : G.den
-                ? 'den'
-                : G.training
-                  ? 'train'
-                  : G.arena
-                    ? 'a' + G.theme
-                    : 's' + G.stage) +
+  (G.park
+    ? 'park' + G.park.id + ':' + G.park.goal + ':' + G.park.things[4].x
+    : G.stealth
+      ? 'stealth' + G.stealth.id + ':' + G.stealth.walls.map(w => w.x).join(',')
+      : G.flight && G.flight.roof
+        ? 'roof' + G.flight.id
+        : G.drive
+          ? 'drive' + (G.drive.id || '')
+          : G.flight
+            ? 'flight' + (G.flight.id || '') + ':' + (G.flight.towers || []).length
+            : G.dun
+              ? 'room' + G.dun.b.id + ':' + G.dun.room + ':' + (G.wd ? G.wd.level : 0)
+              : G.world && G.wd
+                ? 'block' + G.wd.level + ':' + G.wd.seed
+                : G.den
+                  ? 'den'
+                  : G.training
+                    ? 'train'
+                    : G.arena
+                      ? 'a' + G.theme
+                      : 's' + G.stage) +
   ':' +
   S.name +
   ':' +
@@ -293,6 +295,7 @@ function r3Overlays() {
   if (G.drive && r3Affine(G.camX + W / 2, R3_MIDY)) drawRoad();
   if (G.flight && !G.flight.roof && r3Affine(G.camX + W / 2, FL.base)) drawTowers();
   // a stealth job: the cones of sight, keypads, the safe and the prompts, on the floor's plane
+  if (G.park && r3Affine(G.camX + W / 2, PK.y)) drawParkMarks();
   if (G.stealth && r3Affine(G.camX + W / 2, SF.floor)) {
     drawFacility();
     drawStealthCones();

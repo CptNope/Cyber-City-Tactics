@@ -38,6 +38,7 @@ function resetWorld() {
   G.drive = null;
   G.stealth = null;
   G.flight = null;
+  G.park = null;
   // a downed partner's revive marker belongs to the scene they fell in
   for (const p of PL) p.outX = null;
   G.zaps = [];
@@ -244,7 +245,7 @@ function dropRunner() {
     else if (G.arena) arenaOver();
     else if (G.world) worldWipe();
     else if (gauntOn()) gauntEnd(false);
-    else if (!G.training && !G.drive && !G.stealth && !G.flight) {
+    else if (!G.training && !G.drive && !G.stealth && !G.flight && !G.park) {
       musicPlay(null);
       setMode('over');
     }
@@ -308,7 +309,7 @@ const partyLvl = () => {
 const graceMul = () =>
   G.grace && G.grace.st === G.stage && !gauntOn() && !G.arena && !G.world ? 1 - 0.1 * G.grace.n : 1;
 function lvlMul() {
-  if (G.drive || G.stealth || (G.flight && !G.flight.roof) || G.training) return { hp: 1, dmg: 1 };
+  if (G.drive || G.stealth || (G.flight && !G.flight.roof) || G.park || G.training) return { hp: 1, dmg: 1 };
   const l = Math.max(0, partyLvl() - 1);
   return { hp: 1 + 0.09 * l, dmg: 1 + 0.08 * l };
 }

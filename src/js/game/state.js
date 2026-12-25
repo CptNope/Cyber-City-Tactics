@@ -441,18 +441,20 @@ const curS = () =>
       ? G.stealth.S
       : G.flight
         ? G.flight.S
-        : G.dun && G.dun.heist && G.heist
-          ? G.heist.S
-          : G.world
-            ? G.dun
-              ? G.dunStage
-              : G.streetStage
-            : G.den
-              ? DEN
-              : G.arena
-                ? G.night
-                  ? G.night.S
-                  : STAGES[G.theme]
-                : G.training
-                  ? TRAIN_STAGE
-                  : STAGES[G.stage];
+        : G.park
+          ? G.park.S
+          : G.dun && G.dun.heist && G.heist
+            ? G.heist.S
+            : G.world
+              ? G.dun
+                ? G.dunStage
+                : G.streetStage
+              : G.den
+                ? DEN
+                : G.arena
+                  ? G.night
+                    ? G.night.S
+                    : STAGES[G.theme]
+                  : G.training
+                    ? TRAIN_STAGE
+                    : STAGES[G.stage];

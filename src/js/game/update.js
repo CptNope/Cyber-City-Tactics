@@ -13,9 +13,10 @@ function update() {
   if (G.flash > 0) G.flash = Math.max(0, G.flash - 0.05);
   G.comboT++;
   if (G.comboT > (G.dun && G.dun.b.type === 'club' ? 220 : 110)) G.combo = 0;
-  if (G.cut && (G.drive || G.stealth || G.flight || G.arena || G.world)) G.cut = null; // scenes are for the campaign
+  if (G.cut && (G.drive || G.stealth || G.flight || G.park || G.arena || G.world)) G.cut = null; // scenes are for the campaign
   if (G.cut) return cutTick(); // a story scene: the street holds still (systems/story.js)
   if (G.drive) return driveUpdate(); // driving missions run their own step (modes/drive.js)
+  if (G.park) return parkUpdate(); // the rooftop chase (modes/parkour.js)
   if (G.stealth) return stealthUpdate(); // and so do drone stealth jobs (modes/stealth.js)
   if (G.flight && !G.flight.roof) return flightUpdate(); // and flight jobs (modes/flight.js), until they land on a roof
   for (const p of PL) {

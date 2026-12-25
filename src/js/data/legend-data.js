@@ -501,6 +501,13 @@ const FEATS = [
     stat: 'hunters',
     n: 3
   },
+  { id: 'parkour', name: 'Right of Way', desc: 'Catch a courier on the rooftops.', lp: 10 },
+  {
+    id: 'cleanrun',
+    name: 'Never Touched Down',
+    desc: 'Catch a courier without a single trip or fall.',
+    lp: 20
+  },
   { id: 'heist', name: 'Inside Job', desc: 'Get away with a heist on the Kagemori tower.', lp: 15 },
   { id: 'heist3', name: 'Every Door', desc: 'Pull off the heist by all three ways in.', lp: 20 },
   {

@@ -246,6 +246,7 @@ const sample = () => {
           setMode('play');
         },
         roof: () => roofStart(),
+        rooftops: () => startPark('market', false),
         lobby: () => heistStart('front', false),
         vault: () => {
           heistStage({ win: true });

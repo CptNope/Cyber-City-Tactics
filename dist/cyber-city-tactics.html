@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-paA3dd3ts0yQpERS+AF7oPxPCRTRxuXjEkqiXzE9eAM='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self' https://cct-lobby.jca2016satx.workers.dev http://localhost:* http://127.0.0.1:*; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-nzfneo7nuKebtwKGZbpYg3BYiKV+E0GWMuZDFkQtbX4='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self' https://cct-lobby.jca2016satx.workers.dev http://localhost:* http://127.0.0.1:*; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
 <title>Cyber City Tactics</title>
 <meta name="description" content="A vector brawler RPG for one to four players, couch or online: a six-district campaign, an open-world Sprawl, Arena waves, driving, drone and flight jobs, skill trees, legendaries and secrets. Plays offline.">
 <meta property="og:title" content="Cyber City Tactics">
@@ -1754,7 +1754,7 @@ const BUNDLED = true;
 /* ===== src/js/version.js ===== */
 /* Cyber City Tactics · src/js/version.js
  * Written by tools/build.mjs. Do not edit by hand. */
-const APP_VERSION = '2.0.0+9c104d6';
+const APP_VERSION = '2.0.0+a680167';
 
 /* ===== src/js/core/canvas.js ===== */
 /* Cyber City Tactics · src/js/core/canvas.js
@@ -2475,6 +2475,11 @@ const sfx = {
     A.tone(300, 0.12, 'triangle', 0.05, 250);
     A.noise(0.09, 0.05, 500, 'bandpass', 1500, 0, 1.2);
   },
+  // a wire singing under a hook
+  zip() {
+    A.tone(520, 0.9, 'sawtooth', 0.022, 700);
+    A.noise(0.9, 0.09, 1800, 'bandpass', 4200, 0, 3);
+  },
   roll() {
     A.noise(0.16, 0.11, 500, 'bandpass', 1500, 0, 0.9);
     A.tone(90, 0.1, 'sine', 0.08, -40, 0.1);
@@ -3122,6 +3127,9 @@ function updateTouchUI() {
   else if (p.club) punch = 'SWING';
   else if (G.mode === 'play' && G.props.some(o => Math.abs(o.x - p.x) < 16 && Math.abs(o.y - p.y) < 9))
     punch = 'LIFT';
+  if (G.park) {
+    punch = kick = 'TACKLE';
+  }
   if (G.stealth && p.drone) {
     // a drone's buttons: hack, dart, cloak
     punch = 'HACK';
@@ -3132,7 +3140,13 @@ function updateTouchUI() {
   setLbl('jump', p.state === 'grab' ? 'LEAP' : 'JUMP');
   setLbl(
     'dodge',
-    G.stealth && p.drone ? 'CLOAK' : p.state === 'grab' && hasTech(p, 'slam') ? 'SWING' : 'DODGE'
+    G.park
+      ? 'SLIDE'
+      : G.stealth && p.drone
+        ? 'CLOAK'
+        : p.state === 'grab' && hasTech(p, 'slam')
+          ? 'SWING'
+          : 'DODGE'
   );
   const sid = p.spells[p.spell],
     sp = SPELLS[sid];
@@ -6123,6 +6137,13 @@ const FEATS = [
     stat: 'hunters',
     n: 3
   },
+  { id: 'parkour', name: 'Right of Way', desc: 'Catch a courier on the rooftops.', lp: 10 },
+  {
+    id: 'cleanrun',
+    name: 'Never Touched Down',
+    desc: 'Catch a courier without a single trip or fall.',
+    lp: 20
+  },
   { id: 'heist', name: 'Inside Job', desc: 'Get away with a heist on the Kagemori tower.', lp: 15 },
   { id: 'heist3', name: 'Every Door', desc: 'Pull off the heist by all three ways in.', lp: 20 },
   {
@@ -6436,6 +6457,7 @@ const cutOK = () =>
   !G.drive &&
   !G.stealth &&
   !G.flight &&
+  !G.park &&
   !(typeof netGuest === 'function' && netGuest());
 function cutStart(key, lines) {
   if (!cutOK() || !lines || !lines.length) return false;
@@ -6672,7 +6694,7 @@ const PLACES = {
 };
 function soundPlace() {
   const S = curS() || {};
-  if (G.flight) return 'open';
+  if (G.flight || G.park) return 'open';
   if (G.stealth || heistRoom()) return 'hall';
   if (G.dun) return 'room';
   if (S.matrix) return 'host';
@@ -6686,6 +6708,7 @@ function footing(x) {
   if (S.matrix) return 'glass';
   if (S.docks) return x > DOCK_SHIP ? 'metal' : 'wet';
   if (G.flight) return 'metal';
+  if (G.park) return S.rain ? 'wet' : 'stone';
   if (G.dun) return 'tile';
   if (S.rain || S.weather === 'sleet') return 'wet';
   return S.tunnel ? 'stone' : 'road';
@@ -6724,7 +6747,7 @@ function footsteps() {
     const phase = Math.floor(((e.walk || 0) * 0.15) / Math.PI),
       was = SC.steps.get(e);
     SC.steps.set(e, phase);
-    if (was === undefined || was === phase || e.z > 2 || n > 3) continue;
+    if (was === undefined || was === phase || (e.pk ? !e.pk.g : e.z > 2) || n > 3) continue;
     if (e.state !== 'walk' && !e.sprint) continue;
     if (e.x < G.camX - 20 || e.x > G.camX + W + 20) continue;
     n++;
@@ -6844,8 +6867,8 @@ function cityLevels() {
     out.rain = S.weather === 'storm' ? 0.15 : 0.11;
     out.roof = 0.05;
   } else if (place === 'room' || place === 'hall') out.roof = 0.012; // the weather, through the walls
-  if (S.weather === 'sleet' || S.weather === 'storm' || G.flight) {
-    out.wind = G.flight ? 0.11 : 0.06;
+  if (S.weather === 'sleet' || S.weather === 'storm' || G.flight || G.park) {
+    out.wind = G.flight || G.park ? 0.11 : 0.06;
     f.wind = 380 + 170 * Math.sin(t * 0.011) + 90 * Math.sin(t * 0.029);
   }
   if (S.docks) {
@@ -6853,7 +6876,7 @@ function cityLevels() {
     out.wind = Math.max(out.wind, 0.035);
   }
   const club = G.dun && G.dun.b && G.dun.b.type === 'club',
-    folk = club ? 1 : S.market || G.den ? 0.75 : place === 'street' && !G.drive ? 0.28 : 0;
+    folk = club ? 1 : S.market || G.den ? 0.75 : place === 'street' && !G.drive && !G.park ? 0.28 : 0;
   if (folk) {
     // voices rise and fall
     out.crowd = 0.045 * folk * (0.75 + 0.25 * Math.sin(t * 0.05) * Math.sin(t * 0.017));
@@ -7073,6 +7096,12 @@ const CUES = {
     go() {
       A.tone(980, 0.1, 'square', 0.035);
       A.tone(980, 0.1, 'square', 0.035, 0, 0.16);
+    }
+  },
+  spotted: {
+    s: 'Drone locking on: jump',
+    go() {
+      for (let i = 0; i < 5; i++) A.tone(1180 + i * 90, 0.06, 'square', 0.028, 0, i * 0.17);
     }
   },
   siren: {
@@ -7875,21 +7904,23 @@ const curS = () =>
       ? G.stealth.S
       : G.flight
         ? G.flight.S
-        : G.dun && G.dun.heist && G.heist
-          ? G.heist.S
-          : G.world
-            ? G.dun
-              ? G.dunStage
-              : G.streetStage
-            : G.den
-              ? DEN
-              : G.arena
-                ? G.night
-                  ? G.night.S
-                  : STAGES[G.theme]
-                : G.training
-                  ? TRAIN_STAGE
-                  : STAGES[G.stage];
+        : G.park
+          ? G.park.S
+          : G.dun && G.dun.heist && G.heist
+            ? G.heist.S
+            : G.world
+              ? G.dun
+                ? G.dunStage
+                : G.streetStage
+              : G.den
+                ? DEN
+                : G.arena
+                  ? G.night
+                    ? G.night.S
+                    : STAGES[G.theme]
+                  : G.training
+                    ? TRAIN_STAGE
+                    : STAGES[G.stage];
 
 /* ===== src/js/game/flow.js ===== */
 /* Cyber City Tactics · src/js/game/flow.js
@@ -7931,6 +7962,7 @@ function resetWorld() {
   G.drive = null;
   G.stealth = null;
   G.flight = null;
+  G.park = null;
   // a downed partner's revive marker belongs to the scene they fell in
   for (const p of PL) p.outX = null;
   G.zaps = [];
@@ -8137,7 +8169,7 @@ function dropRunner() {
     else if (G.arena) arenaOver();
     else if (G.world) worldWipe();
     else if (gauntOn()) gauntEnd(false);
-    else if (!G.training && !G.drive && !G.stealth && !G.flight) {
+    else if (!G.training && !G.drive && !G.stealth && !G.flight && !G.park) {
       musicPlay(null);
       setMode('over');
     }
@@ -8201,7 +8233,7 @@ const partyLvl = () => {
 const graceMul = () =>
   G.grace && G.grace.st === G.stage && !gauntOn() && !G.arena && !G.world ? 1 - 0.1 * G.grace.n : 1;
 function lvlMul() {
-  if (G.drive || G.stealth || (G.flight && !G.flight.roof) || G.training) return { hp: 1, dmg: 1 };
+  if (G.drive || G.stealth || (G.flight && !G.flight.roof) || G.park || G.training) return { hp: 1, dmg: 1 };
   const l = Math.max(0, partyLvl() - 1);
   return { hp: 1 + 0.09 * l, dmg: 1 + 0.08 * l };
 }
@@ -9572,7 +9604,7 @@ function fixtureAt(k, S) {
   // the Barrens and the Sprawl burn barrels; the corp districts and tunnels get proper lamps
   return { x, barrel: !!((S.market || (!S.tunnel && !S.grid)) && h < 0.62) };
 }
-const envOutdoors = S => !!S && !G.dun && !S.matrix && !G.drive && !G.stealth && !G.flight;
+const envOutdoors = S => !!S && !G.dun && !S.matrix && !G.drive && !G.stealth && !G.flight && !G.park;
 /** A burning barrel within reach of x, if the street has one there. */
 function barrelAt(x) {
   const S = curS();
@@ -9656,7 +9688,7 @@ function envFinish(e, k) {
 const WX = { slide: 1.3, fogSight: 0.65, shortT: 600, shortP: 0.25, corrodeT: 1800 };
 /** The weather where the fight is: rain, storm, fog, sleet or clear. */
 function wxNow() {
-  if (G.drive || G.stealth || G.flight || G.training || G.den) return 'clear';
+  if (G.drive || G.stealth || G.flight || G.park || G.training || G.den) return 'clear';
   const S = curS();
   return S ? weatherOf(S) : 'clear';
 }
@@ -9906,7 +9938,7 @@ function physics(e) {
 function wallBounce(e) {
   if (e.team !== 1 || e.state !== 'down' || e.bounced || e.z < 6 || Math.abs(e.vx) < 1.5 || !e.d || e.d.boss)
     return;
-  if (G.mode !== 'play' || G.den || G.drive || G.flight || G.stealth) return;
+  if (G.mode !== 'play' || G.den || G.drive || G.flight || G.stealth || G.park) return;
   // the walls: the screen's edges while a fight holds the camera, else the street's own ends
   const S = curS(),
     held = G.lock != null || G.arena || G.dun || G.training,
@@ -10158,7 +10190,7 @@ const hackOpen = e =>
   G.t >= (e.hackLock || 0) &&
   (e.stunT > 0 || e.hp < e.maxHp * 0.4 || (e.state === 'hurt' && e.elem === 'shock'));
 function hackTarget(p) {
-  if (G.mode !== 'play' || G.drive || G.flight || G.stealth) return null;
+  if (G.mode !== 'play' || G.drive || G.flight || G.stealth || G.park) return null;
   return G.ents.find(e => hackOpen(e) && Math.abs(e.x - p.x) < 36 && Math.abs(e.y - p.y) < 16) || null;
 }
 const hackChance = p => clamp(0.45 + (p.D.a.hak || 1) * 0.06 + (p.arch === 'decker' ? 0.15 : 0), 0.45, 0.95);
@@ -13417,9 +13449,10 @@ function update() {
   if (G.flash > 0) G.flash = Math.max(0, G.flash - 0.05);
   G.comboT++;
   if (G.comboT > (G.dun && G.dun.b.type === 'club' ? 220 : 110)) G.combo = 0;
-  if (G.cut && (G.drive || G.stealth || G.flight || G.arena || G.world)) G.cut = null; // scenes are for the campaign
+  if (G.cut && (G.drive || G.stealth || G.flight || G.park || G.arena || G.world)) G.cut = null; // scenes are for the campaign
   if (G.cut) return cutTick(); // a story scene: the street holds still (systems/story.js)
   if (G.drive) return driveUpdate(); // driving missions run their own step (modes/drive.js)
+  if (G.park) return parkUpdate(); // the rooftop chase (modes/parkour.js)
   if (G.stealth) return stealthUpdate(); // and so do drone stealth jobs (modes/stealth.js)
   if (G.flight && !G.flight.roof) return flightUpdate(); // and flight jobs (modes/flight.js), until they land on a roof
   for (const p of PL) {
@@ -18335,7 +18368,8 @@ const CAMPAIGN_JOBS = [
   { kind: 'stealth', id: 'clinic' },
   { kind: 'drive', id: 'market' },
   { kind: 'stealth', id: 'arcology' },
-  { kind: 'flight', id: 'skyline' }
+  { kind: 'flight', id: 'skyline' },
+  { kind: 'park', id: 'market' }
 ];
 const JOB_KINDS = {
   drive: { jobs: () => DRIVE_JOBS, start: (id, c) => startDrive(id, c), res: () => G.dresult, verb: 'Ride' },
@@ -18345,7 +18379,13 @@ const JOB_KINDS = {
     res: () => G.sresult,
     verb: 'Fly'
   },
-  flight: { jobs: () => FLIGHT_JOBS, start: (id, c) => startFlight(id, c), res: () => G.fresult, verb: 'Fly' }
+  flight: {
+    jobs: () => FLIGHT_JOBS,
+    start: (id, c) => startFlight(id, c),
+    res: () => G.fresult,
+    verb: 'Fly'
+  },
+  park: { jobs: () => PARK_JOBS, start: (id, c) => startPark(id, c), res: () => G.presult, verb: 'Run' }
 };
 let cjobSave = null; // the campaign as it stood in the Den, restored when the job ends (host only)
 const sideJobAt = st => CAMPAIGN_JOBS[st % CAMPAIGN_JOBS.length];
@@ -18456,7 +18496,12 @@ function sideJobHtml() {
   if (d)
     return `<div class="job"><div class="row" style="justify-content:space-between"><b>Side job · ${esc(J.name)}</b><span class="st ${d.win ? 'up' : 'down'}">${d.win ? 'Done' : 'Blown'}</span></div>
     ${isObj(d) ? `<span style="color:var(--muted);font-size:13px">+¥${d.creds}${d.items ? ` · ${d.items} gear to the bag` : ''}${d.karma ? ` · +${d.karma} karma` : ''}</span>` : ''}</div>`;
-  const what = { drive: 'A driving job', stealth: 'A drone job', flight: 'A flight job' }[c.kind];
+  const what = {
+    drive: 'A driving job',
+    stealth: 'A drone job',
+    flight: 'A flight job',
+    park: 'A rooftop chase'
+  }[c.kind];
   return `<div class="job"><div class="row" style="justify-content:space-between"><b>Side job · ${esc(J.name)}</b><span class="st">Optional</span></div>
     <span style="color:var(--muted);font-size:13px">${what}: ${esc(J.sub)}. Pays ¥${J.pay}+ into the party bag, karma for everyone. One shot, then back here, win or lose (quit midway and it's still on offer).</span>
     <div class="row" style="margin-top:6px"><button class="btn sm" data-a="cjob">Take the side job</button></div></div>`;
@@ -19489,6 +19534,7 @@ function jobsHtml() {
     <h3>Flight</h3>
     <p style="font-size:13px">A VTOL run over the city that scrolls by on its own. Runner 1 flies: <b>hold punch</b> (or gun) for the nose cannon, <b>spell</b> fires a rocket, <b>dodge</b> drops a flare that clears incoming missiles (three a flight). Runner 2 works the <b>door gun</b>: up and down to swing it, hold punch to fire (solo, it fires on its own). Watch the towers' searchlights: hold still in one and flak comes for you.</p>
     ${flight}
+    ${parkJobsHtml()}
     <div class="row"><button class="btn ghost" data-a="back2title">Back</button></div></div>`;
 }
 function driveOverHtml() {
@@ -21789,6 +21835,762 @@ function heistOverHtml() {
     ${jobEndHtml(r.take, '<button class="btn" data-a="heistagain">Plan another</button>')}</div>`;
 }
 
+/* ===== src/js/modes/parkour.js ===== */
+/* Cyber City Tactics · src/js/modes/parkour.js
+ * The rooftop chase: a Kagemori courier has something Juno wants and a head start. You run by yourself; what you
+ * do is jump the gaps, hop what's in the way, slide under what's too low to stand, and never break stride. Every
+ * clean move builds flow, flow is speed, and speed is the only way to get close enough to tackle them. It takes
+ * three tackles, and they have to land before the courier reaches their ride.
+ *
+ * Its own step, like the other jobs (update() hands over to parkUpdate()). Roofs are the first raised ground in
+ * the game: a runner's z is their height over the city, and parkRoof(x) is what they'd land on. Everything lives
+ * in G.park, G.ents and each runner's p.pk, all plain fields, so couch and online co-op need nothing extra.
+ * Loaded as a classic script after heist.js: every file shares one global scope. */
+const PARK_JOBS = {
+  market: {
+    name: 'Rooftop Run',
+    sub: 'A courier is crossing the Neon Market by the rooftops. Bring back what they’re carrying',
+    stage: 1,
+    len: 9200,
+    pace: 3.95,
+    gap: [58, 96],
+    pay: 260,
+    karma: 120
+  },
+  spire: {
+    name: 'Terminal Velocity',
+    sub: 'Kagemori’s best runner, over the Arcology, with spotter drones covering every roof',
+    stage: 4,
+    len: 10800,
+    pace: 4.2,
+    gap: [68, 110],
+    drones: true,
+    pay: 380,
+    karma: 180
+  }
+};
+const PK = {
+  y: FY1 - 32, // every roof is walked along this line
+  run: 3.7, // a runner with no flow at all
+  flow: 0.24, // and what each point of flow adds
+  max: 5, // flow points
+  jump: 5.6,
+  g: 0.36,
+  stand: 42, // how tall a runner is upright, and in a slide
+  low: 15,
+  climb: 46, // the most a runner can haul themselves up
+  tags: 3,
+  reach: 58
+};
+const parkJob = () => (G.park && PARK_JOBS[G.park.id]) || PARK_JOBS.market;
+/** The roof under x, or null over a gap. */
+function parkRoof(x) {
+  for (const r of (G.park && G.park.roofs) || []) if (x >= r.x && x <= r.x + r.w) return r;
+  return null;
+}
+/** How high the ground is at x: for shadows, which have to fall on the roof and not the street. */
+const parkFloor = x => {
+  const r = parkRoof(x);
+  return r ? r.h : null;
+};
+
+/* ---------- the course ---------- */
+/** Roofs, gaps and what's on them, from a seed. Every gap can be made from a slow run: see tests/parkour.test.js. */
+function parkCourse(J, seed) {
+  const r = srng(seed),
+    rr = (a, b) => a + r() * (b - a),
+    roofs = [],
+    things = [],
+    zips = [];
+  let x = -300,
+    h = 34;
+  const roof = w => {
+    const R = { x: Math.round(x), w: Math.round(w), h: Math.round(h), v: r() };
+    roofs.push(R);
+    x = R.x + R.w;
+    return R;
+  };
+  roof(1240); // room to get up to speed
+  things.push({ k: 'box', x: 470 }, { k: 'sign', x: 700 }); // one of each, with nothing at stake
+  let last = '';
+  while (x < J.len - 700) {
+    // the way across: mostly a jump, now and then a long drop on a wire
+    const far = h >= 44 && last !== 'zip' && r() < 0.24;
+    if (far) {
+      const x0 = x - 16,
+        z0 = h + 44;
+      x += rr(230, 320);
+      h = Math.max(8, h - rr(26, 38));
+      zips.push({ x0, z0, x1: Math.round(x + 24), z1: Math.round(h + 34) });
+      last = 'zip';
+    } else {
+      x += rr(J.gap[0], J.gap[1]);
+      h = clamp(h + rr(-26, 24), 8, 66);
+      last = 'gap';
+    }
+    const R = roof(rr(420, 860));
+    // things in the way: a flat-out jump covers 150, so never two so close that clearing one ruins the next
+    let at = R.x + rr(195, 240);
+    while (at < R.x + R.w - 185) {
+      things.push({ k: r() < 0.5 ? 'box' : 'sign', x: Math.round(at) });
+      at += rr(215, 310);
+    }
+  }
+  x += 80;
+  h = 30;
+  roof(1500); // the last roof, with their ride on it
+  return { roofs, things, zips, goal: roofs[roofs.length - 1].x + 760 };
+}
+const BOX = { w: 24, h: 17 },
+  SIGN = { w: 26, z: 24 }; // a sign's lower edge, over the roof
+
+/* ---------- starting ---------- */
+function startPark(id, coop) {
+  if (!Object.prototype.hasOwnProperty.call(PARK_JOBS, id)) id = 'market';
+  const J = PARK_JOBS[id];
+  if (NET.role === 'host' && NET.live) coop = true;
+  jobCrew(coop);
+  G.arena = G.den = G.training = G.world = false;
+  G.dun = null;
+  G.stage = J.stage;
+  G.score = 0;
+  resetWorld();
+  const course = parkCourse(J, newSeed());
+  const S = Object.assign({}, STAGES[J.stage], {
+    name: J.name,
+    sub: J.sub,
+    len: course.goal + WMAX + 900,
+    waves: [],
+    props: [],
+    passives: []
+  });
+  G.park = Object.assign(
+    {
+      id,
+      S,
+      done: false,
+      win: false,
+      endT: 0,
+      falls: 0,
+      trips: 0,
+      best: 0,
+      zapT: 260,
+      zap: null,
+      dropT: 300
+    },
+    course
+  );
+  G.ptime = 0;
+  G.pdist = 0;
+  G.bg = genBg(S, 5200 + J.stage * 13);
+  placeRunners(40);
+  for (const p of PL) {
+    parkMount(p);
+    G.ents.push(p);
+  }
+  // the courier: the same legs as everyone else, and a head start
+  const c = spawnEnemy('ninja', 1);
+  Object.assign(c, {
+    elite: null,
+    name: 'The courier',
+    courierRun: true,
+    x: 420,
+    hp: PK.tags,
+    maxHp: PK.tags,
+    cloaked: false
+  });
+  parkMount(c);
+  G.camX = 0;
+  makeRain(S.rain || S.weather === 'sleet');
+  G.fade = 1;
+  G.banner = 150;
+  musicPlay('d' + J.stage);
+  setMode('play');
+  tip(
+    'parkour',
+    'You run by yourself. JUMP gaps and boxes, DODGE to slide under signs. Clean moves build speed; when you’re close, PUNCH to tackle. Three tackles bring them down.',
+    'You run by yourself. Space jumps gaps and boxes, O slides under signs. Clean moves build speed; when you’re close, J tackles. Three tackles bring them down.'
+  );
+}
+const courierOf = () => G.ents.find(e => e.courierRun);
+/** Put someone on the roofs: at the start, or a runner who joins on the way. */
+function parkMount(p) {
+  const r = parkRoof(p.x);
+  p.pk = {
+    v: PK.run,
+    g: true,
+    vz: 0,
+    flow: 0,
+    slide: 0,
+    trip: 0,
+    fall: 0,
+    lunge: 0,
+    climb: 0,
+    buf: 0,
+    coy: 0,
+    zip: 0
+  };
+  p.y = PK.y;
+  p.z = r ? r.h : 34;
+  p.face = 1;
+  p.holding = null;
+  p.grab = null;
+  p.sprint = true;
+  setS(p, 'walk');
+}
+
+/* ---------- the step ---------- */
+function parkUpdate() {
+  const K = G.park,
+    c = courierOf(),
+    up = PL.filter(p => !p.out);
+  for (const p of up)
+    if (!p.pk || !G.ents.includes(p)) {
+      const r = K.roofs.find(q => q.x + q.w > G.camX + 120) || K.roofs[0]; // never into thin air
+      p.x = Math.max(G.camX + 60, r.x + 20);
+      parkMount(p);
+      if (!G.ents.includes(p)) G.ents.push(p);
+    }
+  if (!K.done) G.ptime++;
+  for (const p of up) {
+    from(p);
+    parkRunner(p, INP[p.idx], c);
+  }
+  if (c) {
+    from(c);
+    parkCourier(c, up);
+  }
+  from(null);
+  for (const e of G.ents) if (e.flash > 0) e.flash--;
+  parkHazards(up);
+  // the camera leans ahead of whoever is in front; anyone left behind is pulled up by a line
+  const lead = up.length ? up.reduce((a, b) => (b.x > a.x ? b : a)) : null;
+  if (lead) {
+    const want = clamp(lead.x - W * 0.3, 0, Math.max(0, K.goal + 300 - W));
+    if (!K.done || K.win) G.camX += (want - G.camX) * 0.14;
+    for (const p of up)
+      if (p !== lead && p.x < G.camX + 6 && !p.pk.fall) {
+        const r = parkRoof(lead.x - 34) || parkRoof(lead.x);
+        Object.assign(p, { x: lead.x - 34, z: r ? r.h : lead.z });
+        Object.assign(p.pk, { v: lead.pk.v, flow: 0, g: !!r, vz: 0 });
+        say(p, 'PULLED UP', '#45d2ff', 60, 60, true);
+        sfx.jump();
+      }
+    G.pdist = clamp(lead.x / K.goal, 0, 1);
+  }
+  if (!K.done) {
+    if (c && c.x >= K.goal) parkEnd(false, 'THEY GOT AWAY');
+    else if (!up.length) parkEnd(false, 'OUT OF THE RUNNING');
+  } else if (--K.endT <= 0 && G.mode === 'play') return parkFinish();
+  tickFx();
+  if (G.shake > 0) G.shake *= 0.85;
+  if (G.shake < 0.3) G.shake = 0;
+}
+const parkTop = p => PK.run + (p.pk.flow || 0) * PK.flow;
+/** Legs: gravity, ledges, gaps, wires and what's in the way. want: the speed they're running for. */
+function parkMove(e, want) {
+  const k = e.pk,
+    who = e.team === 0;
+  if (k.fall > 0) {
+    // down between the buildings: a line, and back up on the far side
+    e.z -= 6;
+    if (--k.fall === 0) {
+      const r = G.park.roofs.find(q => q.x > e.x - 20) || G.park.roofs[G.park.roofs.length - 1];
+      e.x = r.x + 26;
+      e.z = r.h;
+      Object.assign(k, { g: true, vz: 0, v: 2.4, flow: 0 });
+      e.inv = 50;
+      setS(e, 'walk');
+    }
+    return;
+  }
+  if (k.zip) {
+    const z = G.park.zips[k.zip - 1];
+    k.v = Math.min(6.2, k.v + 0.08);
+    e.x += k.v;
+    const f = clamp((e.x - z.x0) / (z.x1 - z.x0), 0, 1);
+    e.z = z.z0 + (z.z1 - z.z0) * f - 44 - Math.sin(f * Math.PI) * 9; // hanging under it, and it sags
+    if (G.t % 5 === 0) burst(e.x, e.y, e.z + 46, '#ffe28a', 2);
+    if (f >= 1) {
+      Object.assign(k, { zip: 0, g: false, vz: 0.5 });
+      setS(e, 'jump');
+    }
+    return;
+  }
+  if (k.climb > 0) {
+    const r = parkRoof(e.x + 14);
+    e.x += 1;
+    if (r) e.z += (r.h - e.z) * 0.24;
+    if (--k.climb === 0) {
+      e.z = r ? r.h : e.z;
+      k.g = true;
+      k.v = Math.max(2.6, k.v * 0.7);
+      setS(e, 'walk');
+    }
+    return;
+  }
+  if (k.trip > 0) k.trip--;
+  if (k.slide > 0) k.slide--;
+  k.v += clamp((k.trip > 0 ? 1.7 : want) - k.v, -0.12, 0.075);
+  if (k.lunge > 0) k.lunge--;
+  const was = parkRoof(e.x),
+    vx = k.v + (k.lunge > 0 ? 2.3 : 0);
+  e.x += vx;
+  e.walk = (e.walk || 0) + vx * 0.62;
+  const now = parkRoof(e.x);
+  if (k.g) {
+    k.coy = 7;
+    if (!now) {
+      k.g = false;
+      k.vz = 0;
+    } else e.z = now.h;
+  } else {
+    if (k.coy > 0) k.coy--;
+    k.vz -= PK.g;
+    e.z += k.vz;
+  }
+  // a wire off the edge: nobody has to aim for it
+  if (!now && was)
+    G.park.zips.forEach((z, i) => {
+      if (e.x >= z.x0 && e.x < z.x0 + 60) {
+        Object.assign(k, { zip: i + 1, g: false, slide: 0, lunge: 0, trip: 0 });
+        setS(e, 'jump');
+        if (who) {
+          parkFlow(e, 1);
+          sfx.zip();
+        }
+      }
+    });
+  if (k.zip) return;
+  if (now && !k.g) {
+    if (e.z <= now.h && k.vz <= 0) {
+      if (!was && e.z < now.h - 7) {
+        // the wall of the next roof: over the top if a hand can reach it, or down it
+        if (e.z >= now.h - PK.climb) {
+          k.climb = Math.max(4, Math.round((now.h - e.z) * 0.36));
+          k.vz = 0;
+          k.leapt = 0; // a climb isn't a clean landing
+          setS(e, 'lunge');
+          if (who) sfx.grab();
+          return;
+        }
+        return parkFall(e);
+      }
+      e.z = now.h;
+      if (who) parkLand(e);
+      Object.assign(k, { g: true, vz: 0 });
+    }
+  }
+  if (e.z < -70) return parkFall(e);
+  // what's in the way
+  for (const o of G.park.things) {
+    if (o.x < e.x - 40 || o.x > e.x + 40) continue;
+    const r = parkRoof(o.x);
+    if (!r) continue;
+    const box = o.k === 'box',
+      half = (box ? BOX.w : SIGN.w) / 2,
+      up = e.z - r.h;
+    if (o.x + half < e.x - 6 && !(o.by || []).includes(e.idx) && who && !k.trip) {
+      // past it, and clean
+      (o.by = o.by || []).push(e.idx);
+      parkFlow(e, 0.5);
+    }
+    if (Math.abs(o.x - e.x) > half + 5 || e.inv > 0) continue;
+    const hit = box ? up < BOX.h - 3 : up + (k.slide > 0 ? PK.low : PK.stand) > SIGN.z && up < SIGN.z + 26;
+    if (hit) parkTrip(e, o);
+  }
+  if (e.inv > 0) e.inv--;
+}
+function parkFlow(p, n) {
+  const k = p.pk,
+    was = Math.floor(k.flow);
+  k.flow = clamp(k.flow + n, 0, PK.max);
+  G.park.best = Math.max(G.park.best, k.flow);
+  if (Math.floor(k.flow) > was && k.flow >= 1) {
+    say(p, k.flow >= PK.max ? 'FULL FLOW' : 'FLOW ' + Math.floor(k.flow), '#7dffb0', 40, 62, true);
+    if (k.flow >= PK.max) sfx.loot();
+  }
+}
+function parkLand(p) {
+  const k = p.pk;
+  STEPS[footing(p.x)](2, vary(0.1));
+  burst(p.x, p.y, p.z, '#a79dc2', 4);
+  if (k.leapt) {
+    // across a gap: a jump from the very edge is worth a whole point
+    parkFlow(p, k.leapt > 1 ? 1 : 0.5);
+    if (k.leapt > 1) say(p, 'OFF THE EDGE', '#ffc63d', 40, 76, true);
+    k.leapt = 0;
+  }
+  if (p.state === 'jump' || p.state === 'lunge') setS(p, 'walk');
+}
+function parkTrip(e, o) {
+  const k = e.pk;
+  o.by = (o.by || []).concat(e.idx === undefined ? [] : [e.idx]);
+  k.trip = 26;
+  k.v = Math.min(k.v, 1.5);
+  k.slide = 0;
+  k.lunge = 0;
+  e.inv = 40;
+  if (o.k === 'box' && k.g === false) k.vz = Math.max(k.vz, 1);
+  setS(e, 'hurt');
+  burst(o.x, e.y, e.z + 14, o.k === 'box' ? '#c9a15a' : '#45d2ff', 9);
+  if (e.team !== 0) return;
+  k.flow = 0;
+  G.park.trips++;
+  e.hp = Math.max(1, e.hp - 6);
+  e.flash = 8;
+  G.shake = Math.max(G.shake, 4);
+  sfx.heavy();
+  buzz(20);
+  say(e, o.k === 'box' ? 'JUMP IT' : 'SLIDE UNDER', '#ff3d8b', 50, 62, true);
+}
+function parkFall(e) {
+  const k = e.pk;
+  if (k.fall) return;
+  Object.assign(k, { fall: 46, zip: 0, climb: 0, trip: 0, slide: 0, lunge: 0, flow: 0, leapt: 0 });
+  setS(e, 'jump');
+  if (e.team !== 0) return;
+  G.park.falls++;
+  e.hp -= Math.round(e.maxHp * 0.22);
+  sfx.hurt();
+  say(e, 'MISSED IT', '#ff3d4a', 60, 90, true);
+  if (e.hp <= 0) {
+    e.hp = 0;
+    e.out = true;
+    G.ents = G.ents.filter(q => q !== e);
+    sfx.ko();
+  }
+}
+/** A jump, if there's anything to jump from. */
+function parkJump(e) {
+  const k = e.pk;
+  if (!(k.g || k.coy > 0) || k.climb || k.zip || k.fall || k.trip > 8) return false;
+  // is this one for a gap, and how close to the edge is it?
+  const r = parkRoof(e.x),
+    room = r ? r.x + r.w - e.x : 0;
+  k.leapt = room < 90 ? (room < 24 ? 2 : 1) : 0;
+  Object.assign(k, { g: false, coy: 0, vz: PK.jump, slide: 0, buf: 0 });
+  setS(e, 'jump');
+  return true;
+}
+function parkSlide(e) {
+  const k = e.pk;
+  if (!k.g || k.slide > 0 || k.trip > 8 || k.climb || k.zip || k.fall) return false;
+  k.slide = 34;
+  k.lunge = 0;
+  setS(e, 'slide');
+  return true;
+}
+
+/* ---------- the runners ---------- */
+function parkRunner(p, I, c) {
+  const k = p.pk;
+  p.t++;
+  p.face = 1;
+  if (p.out) return;
+  const over = G.park.done;
+  if (!over && I) {
+    if (I.pressed.jump) k.buf = 8; // pressed a moment early still counts
+    if (k.buf > 0) {
+      k.buf--;
+      if (parkJump(p)) sfx.jump();
+    }
+    if (I.pressed.dodge && parkSlide(p)) sfx.roll();
+    if ((I.pressed.punch || I.pressed.kick) && !k.lunge && !k.zip && !k.climb && !k.fall && !k.trip)
+      parkLunge(p, c);
+    if (I.pressed.gun) parkShoot(p, c);
+    if (I.pressed.spell && p.mp >= 25 && !k.fall) {
+      p.mp -= 25;
+      k.v = Math.max(k.v, 6);
+      parkFlow(p, 1);
+      sfx.spell();
+      G.fx.push({ k: 'ring', x: p.x, y: p.y, z: p.z + 20, c: '#45d2ff', life: 20, max: 20, r: 34 });
+    }
+    if (I.pressed.item && PARTY.med > 0 && p.hp < p.maxHp) {
+      PARTY.med--;
+      p.hp = Math.min(p.maxHp, p.hp + Math.round(p.maxHp * 0.5));
+      sfx.heal();
+    }
+  }
+  if (k.shotT > 0) k.shotT--;
+  if (p.mp < p.maxMp && G.t % 12 === 0) p.mp++;
+  const lean = I && !over ? (I.held.right ? 0.18 : I.held.left ? -1.4 : 0) : 0;
+  if (over && k.g) {
+    // it's over: pull up, and well short of the edge
+    const r = parkRoof(p.x);
+    k.v = !r || r.x + r.w - p.x < 60 ? 0 : k.v * 0.9;
+    if (r && (p.z = r.h) && k.v < 0.3) {
+      if (p.state !== 'idle' && !k.trip) setS(p, 'idle');
+      return;
+    }
+  }
+  parkMove(p, over ? 0 : parkTop(p) + lean);
+  // a tackle lands
+  if (
+    c &&
+    k.lunge > 0 &&
+    !over &&
+    c.pk &&
+    !c.pk.fall &&
+    c.inv <= 0 &&
+    Math.abs(c.x - p.x) < 22 &&
+    Math.abs(c.z - p.z) < 34
+  )
+    parkTackle(p, c);
+  if (!over && k.g && !k.trip && !k.slide && !k.lunge && p.state !== 'walk') setS(p, 'walk');
+  if (k.slide > 0 && G.t % 3 === 0) burst(p.x - 8, p.y, p.z, '#ffe28a', 1);
+}
+function parkLunge(p, c) {
+  const k = p.pk,
+    d = c ? c.x - p.x : 999;
+  k.lunge = 15;
+  k.slide = 0;
+  setS(p, 'lunge');
+  sfx.whiff();
+  // too far away: they still leave their feet, and it costs them
+  if (d > PK.reach + 30 || d < -10) k.v = Math.max(2.4, k.v - 0.7);
+}
+function parkTackle(p, c) {
+  const K = G.park;
+  p.pk.lunge = 0;
+  p.pk.v = 2.6;
+  c.hp--;
+  c.flash = 10;
+  G.shake = 8;
+  G.stop = 5;
+  sfx.heavy();
+  sfx.ko();
+  buzz([20, 20, 40]);
+  burst(c.x, c.y, c.z + 24, '#ffc63d', 16);
+  G.fx.push({ k: 'ring', x: c.x, y: c.y, z: c.z + 20, c: '#ffc63d', life: 24, max: 24, r: 46 });
+  const left = Math.max(0, c.hp);
+  bump('tackles');
+  if (left <= 0) {
+    setS(c, 'down');
+    // wherever it happened, it ends on a roof
+    const r = parkRoof(c.x) || K.roofs.find(q => q.x > c.x) || K.roofs[K.roofs.length - 1];
+    c.x = clamp(c.x, r.x + 40, r.x + r.w - 40);
+    Object.assign(p, { x: c.x - 24, z: r.h });
+    for (const e of [p, c])
+      Object.assign(e.pk, { v: 0, vz: 0, g: true, zip: 0, climb: 0, fall: 0, slide: 0 });
+    parkEnd(true, 'GOT THEM');
+    return;
+  }
+  say(c, left === 2 ? 'SHOOK YOU OFF' : 'ONE MORE', '#ffc63d', 60, 76);
+  // they break away, and start leaving things behind them
+  c.inv = 110;
+  c.pk.burst = 95;
+  c.pk.v = 6.2;
+  K.dropT = Math.min(K.dropT, 60);
+}
+function parkShoot(p, c) {
+  const k = p.pk;
+  if (k.shotT > 0 || p.ammo <= 0 || k.fall || !c || c.x < p.x) return;
+  k.shotT = 46;
+  p.ammo--;
+  sfx.shot();
+  const near = c.x - p.x < 330 && Math.abs(c.z - p.z) < 60;
+  driveTracer(p, 1, near ? c.x : p.x + 330, '#ffe28a');
+  if (!near || c.inv > 0) return;
+  c.pk.slow = 44; // not to hurt them: to make them duck
+  c.flash = 6;
+  sfx.hit();
+  say(c, 'DUCKING', '#ffe28a', 40, 66, true);
+}
+
+/* ---------- the courier ---------- */
+/** What someone who knows these roofs would do next: also how the tests check a course can be run. */
+function parkBrain(e) {
+  const k = e.pk,
+    r = parkRoof(e.x);
+  if (!k.g || !r) return '';
+  const edge = r.x + r.w - e.x,
+    v = Math.max(2, k.v);
+  const zip = G.park.zips.some(z => z.x0 > r.x && z.x0 < r.x + r.w + 20);
+  if (edge < v * 3 && !zip) return 'jump';
+  for (const o of G.park.things) {
+    const d = o.x - e.x;
+    if (d < 0 || d > 80 || o.x > r.x + r.w) continue;
+    if (o.k === 'box' && d < BOX.w / 2 + v * 6.5) return 'jump';
+    if (o.k === 'sign' && d < SIGN.w / 2 + v * 6.5) return 'slide';
+  }
+  return '';
+}
+function parkCourier(c, up) {
+  const K = G.park,
+    J = parkJob(),
+    k = c.pk,
+    lead = up.length ? Math.max(...up.map(p => p.x)) : 0,
+    d = c.x - lead;
+  c.t++;
+  c.face = 1;
+  if (K.done && K.win) {
+    if (c.z > (parkFloor(c.x) || 0)) c.z = Math.max(parkFloor(c.x) || 0, c.z - 4);
+    return;
+  }
+  const act = parkBrain(c);
+  if (act === 'jump') parkJump(c);
+  else if (act === 'slide') parkSlide(c);
+  if (k.burst > 0) k.burst--;
+  if (k.slow > 0) k.slow--;
+  // they never let you out of sight, and they're human: every tackle has slowed them a little
+  let want = J.pace - (PK.tags - c.hp) * 0.1;
+  if (k.burst > 0) want = 6;
+  else if (d > 360) want -= 0.75;
+  else if (d > 250) want -= 0.3;
+  if (k.slow > 0) want -= 1.3;
+  c.inv = Math.max(0, c.inv);
+  parkMove(c, K.done ? J.pace : want);
+  if (k.g && !k.trip && !k.slide && c.state !== 'walk') setS(c, 'walk');
+  c.sprint = true;
+  // a crate kicked over behind them
+  if (!K.done && --K.dropT <= 0) {
+    const r = parkRoof(c.x - 16),
+      x = Math.round(c.x - 16),
+      ok =
+        r &&
+        k.g &&
+        d > 60 &&
+        x - r.x > 170 &&
+        r.x + r.w - x > 185 &&
+        !K.things.some(o => Math.abs(o.x - x) < 200);
+    if (ok) {
+      K.things.push({ k: 'box', x, drop: 1 });
+      sfx.clank();
+    }
+    K.dropT = ok ? 200 + Math.floor(Math.random() * 160) : 20;
+  }
+}
+/** Spotter drones over the Arcology: they mark a spot ahead of the leader, then hit it. Be in the air, or past it. */
+function parkHazards(up) {
+  const K = G.park;
+  if (!parkJob().drones || K.done) return;
+  const z = K.zap;
+  if (z) {
+    if (--z.t === 0) {
+      from(z);
+      sfx.zap();
+      G.fx.push({ k: 'zap', x: z.x, y: PK.y, z: z.h + 10, c: '#ff3d4a', life: 16, max: 16, r: 0 });
+      G.fx.push({ k: 'ring', x: z.x, y: PK.y, z: z.h, c: '#ff3d4a', life: 18, max: 18, r: 40 });
+      for (const p of up)
+        if (p.pk.g && p.inv <= 0 && Math.abs(p.x - z.x) < 26) {
+          p.hp = Math.max(1, p.hp - 10);
+          parkTrip(p, { k: 'zap', x: z.x });
+        }
+      from(null);
+    }
+    if (z.t < -20) K.zap = null;
+    return;
+  }
+  if (--K.zapT > 0 || !up.length) return;
+  const lead = up.reduce((a, b) => (b.x > a.x ? b : a)),
+    x = Math.round(lead.x + lead.pk.v * 62),
+    r = parkRoof(x);
+  // only on open roof, with room to jump it
+  if (!r || x - r.x < 170 || r.x + r.w - x < 170 || K.things.some(o => Math.abs(o.x - x) < 185)) {
+    K.zapT = 12;
+    return;
+  }
+  K.zap = { x, h: r.h, t: 62 };
+  K.zapT = 230;
+  from(K.zap);
+  sfx.cue('spotted');
+  from(null);
+}
+
+/* ---------- the end ---------- */
+function parkEnd(win, msg) {
+  const K = G.park;
+  if (K.done) return;
+  K.done = true;
+  K.win = win;
+  K.endT = win ? 130 : 110;
+  G.texts.push({
+    x: G.camX + W / 2,
+    y: 130,
+    z: 0,
+    s: msg,
+    c: win ? '#ffc63d' : '#ff3d4a',
+    life: 110,
+    big: true
+  });
+  (win ? sfx.level : sfx.clank)();
+}
+function parkFinish() {
+  const K = G.park,
+    J = parkJob(),
+    c = courierOf(),
+    tags = PK.tags - (c ? Math.max(0, c.hp) : 0),
+    left = c ? clamp(1 - c.x / K.goal, 0, 1) : 0,
+    clean = K.win && !K.trips && !K.falls,
+    pay = K.win ? J.pay + Math.round(left * 220) + (clean ? 150 : 0) : tags * 30,
+    karma = K.win ? J.karma + (clean ? 50 : 0) : tags * 10;
+  PARTY.creds += pay;
+  if (karma) jobKarma(karma);
+  const rec = parkRec(),
+    prev = isObj(rec[K.id]) ? rec[K.id] : {},
+    best = K.win && (!(prev.best > 0) || G.ptime < prev.best);
+  if (K.win) {
+    rec[K.id] = { best: best ? G.ptime : prev.best, clean: !!(prev.clean || clean) };
+    store.set('cs_park', rec);
+    bump('parkours');
+    feat('parkour');
+    if (clean) feat('cleanrun');
+  }
+  logRun('Job', J.name, K.win ? 'Caught in ' + fmtTime(G.ptime) : 'Got away');
+  G.presult = {
+    win: K.win,
+    time: G.ptime,
+    tags,
+    trips: K.trips,
+    falls: K.falls,
+    flow: Math.floor(K.best),
+    clean,
+    best,
+    pay,
+    karma,
+    coop: G.coop,
+    take: jobTake()
+  };
+  musicPlay('title');
+  setMode('parkover');
+}
+const parkRec = () => {
+  const r = store.load('cs_park');
+  return isObj(r) ? r : {};
+};
+
+/* ---------- screens ---------- */
+function parkJobsHtml() {
+  const rec = parkRec();
+  return `<h3>Rooftops</h3>
+    <p style="font-size:13px">Catch a courier across the skyline. You run by yourself: <b>jump</b> gaps and boxes, <b>dodge</b> to slide under signs. Clean moves build <b>flow</b>, and flow is speed. Get close and <b>punch</b> to tackle; three bring them down. <b>Gun</b> makes them duck, <b>spell</b> is a burst of speed.</p>
+    ${Object.keys(PARK_JOBS)
+      .map(k => {
+        const J = PARK_JOBS[k],
+          r = isObj(rec[k]) ? rec[k] : {};
+        return `<div class="job"><div class="row" style="justify-content:space-between"><b>${esc(J.name)}</b><span class="st" style="color:var(--ok)">Chase · ${STAGES[J.stage].name}</span></div>
+    <span style="color:var(--muted);font-size:13px">${esc(J.sub)}.${r.best > 0 ? ` Your best: ${fmtTime(Number(r.best))}${r.clean ? ', and a clean run' : ''}.` : ''}</span>
+    <div class="row" style="margin-top:6px"><button class="btn sm" data-a="park:${k}:1">Run solo</button><button class="btn sm ghost" data-a="park:${k}:2">Run co-op</button></div></div>`;
+      })
+      .join('')}`;
+}
+function parkOverHtml() {
+  const r = G.presult || {},
+    J = parkJob(),
+    row = (a, b, gold) =>
+      `<div class="item"><div><div class="nm">${a}</div></div><div class="acts"${gold ? ' style="color:var(--gold)"' : ''}>${b}</div></div>`;
+  return `<div class="card"><p class="eyebrow">Job · ${esc(J.name)}${r.coop ? ' · co-op' : ''}</p><h1>${r.win ? 'Caught' : 'Got away'}</h1>
+    <p>${r.win ? `Down in ${fmtTime(r.time)}.${r.best ? ' Your best time yet.' : ''}` : r.tags ? `You got a hand on them ${r.tags === 1 ? 'once' : 'twice'}. Juno pays for the effort.` : 'They made their ride. Juno isn’t angry, just quiet.'}</p>
+    <div class="list">
+      ${row('Tackles', `${r.tags || 0} of ${PK.tags}`)}
+      ${row('Trips and falls', r.trips || r.falls ? `${r.trips || 0} and ${r.falls || 0}` : r.win ? 'None: a clean run (+¥150)' : 'None')}
+      ${row('Best flow', `${r.flow || 0} of ${PK.max}`)}
+      ${row('Paid', `¥${r.pay || 0}${r.karma ? ` · ${r.karma} karma` : ''}`, true)}
+    </div>
+    ${jobEndHtml(r.take, '<button class="btn" data-a="parkagain">Run it again</button>')}</div>`;
+}
+
 /* ===== src/js/modes/net.js ===== */
 /* Cyber City Tactics · src/js/modes/net.js
  * Online co-op: two browsers, any mode (the Arena, the campaign, the Sprawl, jobs; training to watch).
@@ -21901,6 +22703,7 @@ const NET_WAIT = {
   driveover: 'The run is over. Your partner can ride it again or pick another job.',
   stealthover: 'The job is over. Your partner can fly it again or pick another job.',
   flightover: 'The flight is over. Your partner can fly it again or pick another job.',
+  parkover: 'The chase is over. Your partner can run it again or pick another job.',
   heistplan: 'Your partner is picking a way into the Kagemori tower.',
   heistnext: 'Stage clear. Your partner is ready when you are.',
   heistover: 'The heist is over. Your partner can plan another.',
@@ -23075,6 +23878,7 @@ function netHtml(m) {
       NET.hm === 'stealthover' ||
       NET.hm === 'flightover' ||
       NET.hm === 'heistover' ||
+      NET.hm === 'parkover' ||
       NET.hm === 'gauntover' ||
       NET.hm === 'rushover' ||
       NET.hm === 'nightover';
@@ -27930,6 +28734,11 @@ function squash(e, st, t, swing) {
   return [sx, sy];
 }
 function shadow(x, y, w) {
+  if (G.park) {
+    const f = parkFloor(x + G.camX); // on the roof, or nowhere
+    if (f === null) return;
+    y -= f;
+  }
   ctx.fillStyle = 'rgba(0,0,0,.33)';
   ctx.beginPath();
   ctx.ellipse(x, y, w, w * 0.3, 0, 0, 7);
@@ -28550,7 +29359,8 @@ function drawFig(e) {
     pal = e.pal,
     sx = e.x - G.camX + (e.kind === 'glitch' && G.t % 23 < 2 ? rand(-3, 3) : 0),
     sy = e.y - e.z;
-  if (!e.flip) shadow(sx, e.y, (e.state === 'down' || e.state === 'dead') && e.z === 0 ? 20 * sc : 11 * sc);
+  if (!e.flip)
+    shadow(sx, e.y, (e.state === 'down' || e.state === 'dead') && airOf(e) === 0 ? 20 * sc : 11 * sc);
   if (e.inv > 0 && e.state !== 'down' && e.state !== 'roll' && blinkOff()) return;
   // Deaths: physical ones blink out the classic way; elemental ones burn, short out or dissolve instead
   const dead = e.state === 'dead',
@@ -32806,6 +33616,10 @@ function drawHudTop() {
   } else if (G.stealth) {
     line2 = G.salarm ? 'ALARM ' + G.salarm + '/3' : 'UNSEEN';
     col2 = G.salarm ? '#ff3d4a' : '#7dffb0';
+  } else if (G.park) {
+    const n = PK.tags - Math.max(0, (courierOf() || { hp: 0 }).hp);
+    line2 = n ? n + ' OF ' + PK.tags + ' TACKLES' : 'CATCH THEM';
+    col2 = '#ffc63d';
   } else if (heistRoom()) {
     const H = G.heist;
     // (in co-op the bags are counted beside the alarm, in the middle)
@@ -32979,7 +33793,7 @@ function drawHud() {
         ? G.dun.b.name.toUpperCase()
         : G.world
           ? 'BLOCK ' + G.wd.level + ' — THE SPRAWL'
-          : G.drive || G.stealth || G.flight
+          : G.drive || G.stealth || G.flight || G.park
             ? S.name.toUpperCase()
             : G.arena
               ? arenaLines().big
@@ -32990,7 +33804,7 @@ function drawHud() {
           : 'Room ' + (G.dun.room + 1) + ' of ' + G.dun.rooms
         : G.world
           ? 'Find a door. Choose who you hurt.'
-          : G.drive || G.stealth || G.flight
+          : G.drive || G.stealth || G.flight || G.park
             ? S.sub
             : G.arena
               ? arenaLines().sub
@@ -33304,6 +34118,10 @@ function render() {
       drawGhost();
     }
     if (G.flight) G.flight.roof ? drawRoof() : drawTowers();
+    if (G.park) {
+      drawPark();
+      drawParkMarks();
+    }
   }
   if (G.dun && G.dun.b.type === 'club') drawDanceFloor();
   if (heistRoom()) drawHeistPads();
@@ -33448,6 +34266,7 @@ function renderHud(r3) {
   if (G.stealth && G.mode !== 'title') drawStealthHud();
   if (G.flight && !G.flight.roof && G.mode !== 'title') drawFlightHud();
   if (heistRoom() && !noHud) drawHeistHud();
+  if (G.park && G.mode !== 'title') drawParkHud();
   netDrawTags();
   if (prefs.fps) drawFpsMeter();
   if (legDirty && G.t % 900 === 0) saveLeg();
@@ -33806,25 +34625,27 @@ function r3On() {
 }
 // which place the scene was built for: a district, the Den, a Sprawl block, a room of a building
 const r3Key = S =>
-  (G.stealth
-    ? 'stealth' + G.stealth.id + ':' + G.stealth.walls.map(w => w.x).join(',')
-    : G.flight && G.flight.roof
-      ? 'roof' + G.flight.id
-      : G.drive
-        ? 'drive' + (G.drive.id || '')
-        : G.flight
-          ? 'flight' + (G.flight.id || '') + ':' + (G.flight.towers || []).length
-          : G.dun
-            ? 'room' + G.dun.b.id + ':' + G.dun.room + ':' + (G.wd ? G.wd.level : 0)
-            : G.world && G.wd
-              ? 'block' + G.wd.level + ':' + G.wd.seed
-              : G.den
-                ? 'den'
-                : G.training
-                  ? 'train'
-                  : G.arena
-                    ? 'a' + G.theme
-                    : 's' + G.stage) +
+  (G.park
+    ? 'park' + G.park.id + ':' + G.park.goal + ':' + G.park.things[4].x
+    : G.stealth
+      ? 'stealth' + G.stealth.id + ':' + G.stealth.walls.map(w => w.x).join(',')
+      : G.flight && G.flight.roof
+        ? 'roof' + G.flight.id
+        : G.drive
+          ? 'drive' + (G.drive.id || '')
+          : G.flight
+            ? 'flight' + (G.flight.id || '') + ':' + (G.flight.towers || []).length
+            : G.dun
+              ? 'room' + G.dun.b.id + ':' + G.dun.room + ':' + (G.wd ? G.wd.level : 0)
+              : G.world && G.wd
+                ? 'block' + G.wd.level + ':' + G.wd.seed
+                : G.den
+                  ? 'den'
+                  : G.training
+                    ? 'train'
+                    : G.arena
+                      ? 'a' + G.theme
+                      : 's' + G.stage) +
   ':' +
   S.name +
   ':' +
@@ -34055,6 +34876,7 @@ function r3Overlays() {
   if (G.drive && r3Affine(G.camX + W / 2, R3_MIDY)) drawRoad();
   if (G.flight && !G.flight.roof && r3Affine(G.camX + W / 2, FL.base)) drawTowers();
   // a stealth job: the cones of sight, keypads, the safe and the prompts, on the floor's plane
+  if (G.park && r3Affine(G.camX + W / 2, PK.y)) drawParkMarks();
   if (G.stealth && r3Affine(G.camX + W / 2, SF.floor)) {
     drawFacility();
     drawStealthCones();
@@ -34657,7 +35479,7 @@ function r3Body(P, e, sq) {
     pv.rotation.z = Math.PI;
     inn.position.set(0, -24, 0);
   } else if (lying) {
-    if (e.z > 0) {
+    if (airOf(e) > 0) {
       pv.rotation.z =
         rk === 'spin'
           ? t * 0.42
@@ -34878,10 +35700,11 @@ function r3Place(o, e) {
   r3TeamLight(o, e);
   const ok = r3Pose(o, e);
   o.root.visible = ok && vis;
-  const big = (e.state === 'down' || dead) && e.z === 0;
-  o.shadow.visible = fa > 0 && !e.flip;
-  o.shadow.position.set(X, 0.4, Zw);
-  const sw = (big ? 40 : 24) * sc * Math.max(0.45, 1 - e.z / 140);
+  const big = (e.state === 'down' || dead) && airOf(e) === 0,
+    floor = G.park ? parkFloor(e.x) : 0; // over a gap there's nothing for a shadow to fall on
+  o.shadow.visible = fa > 0 && !e.flip && floor !== null;
+  o.shadow.position.set(X, (floor || 0) + 0.4, Zw);
+  const sw = (big ? 40 : 24) * sc * Math.max(0.45, 1 - airOf(e) / 140);
   o.shadow.scale.set(sw, 1, sw * 0.55);
   if (!o.root.visible) {
     o.ring.visible = false;
@@ -36875,7 +37698,7 @@ function r3BuildWorld(S) {
   F.decals = new Map(); // their planes live in W3, so they are freed with it
   F.decalT = 0;
   F.facades = [];
-  F.fac = F.roofLights = F.city = F.dock = F.heist = null;
+  F.fac = F.roofLights = F.city = F.dock = F.heist = F.park = null;
   // the edge light on every figure takes the district's first neon colour
   r3RimColor((S.signs && S.signs[0] && S.signs[0][1]) || S.win || '#45d2ff');
   // two lights for the brightest effects (muzzle flashes, fireballs, impacts), shared by every place
@@ -36936,6 +37759,7 @@ function r3BuildWorld(S) {
     F.pl.push(p);
   }
   if (G.flight) return r3BuildFlight(S, W3, len, r, rr);
+  if (G.park) return r3BuildPark(S, W3, len, r, rr); // render/r3park.js
   // the road: dark asphalt with puddles that are glossier than the rest
   const gw = 512,
     gh = 256,
@@ -37476,6 +38300,7 @@ function r3UpdateWorld(S) {
   r3UpdateFacility();
   r3UpdateRoof();
   r3UpdateHeist();
+  r3UpdatePark();
   r3UpdateDocks();
   // an upright phone looks down from higher up, where a ceiling would hide the back wall
   if (F.ceil) F.ceil.visible = BAND < 46;
@@ -38126,7 +38951,7 @@ function r3FightWant() {
     return out;
   }
   if (RM || prefs.cam === 'wide' || !P.length) return out;
-  if (G.den || G.drive || G.stealth || G.training || (G.flight && !G.flight.roof)) return out;
+  if (G.den || G.drive || G.stealth || G.park || G.training || (G.flight && !G.flight.roof)) return out;
   let lo = Infinity,
     hi = -Infinity,
     max = R3_ZOOM_MAX,
@@ -39636,6 +40461,421 @@ function drawHeistHud() {
     );
 }
 
+/* ===== src/js/render/r3park.js ===== */
+/* Cyber City Tactics · src/js/render/r3park.js
+ * The rooftop chase (modes/parkour.js) in both views: roofs with the city a long way down between them, what's in
+ * the way, the wires, the courier's ride, and the HUD that says how far off they are.
+ * R3.park holds what r3UpdatePark() moves each frame.
+ * Loaded as a classic script: every file shares one global scope, in the order listed in index.html. */
+/** How far off the ground something is: over a roof in the chase, over the street everywhere else. */
+const airOf = e => {
+  if (!G.park) return e.z;
+  const f = parkFloor(e.x);
+  return f === null ? 60 : Math.max(0, e.z - f);
+};
+const PARK_NEON = ['#ff3d8b', '#45d2ff', '#ffc63d', '#b98cff'];
+
+/* ---------- 2D ---------- */
+function drawPark() {
+  const K = G.park,
+    S = curS(),
+    cx = G.camX,
+    top = z => PK.y - z;
+  // the street is a long way down
+  const g = ctx.createLinearGradient(0, FY0 - 60, 0, H);
+  g.addColorStop(0, 'rgba(5,4,12,0)');
+  g.addColorStop(0.45, 'rgba(5,4,12,.86)');
+  g.addColorStop(1, '#05040c');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, FY0 - 60, W, H - FY0 + 60);
+  for (const R of K.roofs) {
+    const x = R.x - cx,
+      y = top(R.h);
+    if (x > W + 20 || x + R.w < -20) continue;
+    // the face of the building, its windows, then the roof itself
+    ctx.fillStyle = R.v < 0.5 ? '#1a1628' : '#171a2a';
+    ctx.fillRect(x, y + 12, R.w, H - y);
+    ctx.fillStyle = S.win || '#ffb36b';
+    for (let wx = 10; wx < R.w - 10; wx += 16)
+      for (let wy = 26; y + wy < H; wy += 14)
+        if (hash01(R.x + wx * 3 + wy * 7) > 0.66) {
+          ctx.globalAlpha = 0.3;
+          ctx.fillRect(x + wx, y + wy, 7, 6);
+        }
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = '#2c2a3e';
+    ctx.fillRect(x, y - 16, R.w, 28);
+    ctx.fillStyle = '#3b3852';
+    ctx.fillRect(x, y - 16, R.w, 2);
+    ctx.fillStyle = '#4a4664';
+    ctx.fillRect(x, y + 10, R.w, 3);
+    // tanks and stacks at the back
+    for (let k = 90 + R.v * 60; k < R.w - 60; k += 190) {
+      ctx.fillStyle = '#211f31';
+      ctx.fillRect(x + k, y - 46, 34, 32);
+      ctx.fillStyle = '#2f2c45';
+      ctx.fillRect(x + k - 2, y - 48, 38, 4);
+    }
+    // the last step: lit, so a gap can be read at a run
+    glow(x + R.w - 2, y - 2, 12, 16, '#45d2ff', 0.55);
+    ctx.fillStyle = '#9fe9ff';
+    ctx.fillRect(x + R.w - 3, y - 16, 3, 28);
+    ctx.fillStyle = 'rgba(159,233,255,.5)';
+    ctx.fillRect(x, y - 16, 2, 28);
+  }
+  for (const z of K.zips) {
+    if (z.x1 < cx - 20 || z.x0 > cx + W + 20) continue;
+    ctx.strokeStyle = '#ffe28a';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(z.x0 - cx, top(z.z0));
+    ctx.quadraticCurveTo((z.x0 + z.x1) / 2 - cx, top((z.z0 + z.z1) / 2 - 18), z.x1 - cx, top(z.z1));
+    ctx.stroke();
+    ctx.fillStyle = '#5a5474';
+    ctx.fillRect(z.x0 - cx - 2, top(z.z0), 4, 46);
+    ctx.fillRect(z.x1 - cx - 2, top(z.z1), 4, 36);
+  }
+  for (const o of K.things) {
+    const R = parkRoof(o.x);
+    if (!R || o.x < cx - 40 || o.x > cx + W + 40) continue;
+    const x = o.x - cx,
+      y = top(R.h);
+    if (o.k === 'box') {
+      ctx.fillStyle = o.drop ? '#8a6a3a' : '#3d4763';
+      ctx.fillRect(x - BOX.w / 2, y - BOX.h, BOX.w, BOX.h + 4);
+      ctx.fillStyle = '#ffc63d';
+      ctx.fillRect(x - BOX.w / 2, y - BOX.h, BOX.w, 3);
+    } else {
+      const c = PARK_NEON[o.x % 4];
+      ctx.fillStyle = '#5a5474';
+      ctx.fillRect(x - 1.5, y - SIGN.z - 34, 3, 12);
+      glow(x, y - SIGN.z - 12, 26, 20, c, 0.5);
+      ctx.fillStyle = '#0b0812';
+      ctx.fillRect(x - SIGN.w / 2, y - SIGN.z - 24, SIGN.w, 24);
+      ctx.strokeStyle = c;
+      ctx.lineWidth = 2;
+      ctx.strokeRect(x - SIGN.w / 2, y - SIGN.z - 24, SIGN.w, 24);
+      txt('▼', x, y - SIGN.z - 7, 13, c, 'center');
+    }
+  }
+}
+/** Marks over the roofs in either view: where a drone is about to hit, and how close the tackle is. */
+function drawParkMarks() {
+  const K = G.park,
+    z = K.zap;
+  if (z && z.t > 0) {
+    const x = z.x - G.camX,
+      y = PK.y - z.h,
+      k = 1 - z.t / 62;
+    ctx.strokeStyle = '#ff3d4a';
+    ctx.lineWidth = 2;
+    ctx.globalAlpha = 0.5 + 0.5 * k;
+    ctx.beginPath();
+    ctx.ellipse(x, y, 30, 9, 0, 0, 7);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.ellipse(x, y, 30 * (1 - k), 9 * (1 - k), 0, 0, 7);
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(255,61,74,.25)';
+    ctx.fillRect(x - 1 - k * 2, y - 220, 2 + k * 4, 220);
+    ctx.globalAlpha = 1;
+  }
+}
+function drawParkHud() {
+  const K = G.park,
+    c = courierOf(),
+    // one runner on a wide screen: between their panel and the place name; else the middle, under the panels
+    solo = !G.coop && BAND < 46,
+    bw = solo ? clamp(W - 48 - 112 - 206, 96, 170) : Math.min(170, W * 0.36),
+    bx = solo ? 206 : (W - bw) / 2,
+    by = BAND + (G.coop ? 50 : 8),
+    up = PL.filter(p => !p.out),
+    lead = up.length ? up.reduce((a, b) => (b.x > a.x ? b : a)) : null;
+  ctx.fillStyle = 'rgba(11,8,18,.75)';
+  ctx.fillRect(bx - 6, by - 4, bw + 12, 39);
+  ctx.fillStyle = '#2a2436';
+  ctx.fillRect(bx, by + 2, bw, 3);
+  ctx.fillStyle = '#ff3d4a';
+  ctx.fillRect(bx + bw - 2, by - 1, 2, 9); // their ride
+  const mark = (x, col, r) => {
+    ctx.fillStyle = col;
+    ctx.beginPath();
+    ctx.arc(bx + bw * clamp(x / K.goal, 0, 1), by + 3.5, r, 0, 7);
+    ctx.fill();
+  };
+  for (const p of up) mark(p.x, PALS[p.idx].acc, 3);
+  if (c) mark(c.x, '#ffc63d', 4);
+  if (c)
+    for (let i = 0; i < PK.tags; i++) {
+      ctx.fillStyle = i < PK.tags - Math.max(0, c.hp) ? '#ffc63d' : '#3a3150';
+      ctx.fillRect(bx + i * 13, by + 12, 10, 5);
+    }
+  if (c && lead && !K.done) {
+    const m = Math.max(0, Math.round((c.x - lead.x) / 24));
+    txt(
+      m <= 2 ? 'TACKLE' : m + ' m',
+      bx + bw,
+      by + 18,
+      12,
+      m <= 2 && (G.t >> 2) % 2 ? '#ffffff' : '#ffc63d',
+      'right'
+    );
+  }
+  // flow: how fast you're going, and why
+  const me = PL[netGuest() ? NET.me : 0];
+  if (me && me.pk) {
+    const fy = by + 25,
+      pw = (bw - 34 - 4 * (PK.max - 1)) / PK.max;
+    for (let i = 0; i < PK.max; i++) {
+      const f = clamp(me.pk.flow - i, 0, 1),
+        x = bx + 34 + i * (pw + 4);
+      ctx.fillStyle = '#2a2436';
+      ctx.fillRect(x, fy, pw, 5);
+      ctx.fillStyle = me.pk.flow >= PK.max ? '#ffffff' : '#7dffb0';
+      ctx.fillRect(x, fy, pw * f, 5);
+    }
+    txt('FLOW', bx, fy + 6, 11, '#7dffb0', 'left');
+  }
+  // off the front of the screen: which way they went
+  if (c && !K.done && c.x > G.camX + W - 10 && (G.t >> 3) % 2)
+    txt('▶', W - 12, BAND + 150, 22, '#ffc63d', 'right');
+}
+
+/* ---------- 3D ---------- */
+function r3BuildPark(S, W3, len, r, rr) {
+  const T = THREE,
+    F = R3,
+    K = G.park,
+    V = (F.park = {}),
+    M = new T.Matrix4(),
+    below = -520,
+    zp = zOf(PK.y),
+    front = zp + 46,
+    deep = 170,
+    mat = (c, rough, metal) =>
+      new T.MeshStandardMaterial({
+        color: c,
+        roughness: rough,
+        metalness: metal || 0.1,
+        envMapIntensity: 0.8
+      }),
+    glowM = (c, k) => new T.MeshBasicMaterial({ color: r3Hex(c, k), toneMapped: false }),
+    box = new T.BoxGeometry(1, 1, 1),
+    // many of one thing: [x, y, z, width, height, depth, colour]
+    many = (list, m) => {
+      if (!list.length) return null;
+      const im = new T.InstancedMesh(box, m, list.length),
+        c = new T.Color();
+      list.forEach(([x, y, z, w, h, d, col, k], i) => {
+        M.makeScale(w, h, d);
+        M.setPosition(x, y, z);
+        im.setMatrixAt(i, M);
+        im.setColorAt(i, col ? c.set(col).multiplyScalar(k || 1) : c.setRGB(1, 1, 1));
+      });
+      im.computeBoundingSphere();
+      W3.add(im);
+      return im;
+    };
+  F.scene.fog.near = 620;
+  F.scene.fog.far = 2300;
+  F.fogNear = 620;
+  // the city behind and below
+  const mid = [],
+    far = [];
+  for (let x = -600; x < len + 600;) {
+    const w = rr(90, 220);
+    mid.push({ x, w, h: rr(300, 640), z: -190 - rr(0, 200), d: 120, col: r3Hex(S.near, rr(0.6, 0.9)) });
+    x += w + rr(20, 90);
+  }
+  for (let x = -1400; x < len + 1400;) {
+    const w = rr(140, 340);
+    far.push({ x, w, h: rr(560, 1240), z: -1000 - rr(0, 500), d: 220, col: r3Hex(S.far, rr(0.8, 1.2)) });
+    x += w + rr(20, 120);
+  }
+  const alt = S.signs && S.signs.length ? S.signs[0][1] : S.moon,
+    midMat = r3Facade({ alt, cw: 12, ch: 14, win: S.win, glow: 0.8, density: 0.16, yoff: below }),
+    farMat = r3Facade({ alt, cw: 14, ch: 16, win: S.win, glow: 1.1, density: 0.14, yoff: below }),
+    ownMat = r3Facade({ alt, cw: 11, ch: 13, win: S.win, glow: 1, density: 0.34, yoff: below });
+  const low = new T.Group();
+  low.position.y = below;
+  low.add(
+    r3Row(mid, midMat, 120),
+    r3Row(far, farMat, 220),
+    r3Row(
+      K.roofs.map(R => ({
+        x: R.x,
+        w: R.w,
+        h: R.h - below - 3,
+        z: front,
+        d: deep,
+        col: r3Hex(R.v < 0.5 ? '#2a2540' : '#232a42', 1.2)
+      })),
+      ownMat,
+      deep
+    )
+  );
+  W3.add(low);
+  F.facades = [midMat, farMat, ownMat];
+  // decks, kerbs, and the lit edge you jump from
+  const decks = [],
+    steel = [],
+    lit = [],
+    back = front - deep;
+  for (const R of K.roofs) {
+    const cx = R.x + R.w / 2;
+    decks.push([cx, R.h - 1.5, front - deep / 2, R.w, 3, deep, R.v < 0.5 ? '#3a3752' : '#343c56']);
+    steel.push([cx, R.h + 4, back + 3, R.w, 11, 6, '#4a4666']);
+    for (let x = 48; x < R.w - 20; x += 64)
+      steel.push([R.x + x, R.h + 0.15, front - deep / 2 + 6, 1.2, 0.3, deep - 14, '#26243a']);
+    steel.push([cx, R.h + 0.15, zp + 4, R.w - 8, 0.3, 1.2, '#26243a']);
+    lit.push([R.x + R.w - 1.5, R.h + 0.8, front - deep / 2, 3, 1.6, deep, '#45d2ff', 2]);
+    lit.push([R.x + 1, R.h + 0.6, front - deep / 2, 1.6, 1.2, deep, '#45d2ff', 0.7]);
+    // along the back: tanks, vents, masts, and a neon sign here and there
+    for (let k = 70 + R.v * 70, i = 0; k < R.w - 60; k += 120 + ((R.x + k) % 60), i++) {
+      const x = R.x + k,
+        kind = Math.abs(Math.floor(R.x / 7) + i) % 4;
+      if (kind === 0) {
+        steel.push(
+          [x, R.h + 26, back + 30, 34, 34, 30, '#5a4c44'],
+          [x, R.h + 44, back + 30, 38, 3, 34, '#6d5d52']
+        );
+        for (const s of [-13, 13]) steel.push([x + s, R.h + 5, back + 30, 3, 12, 24, '#3a3548']);
+      } else if (kind === 1) {
+        steel.push(
+          [x, R.h + 11, back + 26, 46, 22, 30, '#4d5670'],
+          [x - 12, R.h + 23, back + 26, 16, 3, 20, '#2b2f42']
+        );
+        steel.push([x + 12, R.h + 23, back + 26, 16, 3, 20, '#2b2f42']);
+      } else if (kind === 2) {
+        steel.push([x, R.h + 40, back + 20, 2.4, 80, 2.4, '#4a4666']);
+        lit.push([x, R.h + 81, back + 20, 4, 4, 4, '#ff3d4a', 3]);
+      } else if (S.signs && S.signs.length) {
+        const [t, col] = S.signs[Math.abs(Math.floor(R.x + k)) % S.signs.length],
+          sg = r3SignMesh(t, col);
+        sg.position.set(x, R.h + 42, back + 14);
+        W3.add(sg);
+        steel.push(
+          [x - 14, R.h + 14, back + 12, 2.4, 28, 2.4, '#4a4666'],
+          [x + 14, R.h + 14, back + 12, 2.4, 28, 2.4, '#4a4666']
+        );
+        F.lamps.push({ x, y: R.h + 46, z: back + 30, col, k: 0.9 });
+      }
+    }
+    F.lamps.push({ x: R.x + R.w - 10, y: R.h + 16, z: zp + 6, col: '#45d2ff', k: 0.45 });
+  }
+  // what's in the way: units to hop, neon to go under
+  for (const o of K.things) {
+    const R = parkRoof(o.x);
+    if (!R || o.drop) continue;
+    if (o.k === 'box') {
+      steel.push([o.x, R.h + BOX.h / 2, zp, BOX.w, BOX.h, 74, '#6b7aa0']);
+      for (const y of [4, 8, 12]) steel.push([o.x, R.h + y, zp + 37.3, BOX.w - 6, 1.6, 0.6, '#2b3147']);
+      // lit along its top edges only
+      lit.push([o.x, R.h + BOX.h, zp + 37, BOX.w + 1, 1.5, 1.5, '#ffc63d', 1.5]);
+      for (const dx of [-1, 1])
+        lit.push([o.x + (dx * BOX.w) / 2, R.h + BOX.h, zp, 1.2, 1.2, 74, '#ffc63d', 0.9]);
+    } else {
+      // over the lane from behind, so whoever slides under it stays in view
+      const c = PARK_NEON[o.x % 4],
+        y = R.h + SIGN.z + 13;
+      steel.push([o.x, y, zp - 18, SIGN.w - 2, 24, 44, '#14121f']);
+      steel.push([o.x, R.h + (SIGN.z + 26) / 2, zp - 42, 4, SIGN.z + 26, 4, '#6d6888']);
+      for (const dy of [-12, 12]) lit.push([o.x, y + dy, zp + 4, SIGN.w, 1.6, 1.6, c, 1.6]);
+      for (const dx of [-1, 1]) lit.push([o.x + (dx * SIGN.w) / 2, y, zp + 4, 1.6, 25, 1.6, c, 1.6]);
+      lit.push([o.x, y - 12, zp - 18, SIGN.w - 4, 0.8, 42, c, 0.8]);
+      // and an arrow on its face: down
+      for (const dy of [5, -3])
+        for (const [dx, w] of [
+          [0, 3],
+          [-3, 3],
+          [3, 3],
+          [-6, 3],
+          [6, 3]
+        ])
+          lit.push([o.x + dx, y + dy + Math.abs(dx) * 0.7 - 2, zp + 4.4, w, 2.4, 1, c, 1.3]);
+      F.lamps.push({ x: o.x, y: R.h + 30, z: zp + 8, col: c, k: 0.35 });
+    }
+  }
+  for (const im of [many(decks, mat('#ffffff', 0.7, 0.15)), many(steel, mat('#ffffff', 0.5, 0.35))])
+    if (im) im.castShadow = im.receiveShadow = true;
+  many(lit, new T.MeshBasicMaterial({ color: '#ffffff', toneMapped: false }));
+  // the wires, in short straight pieces so they sag
+  const wire = [];
+  for (const z of K.zips) {
+    const at = f => [z.x0 + (z.x1 - z.x0) * f, z.z0 + (z.z1 - z.z0) * f - Math.sin(f * Math.PI) * 9];
+    for (let i = 0; i < 14; i++) wire.push([at(i / 14), at((i + 1) / 14)]);
+    for (const [x, y, h] of [
+      [z.x0, z.z0, 44],
+      [z.x1, z.z1, 34]
+    ]) {
+      const post = new T.Mesh(box, mat('#6d6888', 0.4, 0.6));
+      post.scale.set(4, h, 4);
+      post.position.set(x, y - h / 2, zp);
+      W3.add(post);
+    }
+  }
+  if (wire.length) {
+    const im = new T.InstancedMesh(box, glowM('#ffe28a', 1.6), wire.length),
+      q = new T.Quaternion(),
+      ax = new T.Vector3(0, 0, 1);
+    wire.forEach(([a, b], i) => {
+      const dx = b[0] - a[0],
+        dy = b[1] - a[1];
+      q.setFromAxisAngle(ax, Math.atan2(dy, dx));
+      M.compose(
+        new T.Vector3((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, zp),
+        q,
+        new T.Vector3(Math.hypot(dx, dy) + 0.6, 1.3, 1.3)
+      );
+      im.setMatrixAt(i, M);
+    });
+    im.computeBoundingSphere();
+    W3.add(im);
+  }
+  // crates the courier leaves, made as they're dropped
+  V.crates = [];
+  const crateM = mat('#a8803f', 0.7);
+  for (let i = 0; i < 8; i++) {
+    const g = new T.Group(),
+      b = new T.Mesh(box, crateM),
+      e = new T.Mesh(box, glowM('#ffc63d', 1.4));
+    b.scale.set(BOX.w, BOX.h, 60);
+    b.position.y = BOX.h / 2;
+    b.castShadow = true;
+    e.scale.set(BOX.w + 1, 1.4, 1.4);
+    e.position.set(0, BOX.h, 30);
+    g.add(b, e);
+    g.visible = false;
+    W3.add(g);
+    V.crates.push(g);
+  }
+  // their ride's pad, on the last roof
+  const last = K.roofs[K.roofs.length - 1],
+    pad = new T.Mesh(new T.TorusGeometry(52, 2, 6, 40), glowM('#ff3d4a', 2));
+  pad.rotation.x = -Math.PI / 2;
+  pad.position.set(K.goal + 90, last.h + 1, zp);
+  W3.add(pad);
+  V.pad = pad;
+  F.lamps.push({ x: K.goal + 90, y: last.h + 40, z: zp, col: '#ff3d4a', k: 1.4 });
+  r3Moon(W3, S);
+  r3Rain(W3, S);
+  F.gate = new T.Group();
+  r3EnvMap(S);
+}
+function r3UpdatePark() {
+  const V = R3.park,
+    K = G.park;
+  if (!V || !V.crates || !K) return;
+  const near = K.things.filter(o => o.drop && Math.abs(o.x - G.camX - W / 2) < W);
+  V.crates.forEach((g, i) => {
+    const o = near[i],
+      R = o && parkRoof(o.x);
+    g.visible = !!R;
+    if (R) g.position.set(o.x, R.h, zOf(PK.y));
+  });
+  V.pad.material.color.set('#ff3d4a').multiplyScalar(1.4 + Math.sin(G.t * 0.12));
+}
+
 /* ===== src/js/render/r3shots.js ===== */
 /* Cyber City Tactics · src/js/render/r3shots.js
  * The camera's set pieces in the 3D view: a boss's entrance and the campaign's endings.
@@ -40841,7 +42081,7 @@ function modesHtml() {
     ${row('gauntpick', 'Gauntlet', 'Every district in a random order, on one life.', '')}
     ${row('nightpick', 'Night Shift', 'Hold one block from 10 PM to dawn. The cops sweep it at 3 AM.', nb ? (nb.dawn ? 'Held until dawn' : 'Best shift ended at ' + esc(nb.clock)) : '')}
     ${row('rushpick', 'Boss rush', 'All seven bosses back to back, against the clock.', rushOpen() ? (rb ? `Best time ${fmtSplit(rb.t)}` : '') : 'Finish the campaign to unlock it')}
-    ${row('jobs', 'Jobs', 'Rob the Kagemori tower, ride through traffic, fly a drone past the guards, or take a VTOL over the skyline.', heistRec().best ? `Best heist ¥${Number(heistRec().best).toLocaleString()}` : '')}
+    ${row('jobs', 'Jobs', 'Rob the Kagemori tower, chase a courier over the rooftops, ride through traffic, fly a drone or a VTOL.', heistRec().best ? `Best heist ¥${Number(heistRec().best).toLocaleString()}` : '')}
     </div><div class="row"><button class="btn ghost" data-a="back2title">Back</button></div></div>`;
 }
 // The very first run: no forms, no briefing, straight onto the street with the coach (modes/coach.js)
@@ -40906,6 +42146,7 @@ function renderOv() {
   if (m === 'nightover') h = nightOverHtml();
   if (m === 'photo') h = photoHtml();
   if (m === 'flightover') h = flightOverHtml();
+  if (m === 'parkover') h = parkOverHtml();
   if (m === 'heistplan') h = heistPlanHtml();
   if (m === 'heistnext') h = heistNextHtml();
   if (m === 'heistover') h = heistOverHtml();
@@ -42036,17 +43277,28 @@ ov.addEventListener('click', e => {
       break;
     case 'jobbank': {
       const res =
-        G.mode === 'stealthover'
-          ? G.sresult
-          : G.mode === 'flightover'
-            ? G.fresult
-            : G.mode === 'heistover'
-              ? G.hresult
-              : G.dresult;
+        G.mode === 'parkover'
+          ? G.presult
+          : G.mode === 'stealthover'
+            ? G.sresult
+            : G.mode === 'flightover'
+              ? G.fresult
+              : G.mode === 'heistover'
+                ? G.hresult
+                : G.dresult;
       if (res && jobBank(res.take, arg)) renderOv();
       keep = false;
       break;
     }
+    case 'park':
+      cjobClear();
+      startPark(arg, parts[2] === '2');
+      keep = false;
+      break;
+    case 'parkagain':
+      startPark((G.park && G.park.id) || 'market', G.coop);
+      keep = false;
+      break;
     case 'heistplan':
       heistPlan(arg === '2');
       keep = false;

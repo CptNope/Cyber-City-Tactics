@@ -11,7 +11,7 @@
 const WX = { slide: 1.3, fogSight: 0.65, shortT: 600, shortP: 0.25, corrodeT: 1800 };
 /** The weather where the fight is: rain, storm, fog, sleet or clear. */
 function wxNow() {
-  if (G.drive || G.stealth || G.flight || G.training || G.den) return 'clear';
+  if (G.drive || G.stealth || G.flight || G.park || G.training || G.den) return 'clear';
   const S = curS();
   return S ? weatherOf(S) : 'clear';
 }

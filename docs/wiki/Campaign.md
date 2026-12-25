@@ -62,6 +62,7 @@ In every Den, Juno offers one optional job, played with your campaign runners (t
 | After district 3 | drive | Neon Market Getaway |
 | After district 4 | stealth | Ghost in the Arcology |
 | After district 5 | flight | Over the Skyline |
+| After district 6 | park | Rooftop Run |
 
 ## Choices and endings
 
