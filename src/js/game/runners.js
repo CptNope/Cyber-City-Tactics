@@ -783,6 +783,7 @@ function upRunner(p) {
         openTrader();
         return;
       }
+      if (heistPunch(p)) return; // the vault's lock
       const prop = !G.den && G.props.find(o => Math.abs(o.x - p.x) < 16 && Math.abs(o.y - p.y) < 9);
       const foeNear = G.ents.some(
         e =>
@@ -1254,6 +1255,10 @@ function respawn(p) {
     if (!active().length) {
       if (G.flight && G.flight.roof) {
         roofEnd(false);
+        return;
+      }
+      if (heistRoom()) {
+        heistDown();
         return;
       }
       if (G.arena) {

@@ -275,7 +275,8 @@ function update() {
     }
   }
   if (docksOn()) docksTick();
-  if (G.world) worldTick();
+  if (heistRoom()) heistTick();
+  else if (G.world) worldTick();
   else if (G.den) denTick();
   else if (G.arena) arenaTick();
   else if (G.training) trainTick();

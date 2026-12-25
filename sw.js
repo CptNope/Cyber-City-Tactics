@@ -10,7 +10,7 @@
  */
 
 /* BUILD:MANIFEST */
-const VERSION = '7da3fdc3010c';
+const VERSION = 'b64edea62638';
 const PRECACHE = [
   './',
   'index.html',
@@ -67,6 +67,7 @@ const PRECACHE = [
   'src/js/modes/ghost.js',
   'src/js/modes/stealth.js',
   'src/js/modes/flight.js',
+  'src/js/modes/heist.js',
   'src/js/modes/net.js',
   'vendor/three.min.js',
   'src/js/render/figures.js',
@@ -87,6 +88,7 @@ const PRECACHE = [
   'src/js/render/r3world.js',
   'src/js/render/r3street.js',
   'src/js/render/r3docks.js',
+  'src/js/render/r3heist.js',
   'src/js/render/r3shots.js',
   'src/js/ui/attract.js',
   'src/js/ui/screens.js',

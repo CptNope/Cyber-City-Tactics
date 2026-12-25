@@ -100,7 +100,7 @@ const TESTS = [
   { file: 'grabs', minPass: 22 },
   { file: 'balance', minPass: 6 },
   { file: 'gear', minPass: 20 },
-  { file: 'stealth', minPass: 64 },
+  { file: 'stealth', minPass: 65 },
   { file: 'flight', minPass: 34 },
   { file: 'shop', minPass: 41 },
   { file: 'blackmarket', minPass: 9 },
@@ -111,6 +111,7 @@ const TESTS = [
   { file: 'ghost', minPass: 46 },
   { file: 'docks', minPass: 40 },
   { file: 'shots', minPass: 34 },
+  { file: 'heist', minPass: 65 },
   { file: 'view3d', minPass: 12 },
   { file: 'campaign-bot', slow: true, retries: 2, expect: [/^WIN /m, /overlays ok/] },
   {

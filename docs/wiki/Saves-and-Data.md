@@ -33,7 +33,7 @@ flowchart LR
 | `cs_prefs` | Settings, seen tips, training done | `savePrefs()` | boot |
 | `cs_arena` | Arena high scores (top 8) | `arenaOver()` | Arena screens |
 | `cs_day`, `cs_week` | Daily and weekly challenge progress and streaks | challenge end | challenge screens |
-| `cs_drive`, `cs_stealth`, `cs_flight` | Job records: best times, ghosts, hull | job results | Jobs board |
+| `cs_drive`, `cs_stealth`, `cs_flight`, `cs_heist` | Job records: best times, ghosts, hull | job results | Jobs board |
 
 ## What a runner saves
 

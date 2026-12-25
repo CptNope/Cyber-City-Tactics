@@ -284,6 +284,7 @@ function restoreParty(sp, extra) {
   for (const k of ['bag', 'stash']) PARTY[k] = Array.isArray(PARTY[k]) ? PARTY[k].filter(isObj) : [];
 }
 function loadGame(s) {
+  G.heist = null;
   G.coop = !!s.coop;
   restoreParty(s.party);
   PL = (s.runners || []).filter(isObj).map((r, i) => {
@@ -315,6 +316,7 @@ function crewN(coop) {
 }
 // a fresh party of n runners with the archetypes picked for them
 function makeCrew(coop) {
+  G.heist = null; // a new crew is a new job
   PL = [];
   for (let i = 0; i < crewN(coop); i++) PL.push(newRunner(i));
   if (typeof PAD !== 'undefined') {
@@ -439,16 +441,18 @@ const curS = () =>
       ? G.stealth.S
       : G.flight
         ? G.flight.S
-        : G.world
-          ? G.dun
-            ? G.dunStage
-            : G.streetStage
-          : G.den
-            ? DEN
-            : G.arena
-              ? G.night
-                ? G.night.S
-                : STAGES[G.theme]
-              : G.training
-                ? TRAIN_STAGE
-                : STAGES[G.stage];
+        : G.dun && G.dun.heist && G.heist
+          ? G.heist.S
+          : G.world
+            ? G.dun
+              ? G.dunStage
+              : G.streetStage
+            : G.den
+              ? DEN
+              : G.arena
+                ? G.night
+                  ? G.night.S
+                  : STAGES[G.theme]
+                : G.training
+                  ? TRAIN_STAGE
+                  : STAGES[G.stage];

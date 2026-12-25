@@ -11,6 +11,7 @@ const demoAt = () => (W / VH > 1.15 ? 0.64 : 0.5);
 const demoZoom = () => (demoAt() > 0.5 ? 1.5 : 2.1); // a phone held upright gets them bigger
 function attract() {
   G.challenge = null;
+  G.heist = null;
   G.rngW = G.rngP = null;
   PL = [newRunner(0)];
   G.coop = false;

@@ -43,6 +43,23 @@ const STEALTH_JOBS = {
     doors: 1,
     safe: 180,
     target: 'Doc Varga'
+  },
+  // the heist's way in through the vents (modes/heist.js): not on the board by itself
+  tower: {
+    name: 'Kagemori Tower, the vents',
+    sub: 'Up through the tower: pull the vault plans and get to the shaft',
+    stage: 4,
+    len: 2300,
+    cams: 4,
+    guards: 3,
+    lasers: 2,
+    walls: 3,
+    pay: 0,
+    karma: 0,
+    doors: 1,
+    safe: 120,
+    target: 'the manager',
+    hidden: true
   }
 };
 const SF = {
@@ -472,12 +489,15 @@ function stealthAlarm(p) {
 // the keypad, safe or terminal a drone is close enough (and low enough) to plug into
 function stealthLockAt(p, S) {
   if (p.z >= 70) return null;
-  const T = S.term;
-  if (!T.done && Math.abs(p.x - T.x) < 38) return T;
-  for (const d of S.doors || []) if (!d.open && !(d.lockT > 0) && Math.abs(p.x - d.x) < 24) return d;
-  const sf = S.safe;
-  if (sf && !sf.open && !(sf.lockT > 0) && Math.abs(p.x - sf.x) < 30) return sf;
-  return null;
+  const T = S.term,
+    sf = S.safe,
+    off = o => Math.abs(p.x - o.x),
+    near = [];
+  if (!T.done && off(T) < 38) near.push(T);
+  for (const d of S.doors || []) if (!d.open && !(d.lockT > 0) && off(d) < 24) near.push(d);
+  if (sf && !sf.open && !(sf.lockT > 0) && off(sf) < 30) near.push(sf);
+  // some floors put a keypad right beside the terminal: the nearest one wins
+  return near.sort((a, b) => off(a) - off(b))[0] || null;
 }
 function stealthInteract(p, S) {
   const T = S.term,
@@ -679,6 +699,7 @@ function stealthEnd(win, msg) {
   (win ? sfx.level : sfx.hurt)();
 }
 function stealthFinish() {
+  if (heistOn()) return heistStage({ win: G.stealth.win, alarm: G.salarm, aide: G.stealth.aide });
   const S = G.stealth,
     J = stealthJob(),
     ghost = S.win && G.salarm === 0;

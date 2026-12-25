@@ -202,7 +202,7 @@ function drawBg() {
     }
   }
   drawWet(S, cx);
-  if (G.exitOpen && !G.den) {
+  if (G.exitOpen && !G.den && !heistRoom()) {
     const ex = S.len - 30 - cx;
     if (ex < W + 20) {
       ctx.fillStyle = `rgba(255,61,139,${0.25 + 0.2 * Math.sin(G.t * 0.15)})`;
@@ -226,7 +226,10 @@ const INT = {
   home: { wall: '#2a2236', trim: '#3a3048', lamp: '#ffb36b', deco: 'frame' },
   dirty: { wall: '#1a1626', trim: '#3a2f18', lamp: '#ffc63d', deco: 'art' },
   club: { wall: '#1c1024', trim: '#3a1640', lamp: '#ff3d8b', deco: 'tag' },
-  precinct: { wall: '#18202e', trim: '#26324a', lamp: '#45d2ff', deco: 'rack' }
+  precinct: { wall: '#18202e', trim: '#26324a', lamp: '#45d2ff', deco: 'rack' },
+  // the Kagemori tower's own rooms (render/r3heist.js)
+  klobby: { wall: '#262e44', trim: '#38435e', lamp: '#ffd9c4', deco: 'none' },
+  kvault: { wall: '#2c364c', trim: '#3a4660', lamp: '#cfe6ff', deco: 'none' }
 };
 function drawInterior(base) {
   const D0 = G.dun,
@@ -295,7 +298,8 @@ function drawInterior(base) {
       ctx.fillRect(x + 2, y + 2, 18, 24);
     }
   }
-  const ex = W - 26;
+  drawHeistRoom(base);
+  const ex = D0.heist ? liftX() : W - 26;
   ctx.fillStyle = '#07050b';
   ctx.fillRect(ex - 12, base - 44, 26, 44);
   ctx.strokeStyle = G.exitOpen ? '#7dffb0' : '#ff3d4a';

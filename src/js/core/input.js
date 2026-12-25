@@ -374,6 +374,7 @@ function updateTouchUI() {
   let punch = 'PUNCH',
     kick = 'KICK';
   if (G.mode === 'den' && nearNPC(p)) punch = 'TALK';
+  else if (heistCrackable(p)) punch = 'CRACK';
   else if (G.world && !G.dun && nearDoor(p)) punch = 'ENTER';
   else if (G.world && !G.dun && nearTrader(p)) punch = 'TRADE';
   else if (p.state === 'grab') {

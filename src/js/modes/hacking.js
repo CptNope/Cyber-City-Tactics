@@ -371,6 +371,7 @@ function hackWin() {
     sfx.level();
     setMode('play');
     if (G.stealth) stealthHackDone(v);
+    else if (heistRoom()) heistHackDone(v);
     else G.texts.push({ x: v.x, y: v.y, z: 60, s: 'VAULT OPEN · BREAK IT', c: '#ffc63d', life: 90 });
     return;
   }
@@ -401,6 +402,7 @@ function hackFail() {
     sfx.hurt();
     setMode('play');
     if (G.stealth) stealthHackDone(v);
+    else if (heistRoom()) heistHackDone(v);
     else G.texts.push({ x: v.x, y: v.y, z: 60, s: 'VAULT SEALED · CACHE ONLY', c: '#ff3d8b', life: 90 });
     return;
   }

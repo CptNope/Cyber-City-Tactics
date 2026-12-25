@@ -338,13 +338,13 @@ function r3BuildWorld(S) {
   const W3 = (F.world = new T.Group());
   F.scene.add(W3);
   F.signBack = F.signBack || new T.MeshStandardMaterial({ color: '#0b0812', roughness: 0.6 });
-  F.moon = F.rain = F.refl = F.dance = F.exitDoor = null;
+  F.moon = F.rain = F.refl = F.dance = F.exitDoor = F.ceil = null;
   F.road = F.dashes = F.crowd = F.shafts = F.pools = null;
   F.signs = [];
   F.decals = new Map(); // their planes live in W3, so they are freed with it
   F.decalT = 0;
   F.facades = [];
-  F.fac = F.roofLights = F.city = F.dock = null;
+  F.fac = F.roofLights = F.city = F.dock = F.heist = null;
   // the edge light on every figure takes the district's first neon colour
   r3RimColor((S.signs && S.signs[0] && S.signs[0][1]) || S.win || '#45d2ff');
   // two lights for the brightest effects (muzzle flashes, fireballs, impacts), shared by every place
@@ -944,7 +944,10 @@ function r3UpdateWorld(S) {
   F.scene.fog.far = (fog ? 1300 : 2600) + back;
   r3UpdateFacility();
   r3UpdateRoof();
+  r3UpdateHeist();
   r3UpdateDocks();
+  // an upright phone looks down from higher up, where a ceiling would hide the back wall
+  if (F.ceil) F.ceil.visible = BAND < 46;
   if (F.exitDoor) F.exitDoor.material.color.set(G.exitOpen ? '#7dffb0' : '#ff3d4a').multiplyScalar(2);
   if (F.dance) {
     const cols = ['#ff3d8b', '#45d2ff', '#ffc63d', '#b98cff', '#7dffb0'],
@@ -1014,6 +1017,7 @@ function r3BuildRoom(S, W3) {
   trim.position.set(x0 + len / 2, 17, back + 1.5);
   const ceil = new T.Mesh(new T.BoxGeometry(len, 6, deep), mat('#07050b', 1));
   ceil.position.set(x0 + len / 2, 200, back + deep / 2);
+  F.ceil = ceil;
   floor.receiveShadow = true;
   W3.add(floor, wall, trim, ceil);
   // panel seams down the wall
@@ -1109,8 +1113,9 @@ function r3BuildRoom(S, W3) {
       );
     }
   }
+  if (D0.heist) r3BuildHeist(W3, back); // the vault or the lobby (render/r3heist.js)
   // the way out: a door at the right with its light red until the room is clear
-  const ex = W - 26;
+  const ex = D0.heist ? liftX() : W - 26;
   const door = new T.Mesh(new T.BoxGeometry(26, 44, 3), mat('#07050b', 0.6));
   door.position.set(ex, 22, back + 1.5);
   const frame = new T.Mesh(
