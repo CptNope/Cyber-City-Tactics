@@ -298,6 +298,37 @@ const sample = () => {
         !flat.length,
         'every district and place draws a lit scene' + (flat.length ? ': ' + flat.join(', ') : '')
       );
+      // photo mode: the saved picture is the 3D street from the photo's own camera, at full size
+      const shot = await page.evaluate(async () => {
+        const was = [G.mode, prefs.gfx];
+        G.mode = 'pause';
+        photoOpen();
+        photoSet('yaw', 30);
+        photoAct('look', 'noir');
+        const blob = await new Promise(r => photoShot(r)),
+          bm = await createImageBitmap(blob),
+          c = document.createElement('canvas');
+        c.width = 64;
+        c.height = 36;
+        const g = c.getContext('2d');
+        g.drawImage(bm, 0, 0, 64, 36);
+        const d = g.getImageData(0, 0, 64, 36).data;
+        let sum = 0,
+          tint = 0;
+        // the caption is in the top right corner: look at the rest
+        for (let i = 64 * 4 * 10; i < d.length; i += 4) {
+          sum += d[i];
+          tint = Math.max(tint, Math.abs(d[i] - d[i + 2]));
+        }
+        photoAct('look', 'none');
+        setMode(was[0]);
+        return { on: R3.on, w: bm.width, h: bm.height, mean: sum / (64 * 26), tint, type: blob.type };
+      });
+      ok(
+        shot.on && shot.type === 'image/png' && Math.max(shot.w, shot.h) >= 1900 && shot.mean > 8,
+        `photo mode saves the 3D street full size (${shot.w}x${shot.h}, mean ${shot.mean | 0})`
+      );
+      ok(shot.tint < 30, `and noir takes the colour out of it (${shot.tint})`);
       // and the worlds it leaves behind are let go, textures and shadow maps included: a leak here piles up
       // until a phone (or CI's software WebGL) drops the context and the game falls back to 2D. Build every
       // place a second time: the second round must end where the first did.

@@ -171,6 +171,15 @@ Every district of the campaign in a random order, each with a random mutator (Gl
 - **Gauntlet of the day:** a seed everyone gets the same today, on Runner; your best today is kept.
 - **Score:** 1,000 a district cleared, 2,000 for running it all, 250 a boss and 10 a takedown. Your best run is kept on the device. Feats: *Run the Gauntlet* (three districts) and *No Second Chances* (all of them).
 
+### Night Shift
+Hold one Sprawl block from 10 PM until dawn: about six minutes, three lives, a street that scrolls both ways, and a different crowd every hour. Gangs first, ghouls at midnight, the Gutter King at one, then a **police sweep at 3 AM** under a helicopter's searchlight: stay out of the light, or more of them come. Vending machines come back every hour, and you pick a perk at midnight, two and four. Your best shift is kept on the device. Feat: *Graveyard Shift* (see the dawn).
+
+### Boss rush
+Finish the campaign and all six bosses line up back to back, each on their own street, with a perk between each. The clock only runs while a boss is up. Best times are kept per difficulty, solo and co-op apart, and every kill shows how far you are from your best run's split. Feat: *Back to Back*.
+
+### Photo mode
+**Pause → Photo mode** freezes the fight and hands you the camera: drag to look around, pinch or scroll to close in, Shift-drag or two fingers to slide. Pick a look (Neon, Noir or VHS), soft focus and a caption, then save the picture (at least 1,920 pixels across) or share it. Keys: arrows look, WASD slides, + and − close in, Esc goes back. On a controller, the right stick looks and the triggers close in.
+
 ### Jobs: driving
 Side jobs from Juno that aren't a brawl, on the **Jobs** board on the title screen (and the online menu). Each runner rides a bike through the street's depth lanes:
 
@@ -186,6 +195,8 @@ Side jobs from Juno that aren't a brawl, on the **Jobs** board on the title scre
 | Medkit | **H** | 30 HP from the shared kit |
 
 Gang bikers pull alongside and swing chains; shove one into a civilian car and the car does the rest. Wrecks spill loot onto the road just ahead (creds, ammo, medkits, mana and sometimes gear): steer over it to grab it. Ride into traffic or onto oil and you crash, then you're back on the bike a moment later (lose all your HP and the wait is longer). On the last stretch a **Kagemori Interceptor** van hunts you: it sits a lane over and swerves into you; fists only bruise its plating, but kicks and bullets crack it. Cross the finish before the clock runs out to get paid, with bonuses for takedowns, time left and wrecking the Interceptor. Best times are kept on the device.
+
+**Ghost races.** Your best finished run of each driving job is kept, and rides beside you as a see-through bike the next time, with the gap in seconds under the progress line. The results have a **Copy ghost link** button: whoever opens it races your ghost on the same job. Turn your own ghost off at the bottom of the driving jobs. Feat: *Chasing Tail Lights* (beat a friend's ghost).
 
 **The delivery run: Fragile Cargo** (Neon Market, ¥420). Cryo-cases for Doc's clinic ride on the bikes, with their own bar under the progress line. A crash costs 12% of the cargo, a wreck a quarter, and every hit six tenths of its damage. The pay is the share that arrives (plus the usual takedown and time bonuses), with ¥120 more and the *Handle With Care* feat for delivering nine tenths or more; lose it all and the job is over.
 

@@ -38,6 +38,14 @@ stateDiagram-v2
   play --> perk: district cleared (Gauntlet)
   perk --> brief: next district
   play --> gauntover: everyone out, or the last district cleared
+  title --> rushpick: Boss rush
+  rushpick --> arena: rushStart()
+  arena --> rushover
+  title --> nightpick: Night Shift
+  nightpick --> arena: nightStart()
+  arena --> nightover
+  pause --> photo: Photo mode
+  photo --> pause
   title --> trainpick: Training
   trainpick --> training
   training --> trained: fourteen drills done
@@ -52,6 +60,8 @@ stateDiagram-v2
 | Sprawl building | `G.world` and `G.dun` | `openDoor()` → `enterBuilding()` | `dunTick()`, room by room (`enterRoom()`) | `exitBuilding()`, or a wipe (`worldWipe()`) |
 | Arena | `G.arena` | `startArena()` | `arenaTick()` | `arenaOver()` |
 | The Gauntlet | `G.gaunt` (on campaign districts) | `gauntStart()` | `waves()`, as the campaign | `gauntCleared()` → a perk, then `gauntBrief()`; `gauntEnd()` → `gauntover` |
+| Boss rush | `G.arena` and `G.rush` | `rushStart()` | `arenaTick()` → `rushTick()` | `arenaOver()` → `rushEnd()` → `rushover` |
+| Night Shift | `G.arena` and `G.night` | `nightStart()` | `arenaTick()` → `nightTick()` | `arenaOver()` → `nightEnd()` → `nightover` |
 | Training | `G.training` | `startTraining()` | `trainTick()` | fourteen drills, or skip |
 | Driving job | `G.drive` | `startDrive()` | `driveUpdate()` | `driveFinish()` → `driveover` |
 | Drone job | `G.stealth` | `startStealth()` | `stealthUpdate()` | `stealthFinish()` → `stealthover` |
@@ -68,6 +78,34 @@ A roguelite run on the campaign's own districts (modes/gauntlet.js). `gauntPlan(
 - `depth()` (flow.js) is `G.gaunt.i` instead of `G.stage` for enemy health, damage and elite odds.
 - `saveGame()` returns early, `newRun(coop, true)` skips the briefing that would save, and `stageClear()` hands off to `gauntCleared()` before the final-district branch that would delete the campaign save.
 - `cutOK()` is false (the order would tell the story out of order); the end screen keeps `cs_gaunt` (best run, today's best, runs).
+
+## Boss rush
+
+The campaign's six bosses back to back, each on their own street, against a clock (modes/bossrush.js). Finishing the campaign unlocks it. It borrows the Arena's rules, so `G.arena` is set; `arenaCrew()` builds the party for all three, and `arenaLines()` is what each calls itself in the HUD, the banner and the pause menu.
+
+- `G.rush = { i, t, splits, ref }`. `t` counts game steps while a boss is up, so menus, perk picks and slow frames never cost time.
+- `ref` holds the splits of the best run on this difficulty (solo and co-op apart), so every kill shows the gap.
+- `depth()` is `G.stage * 0.6`: the party starts at level 6 and levels less than in a campaign.
+- Records are in `cs_rush`, read through `rushBests()`, which ignores anything damaged.
+
+## Night Shift
+
+Hold one Sprawl block from 10 PM to 6 AM (modes/nightshift.js). An hour is `HOUR` steps (45 seconds). `NIGHT` lists each hour's crowd, how many at once, and any boss; the street is three screens long and scrolls both ways.
+
+- `G.night = { t, h, S, light, spawnT, perk, dawn }`; `S` is the street, which `curS()` returns.
+- At 3 AM `light` is the helicopter's searchlight. It hunts the nearest runner more slowly than they run; standing in it keeps two more police on the street.
+- A perk comes at midnight, two and four. Dawn pays 3,000 and 500 a life left. Records are in `cs_night`.
+
+## Ghost races
+
+On the driving jobs (modes/ghost.js). Runner 1's place on the road is sampled every 15 steps, two characters a sample, so nothing depends on a run replaying the same. The best run of each job is kept in `cs_ghosts` and rides beside you the next time; a finished run can be sent as a `?ghost=CCR1…` link.
+
+- Codes come from other people: `ghostParse()` checks the job, runner, time, length and finish, and returns null for anything a real run couldn't have written.
+- The ghost (`GHOST.e`) is never in `G.ents`, so nothing can hit it, and `GHOST` isn't in `G`, so it isn't sent online.
+
+## Photo mode
+
+From the pause menu (ui/photo.js). The fight stays frozen while `photoCam()` replaces the fight camera. `photoDevelop()` runs at the end of `render()` and paints the finished picture onto the game canvas, so the preview is the photo. The looks use only canvas blend modes, which every browser has. A frame is drawn again only while `PHOTO.dirty` is above zero. Not offered online, where pausing holds up a friend.
 
 ## Difficulty, New Game+ and mutators
 

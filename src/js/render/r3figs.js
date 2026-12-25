@@ -583,7 +583,11 @@ function r3UpdateFigs() {
       ctx = keep;
     }
   }
-  const list = G.den ? G.ents.concat(NPCS.map(n => npcEnt[n.id]).filter(Boolean)) : G.ents;
+  const list = G.den
+    ? G.ents.concat(NPCS.map(n => npcEnt[n.id]).filter(Boolean))
+    : G.drive && GHOST.e
+      ? G.ents.concat(GHOST.e) // a driving job's ghost rides beside the runners, see-through
+      : G.ents;
   for (const e of list) {
     seen.add(e);
     let o = F.pool.get(e);
@@ -622,6 +626,17 @@ function r3Ride(o, e, X, Zw) {
   b.root.position.set(X, down ? 0 : e.z, Zw);
   b.root.scale.set(e.face || 1, down ? 0.45 : 1, 1);
   if (b.beast) b.root.scale.multiplyScalar(VEH_SCALE * 0.8);
+  if (e.spectral && !b.faint) {
+    b.faint = true;
+    b.root.traverse(m => {
+      for (const x of [].concat(m.material || [])) {
+        x.transparent = true;
+        x.opacity = 0.34;
+        x.depthWrite = false;
+        x.needsUpdate = true;
+      }
+    });
+  }
   for (const w of b.P.wheels) w.rotation.z = -(e.walk || 0) * 0.28;
 }
 // a vehicle model used as something to sit on, not an entity of its own
@@ -656,9 +671,9 @@ function r3Drop(o) {
 }
 function r3Place(o, e) {
   const fa = fogAlpha(e),
-    blinkInv = e.inv > 0 && e.state !== 'down' && e.state !== 'roll' && (G.t >> 2) % 2,
+    blinkInv = e.inv > 0 && e.state !== 'down' && e.state !== 'roll' && blinkOff(),
     dead = e.state === 'dead',
-    blinkDead = dead && !e.elem && e.t > 40 && (G.t >> 2) % 2,
+    blinkDead = dead && !e.elem && e.t > 40 && blinkOff(),
     cloak = e.cloaked && !dead,
     seen = cloak && PL.some(q => !q.out && q.cy && q.cy.eyes),
     sc = ((e.d && e.d.scale) || e.scale || 1) * (e.mini ? 0.7 : 1),
@@ -715,7 +730,7 @@ function r3Place(o, e) {
     o.ring.material.color.set(ELITES[e.elite].col).multiplyScalar(1.6 + 0.6 * Math.sin(G.t * 0.2));
   }
   // the ghostly look of a cloak someone can see through
-  const ghost = cloak ? (seen ? 0.55 : 0.12) : 1;
+  const ghost = e.spectral ? 0.34 : cloak ? (seen ? 0.55 : 0.12) : 1;
   if (o.ghost !== ghost) {
     o.ghost = ghost;
     for (const k of R3ROLES) {

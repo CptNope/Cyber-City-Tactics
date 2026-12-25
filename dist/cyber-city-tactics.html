@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-XqjWgd8z6RmHcu5ztgs9m/cn/dir6hClGLmuFOiDo7U='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self' https://cct-lobby.jca2016satx.workers.dev http://localhost:* http://127.0.0.1:*; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-r5bzQsYVGi1GkOXb67YDImcX2njzeyYAX7Oza7C6rDA='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self' https://cct-lobby.jca2016satx.workers.dev http://localhost:* http://127.0.0.1:*; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
 <title>Cyber City Tactics</title>
 <meta name="description" content="A vector brawler RPG for one to four players, couch or online: a six-district campaign, an open-world Sprawl, Arena waves, driving, drone and flight jobs, skill trees, legendaries and secrets. Plays offline.">
 <meta property="og:title" content="Cyber City Tactics">
@@ -1509,6 +1509,150 @@ ul.crew {
   margin: 0;
   letter-spacing: 0.12em;
 }
+
+/* ---------- Photo mode (src/js/ui/photo.js): the picture stays clear, the controls sit along its edges ---------- */
+#ov[data-m='photo'] {
+  background: none;
+  display: block;
+  touch-action: none;
+  cursor: grab;
+}
+#ov[data-m='photo']:active {
+  cursor: grabbing;
+}
+/* nothing of the game's own controls in the way of the picture (they keep their room, so it doesn't jump) */
+body:has(#ov[data-m='photo']:not([hidden])) :is(#pauseBtn, #pad) {
+  visibility: hidden;
+}
+.photo {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  pointer-events: none;
+}
+.phtop,
+.phbar {
+  display: flex;
+  gap: 10px 16px;
+  padding: 10px 14px;
+}
+.phtop {
+  align-items: center;
+}
+.phtop .btn,
+.phbar {
+  pointer-events: auto;
+  cursor: default;
+}
+.phtop span {
+  font: 600 13px/1.3 var(--font-body);
+  color: var(--text);
+  text-shadow: 0 1px 4px #000;
+  max-width: 44%;
+}
+.phbar {
+  flex-direction: column;
+  background: rgba(12, 10, 20, 0.86);
+}
+.phsl,
+.phrow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 22px;
+}
+.phsl label {
+  flex: 1 1 150px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font: 600 13px var(--font-body);
+  color: var(--text);
+}
+.phsl span {
+  min-width: 44px;
+}
+.phsl input {
+  flex: 1;
+  min-width: 0;
+  height: 28px;
+  accent-color: var(--neon);
+}
+.phlooks {
+  display: flex;
+  background: var(--panel2);
+}
+.phlooks button {
+  font: 600 14px var(--font-body);
+  color: var(--text);
+  background: none;
+  border: 0;
+  padding: 10px 13px;
+  cursor: pointer;
+}
+.phlooks button[aria-pressed='true'] {
+  background: var(--text);
+  color: var(--ink);
+}
+.phlooks.tog button[aria-pressed='true'] {
+  background: none;
+  color: var(--text);
+}
+.phlooks.tog button {
+  color: var(--muted);
+}
+.phlooks.tog button::before {
+  content: '';
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 8px;
+  background: var(--line);
+}
+.phlooks.tog button[aria-pressed='true']::before {
+  background: var(--neon);
+}
+.phgo {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+}
+@media (pointer: coarse) {
+  .phlooks button {
+    min-height: 44px;
+  }
+}
+@media (max-width: 560px) {
+  .phlooks {
+    flex: 1 1 100%;
+  }
+  .phlooks button {
+    flex: 1;
+    padding: 10px 4px;
+  }
+  .phgo {
+    flex: 1;
+    margin: 0;
+  }
+  .phgo .btn {
+    flex: 1;
+    padding-inline: 8px;
+  }
+}
+@media (max-height: 460px) {
+  .phbar {
+    gap: 4px 16px;
+    padding: 6px 14px;
+  }
+}
+.seedin.wide {
+  width: 22em;
+  flex: 1 1 200px;
+  letter-spacing: 0;
+  text-transform: none;
+}
 </style>
 </head>
 <body>
@@ -1538,7 +1682,7 @@ const BUNDLED = true;
 /* ===== src/js/version.js ===== */
 /* Cyber City Tactics · src/js/version.js
  * Written by tools/build.mjs. Do not edit by hand. */
-const APP_VERSION = '2.0.0+d8337d1';
+const APP_VERSION = '2.0.0+31ae48b';
 
 /* ===== src/js/core/canvas.js ===== */
 /* Cyber City Tactics · src/js/core/canvas.js
@@ -1592,6 +1736,7 @@ function lerpRender(a) {
     };
   for (const e of G.ents) mix(e);
   for (const q of G.projs) mix(q);
+  if (G.drive && GHOST.e) mix(GHOST.e);
   const cam = G.camX;
   if (G.pcamX !== undefined && Math.abs(cam - G.pcamX) < 40) G.camX = G.pcamX + (cam - G.pcamX) * a;
   try {
@@ -1695,6 +1840,7 @@ function fit() {
   cvs.width = Math.round(cw * dpr);
   cvs.height = Math.round(ch * dpr);
   SCALE = cvs.width / W;
+  if (typeof PHOTO !== 'undefined') PHOTO.dirty = 4; // resizing wipes the canvas: photo mode draws again
 }
 addEventListener('resize', fit);
 addEventListener('orientationchange', () => setTimeout(fit, 120));
@@ -1836,6 +1982,7 @@ const prefs = Object.assign(
     view: '3d', // '3d': street fights in 3D where the device can; '2d': the classic flat view
     cam: 'close', // 'close': the 3D camera moves in on the fight; 'wide': the whole width of the street, always
     fps: false,
+    ghosts: true, // your best run of a driving job rides beside you
     rotDismissed: false,
     motion: 'auto', // 'auto' follows the system, 'reduced' or 'full' override it
     contrast: false, // high contrast: brighter text and outlines
@@ -2983,6 +3130,7 @@ function pollPads() {
     }
     // Menus: navigate with the D-pad or stick (held directions repeat), A to pick, B to go back.
     if (!ACTIVE() && G.mode !== 'hack') {
+      if (G.mode === 'photo') photoPad(gp);
       const dir = ['up', 'down', 'left', 'right'].find(d => st[d]);
       const nav = PAD.nav[gp.index] || (PAD.nav[gp.index] = { dir: null, next: 0 });
       if (!dir) nav.dir = null;
@@ -5364,6 +5512,10 @@ const FEATS = [
   { id: 'w25', name: 'Gladiator', desc: 'Reach Arena wave 25.', lp: 25, stat: 'wave', n: 25 },
   { id: 'daily', name: 'Daily Grind', desc: 'Play a daily challenge.', lp: 5 },
   { id: 'gaunt3', name: 'Run the Gauntlet', desc: 'Clear three districts in one Gauntlet run.', lp: 10 },
+  { id: 'rush', name: 'Back to Back', desc: 'Beat all six bosses in one boss rush.', lp: 25 },
+  { id: 'dawn', name: 'Graveyard Shift', desc: 'Hold the block until dawn in Night Shift.', lp: 20 },
+  { id: 'tail', name: 'Chasing Tail Lights', desc: 'Beat a friend’s ghost on a driving job.', lp: 10 },
+  { id: 'photo', name: 'Say Neon', desc: 'Save a picture in photo mode.', lp: 5 },
   { id: 'homely', name: 'Home Sweet Home', desc: 'Build every safehouse upgrade in the Sprawl.', lp: 15 },
   { id: 'loyal', name: 'Ride or Die', desc: 'Earn a hired crew member’s full loyalty.', lp: 15 },
   { id: 'gauntwin', name: 'No Second Chances', desc: 'Clear every district of a Gauntlet run.', lp: 30 },
@@ -6698,7 +6850,9 @@ const curS = () =>
           : G.den
             ? DEN
             : G.arena
-              ? STAGES[G.theme]
+              ? G.night
+                ? G.night.S
+                : STAGES[G.theme]
               : G.training
                 ? TRAIN_STAGE
                 : STAGES[G.stage];
@@ -7013,7 +7167,8 @@ function lvlMul() {
 }
 // how far into the run this fight is: the district, or in the Gauntlet (any district in any order) how many
 // districts in you are, so a late district drawn first plays like a first one
-const depth = () => (gauntOn() ? G.gaunt.i : G.stage);
+// (and a boss rush's crew starts tougher and levels less than a campaign's, so its bosses grow more gently)
+const depth = () => (gauntOn() ? G.gaunt.i : rushOn() ? G.stage * 0.6 : G.stage);
 function spawnEnemy(kind, side) {
   const d = DEF[kind],
     DF = DIFF[G.diff],
@@ -9860,7 +10015,8 @@ function revive(q, h) {
   if (h) say(h, 'GOT YOU', '#7dffb0', 60, 50, true);
 }
 function clampX(p) {
-  if (G.den || (G.world && !G.dun)) p.x = clamp(p.x, G.camX + 10, Math.min(curS().len - 10, G.camX + W - 10));
+  if (G.den || (G.world && !G.dun) || shiftOn())
+    p.x = clamp(p.x, G.camX + 10, Math.min(curS().len - 10, G.camX + W - 10));
   else p.x = clamp(p.x, G.camX + 10, G.camX + W - 10);
 }
 function respawn(p) {
@@ -12300,7 +12456,7 @@ function camera() {
   const minX = Math.min(...a.map(p => p.x)),
     maxX = Math.max(...a.map(p => p.x));
   let target = Math.min((minX + maxX) / 2 - W * 0.42, minX - 14);
-  if (G.den || (G.world && !G.dun)) {
+  if (G.den || (G.world && !G.dun) || shiftOn()) {
     G.camX += (clamp(target, 0, Math.max(0, S.len - W)) - G.camX) * 0.12;
     return;
   }
@@ -15390,7 +15546,47 @@ function statsHtml() {
   const r = G.run || { kills: 0, elites: 0, bosses: 0, dealt: 0, taken: 0 };
   return `<div class="stats"><div><b>${r.kills}</b><span>Takedowns</span></div><div><b>${r.elites}</b><span>Elites</span></div><div><b>${r.bosses}</b><span>Bosses</span></div><div><b>${Math.round(r.dealt).toLocaleString()}</b><span>Damage dealt</span></div><div><b>${Math.round(r.taken).toLocaleString()}</b><span>Damage taken</span></div><div><b>${G.bestCombo}</b><span>Best combo</span></div></div>`;
 }
+/** What an Arena-style run calls itself: the HUD's two lines and the banner's. */
+function arenaLines() {
+  if (rushOn()) {
+    const R = G.rush,
+      i = Math.max(0, R.i),
+      ref = R.ref && R.ref[i],
+      late = ref && R.t > ref;
+    return {
+      where: `boss rush · ${Math.min(RUSH.length, i + 1)} of ${RUSH.length} · ${fmtSplit(R.t)}`,
+      l1: 'BOSS ' + (i + 1) + '/' + RUSH.length,
+      l2: fmtSplit(R.t) + (late ? '  ' + fmtGap(R.t - ref) : ''),
+      c2: late ? '#ff8a5c' : '#ffc63d',
+      big: DEF[RUSH[i]].name.toUpperCase(),
+      sub: STAGES[i].name
+    };
+  }
+  if (shiftOn()) {
+    const N = G.night,
+      H0 = NIGHT[Math.max(0, N.h)];
+    return {
+      where: `Night Shift · ${nightClock(N)} · score ${G.score.toLocaleString()}`,
+      l1: nightClock(N),
+      l2: 'SCORE ' + G.score.toLocaleString(),
+      c2: '#ffc63d',
+      big: H0.at,
+      sub: H0.name
+    };
+  }
+  return {
+    where: `arena wave ${G.awave} · score ${(G.score || 0).toLocaleString()}`,
+    l1: 'WAVE ' + G.awave,
+    l2: 'SCORE ' + (G.score || 0).toLocaleString(),
+    c2: '#ffc63d',
+    big: 'WAVE ' + G.awave,
+    sub: G.awave % 5 === 0 ? 'Boss wave' : curS().name
+  };
+}
 function shareLine() {
+  if (G.mode === 'gauntover') return gauntShareLine();
+  if (G.mode === 'rushover') return rushShareLine();
+  if (G.mode === 'nightover') return nightShareLine();
   const who = G.coop ? 'co-op' : 'solo',
     d = DIFF[G.diff].name;
   if (G.mode === 'arenaover') {
@@ -15526,6 +15722,54 @@ const PERKS = [
     }
   }
 ];
+/** The crew, wallet and one-screen street every Arena-style run starts from (the Arena, Boss rush, Night Shift).
+ * The daily challenge sets runner 1's archetype for this run only, leaving your own pick alone. */
+function arenaCrew(coop, lvl, pts, spts, arch) {
+  if (NET.role === 'host' && NET.live) coop = true; // the friend online is always runner 2
+  G.gaunt = null;
+  G.rush = null;
+  G.night = null;
+  G.ng = 0;
+  G.muts = [];
+  newRunStats();
+  makeCrew(coop);
+  Object.assign(PARTY, {
+    creds: 0,
+    bag: [],
+    stash: [],
+    med: 2,
+    contract: null,
+    ally: null,
+    crew: {},
+    safe: {},
+    turfs: []
+  });
+  G.arena = true;
+  G.den = false;
+  G.training = false;
+  G.world = false;
+  G.dun = null;
+  PL.forEach((p, i) => applyArch(p, i === 0 && arch ? arch : G.pendArch[i]));
+  for (const p of PL) {
+    p.lvl = lvl;
+    p.pts = pts;
+    p.spts = (p.spts || 0) + spts;
+    refresh(p);
+    p.hp = p.maxHp;
+    p.mp = p.maxMp;
+  }
+  G.score = 0;
+  G.awave = 0;
+  G.theme = 0;
+  G.stage = 0;
+  G.bestCombo = 0;
+  G.perkPending = false;
+  resetWorld();
+  G.bg = genBg(STAGES[0], 1000);
+  placeRunners(190);
+  for (const p of PL) G.ents.push(p);
+  G.fade = 1;
+}
 function startArena(coop, challenge) {
   G.gaunt = null;
   if (NET.role === 'host' && NET.live) coop = true; // the friend online is always runner 2
@@ -15554,49 +15798,9 @@ function startArena(coop, challenge) {
   const sid = G.challenge ? G.challenge.id : G.arenaSeed;
   G.rngW = srng(hstr(sid + 'w'));
   G.rngP = srng(hstr(sid + 'p'));
-  newRunStats();
-  makeCrew(coop);
-  Object.assign(PARTY, {
-    creds: 0,
-    bag: [],
-    stash: [],
-    med: 2,
-    contract: null,
-    ally: null,
-    crew: {},
-    safe: {},
-    turfs: []
-  });
-  // the daily challenge sets runner 1's archetype for this run only, leaving your own pick alone
-  PL.forEach((p, i) =>
-    applyArch(p, i === 0 && G.challenge && G.challenge.daily ? G.challenge.arch : G.pendArch[i])
-  );
-  for (const p of PL) {
-    p.lvl = 3;
-    p.pts = 4;
-    p.spts = (p.spts || 0) + 2;
-    refresh(p);
-    p.hp = p.maxHp;
-    p.mp = p.maxMp;
-  }
-  G.arena = true;
-  G.den = false;
-  G.training = false;
-  G.world = false;
-  G.dun = null;
-  G.score = 0;
-  G.awave = 0;
-  G.theme = 0;
-  G.stage = 0;
-  G.bestCombo = 0;
-  resetWorld();
-  G.bg = genBg(STAGES[0], 1000);
-  placeRunners(190);
-  for (const p of PL) G.ents.push(p);
+  arenaCrew(coop, 3, 4, 2, G.challenge && G.challenge.daily ? G.challenge.arch : null);
   makeRain(true);
-  G.fade = 1;
   G.nextWaveT = 80;
-  G.perkPending = false;
   musicPlay('d0');
   setMode('play');
   if (G.challenge)
@@ -15693,6 +15897,8 @@ function nextArenaWave() {
   musicPlay(boss ? 'boss' : 'd' + G.theme);
 }
 function arenaTick() {
+  if (rushOn()) return rushTick();
+  if (shiftOn()) return nightTick();
   const foes = G.ents.filter(e => e.team === 1 && e.state !== 'dead' && !e.d.passive).length;
   if (G.waveLive && foes === 0) {
     G.waveLive = false;
@@ -15729,6 +15935,8 @@ function offerPerks() {
   setMode('perk');
 }
 function arenaOver() {
+  if (rushOn()) return rushEnd(false);
+  if (shiftOn()) return nightEnd(false);
   logRun(
     G.challenge ? (G.challenge.daily ? 'Daily' : 'Weekly') : 'Arena',
     'Wave ' + G.awave,
@@ -15915,6 +16123,438 @@ function gauntOverHtml() {
     <h3>Brag</h3><div class="sharebox" id="shareTxt">${esc(gauntShareLine())}</div>
     <div class="row"><button class="btn sm" data-a="copyshare" id="copyBtn">Copy</button></div>
     <div class="row"><button class="btn" data-a="gauntagain">Same seed again</button><button class="btn ghost" data-a="gauntpick">New run</button><button class="btn ghost" data-a="quit">Title</button></div></div>`;
+}
+
+/* ===== src/js/modes/bossrush.js ===== */
+/* Cyber City Tactics · src/js/modes/bossrush.js
+ * Boss rush: the campaign's six bosses back to back, each on their own street, against the clock. A perk and a
+ * patch-up between each. Finishing the campaign unlocks it. The best time is kept per difficulty, solo and
+ * co-op apart, with a split for every boss, so each kill says how far ahead of your best run you are.
+ *
+ * It runs on the Arena's rules (G.arena is set: one screen, three lives, the Arena's perks); G.rush holds the
+ * run: { i, t, splits, ref }. The clock counts game steps while a boss is up, so menus, perk picks and slow
+ * frames never cost time. arenaTick() and arenaOver() hand over to rushTick() and rushEnd() while it's on.
+ * Loaded as a classic script after arena.js: every file shares one global scope. */
+const RUSH = ['troll', 'blade', 'saint', 'vesper', 'archmage', 'blackice']; // each on the street of STAGES[i]
+const rushOn = () => !!(G.arena && G.rush);
+const rushOpen = () => !!LEG.feats.win;
+const rushKey = () => G.diff + (G.coop ? 'c' : '');
+/** m:ss.t from game steps (60 a second) */
+const fmtSplit = f => {
+  const s = Math.max(0, f) / 60;
+  return Math.floor(s / 60) + ':' + (Math.floor((s % 60) * 10) / 10).toFixed(1).padStart(4, '0');
+};
+const fmtGap = f => (f <= 0 ? '−' : '+') + (Math.abs(f) / 60).toFixed(1) + 's';
+/** The kept records, with anything that isn't one left out. */
+function rushBests() {
+  const rec = store.load('cs_rush'),
+    out = {};
+  if (rec && isObj(rec.best))
+    for (const k of Object.keys(rec.best)) {
+      const b = rec.best[k];
+      if (/^[0-2]c?$/.test(k) && isObj(b) && b.t > 0 && Array.isArray(b.splits)) out[k] = b;
+    }
+  return out;
+}
+
+function rushStart(coop) {
+  if (!rushOpen()) return false;
+  G.diff = G.pendDiff;
+  G.challenge = null; // no modifier, no seed
+  G.rngW = G.rngP = null;
+  arenaCrew(coop, 6, 8, 4);
+  G.rush = { i: -1, t: 0, splits: [], ref: null };
+  const best = rushBests()[rushKey()];
+  if (best) G.rush.ref = best.splits.slice(0, RUSH.length);
+  G.nextWaveT = 60;
+  rushStreet(0);
+  setMode('play');
+  tip(
+    'rush',
+    'Boss rush: six bosses, one clock. It only runs while a boss is up. Spend your points from CHAR first.',
+    'Boss rush: six bosses, one clock. It only runs while a boss is up. Press C to spend your points first.'
+  );
+  return true;
+}
+/** Set the next boss's street, with something to throw on it. */
+function rushStreet(i) {
+  const S = STAGES[i];
+  G.theme = i;
+  G.stage = i;
+  G.bg = genBg(S, 3000 + i * 77);
+  G.ents = G.ents.filter(e => e.kind === 'player' || e.kind === 'ally');
+  G.projs = [];
+  G.fx = [];
+  G.props = [];
+  G.picks = [];
+  G.ko = null;
+  makeRain(S.rain || S.weather === 'sleet');
+  placeRunners(150);
+  G.props.push(
+    { kind: 'drum', x: W * 0.45, y: FY0 + 26, z: 0 },
+    { kind: 'crate', x: W * 0.62, y: FY1 - 10, z: 0 },
+    clubProp(CLUB_KINDS[i % CLUB_KINDS.length], W * 0.5, FY0 + 52)
+  );
+  spawnPassive('vend', W * 0.3, 182);
+  G.fade = 1;
+  musicPlay('d' + Math.min(i, 5));
+}
+function rushNext() {
+  const R = G.rush;
+  R.i++;
+  G.awave = R.i + 1;
+  if (R.i > 0) rushStreet(R.i);
+  const e = spawnEnemy(RUSH[R.i], 1);
+  e.x = W - 40;
+  e.y = (FY0 + FY1) / 2;
+  e.inv = 40;
+  // a crew of three or four meets the boss's own people too
+  for (let k = 2; k < PL.length; k++) spawnEnemy('ganger', k % 2 ? -1 : 1);
+  G.waveLive = true;
+  G.banner = -120;
+  musicPlay('boss');
+}
+function rushTick() {
+  const R = G.rush;
+  if (G.waveLive) {
+    R.t++;
+    if (!G.ents.some(e => e.d && e.d.boss && e.team === 1 && e.state !== 'dead')) rushDown();
+    return;
+  }
+  if (G.nextWaveT > 0 && --G.nextWaveT === 0) {
+    if (R.i < 0) rushNext();
+    else if (R.i >= RUSH.length - 1) rushEnd(true);
+    else offerPerks();
+  }
+}
+/** A boss is down: whoever came with them goes down too, the split goes up, the crew gets patched up. */
+function rushDown() {
+  const R = G.rush;
+  G.waveLive = false;
+  R.splits.push(R.t);
+  for (const e of G.ents.slice()) if (e.team === 1 && e.state !== 'dead' && !e.d.passive) kill(e, 1, {});
+  for (const p of active()) {
+    p.hp = Math.min(p.maxHp, p.hp + Math.round(p.maxHp * 0.5));
+    p.mp = p.maxMp;
+    p.ammo += 6;
+  }
+  const ref = R.ref && R.ref[R.i],
+    gap = ref ? R.t - ref : null;
+  G.texts.push({
+    x: G.camX + W / 2,
+    y: 160,
+    z: 0,
+    s: fmtSplit(R.t) + (gap === null ? '' : '  ' + fmtGap(gap)),
+    c: gap === null ? '#ffc63d' : gap <= 0 ? '#7dffb0' : '#ff8a5c',
+    life: 130,
+    big: true
+  });
+  G.nextWaveT = 130;
+}
+function rushEnd(win) {
+  const R = G.rush,
+    rec = store.load('cs_rush') || {},
+    best = rushBests(),
+    k = rushKey(),
+    prev = best[k],
+    first = win && (!prev || R.t < prev.t);
+  if (first) best[k] = { t: R.t, splits: R.splits.slice(), arch: PL[0].arch, date: dayId() };
+  store.set('cs_rush', { best, runs: (rec.runs || 0) + 1 });
+  logRun(
+    'Boss rush',
+    win ? 'All six down' : 'Fell to ' + DEF[RUSH[Math.max(0, R.i)]].name,
+    win ? fmtSplit(R.t) : R.splits.length + ' of ' + RUSH.length
+  );
+  if (win) feat('rush');
+  G.rushres = { win, t: R.t, splits: R.splits.slice(), i: Math.max(0, R.i), best: first, prev: prev || null };
+  musicPlay(win ? 'title' : null);
+  setMode('rushover');
+}
+
+/* ---------- screens ---------- */
+const diffRow = () =>
+  `<div class="row" role="group" aria-label="Difficulty">${DIFF.map((d, i) => `<button class="btn sm${G.pendDiff === i ? '' : ' ghost'}" data-a="diff:${i}" aria-pressed="${G.pendDiff === i}">${d.name}</button>`).join('')}</div>`;
+function rushPickHtml() {
+  const best = rushBests(),
+    b1 = best[G.pendDiff],
+    b2 = best[G.pendDiff + 'c'];
+  if (!rushOpen())
+    return `<div class="card"><h2>Boss rush</h2><p>Six bosses, one clock. Finish the campaign once and it opens.</p>
+    <div class="row"><button class="btn" data-a="${store.load('cs_save3') ? 'cont' : 'pick'}">${store.load('cs_save3') ? 'Continue the campaign' : 'Start a campaign'}</button><button class="btn ghost" data-a="modes">Back</button></div></div>`;
+  return `<div class="card"><h2>Boss rush</h2>
+    <p>${RUSH.map(k => esc(DEF[k].name)).join(', ')}. Back to back, each on their own street, three lives, a perk between each. The clock only runs while a boss is up.</p>
+    ${diffRow()}
+    <div class="row"><button class="btn go" data-a="rush1">Start solo</button><button class="btn ghost" data-a="rush2">Start co-op · ${crewN(true)}</button><button class="btn ghost" data-a="modes">Back</button></div>
+    <p class="ds">${b1 || b2 ? `Best on ${DIFF[G.pendDiff].name}: ${[b1 && fmtSplit(b1.t) + ' solo', b2 && fmtSplit(b2.t) + ' co-op'].filter(Boolean).join(', ')}.` : `No time on ${DIFF[G.pendDiff].name} yet.`}</p>
+    ${archHtml()}</div>`;
+}
+function rushShareLine() {
+  const r = G.rushres || { splits: [] },
+    how = `${DIFF[G.diff].name}, ${G.coop ? 'co-op' : 'solo'}`;
+  return r.win
+    ? `Cyber City Tactics boss rush: all six bosses in ${fmtSplit(r.t)} (${how}). Beat it: ${HOME}`
+    : `Cyber City Tactics boss rush: ${r.splits.length} of ${RUSH.length} bosses down in ${fmtSplit(r.t)} (${how}). ${HOME}`;
+}
+function rushOverHtml() {
+  const r = G.rushres || { splits: [], i: 0 },
+    ref = r.prev && r.prev.splits;
+  let last = 0;
+  const rows = RUSH.map((k, i) => {
+    const s = r.splits[i],
+      own = s === undefined ? '' : fmtSplit(s - last),
+      gap = s !== undefined && ref && ref[i] ? s - ref[i] : null;
+    if (s !== undefined) last = s;
+    return `<div class="item"><div><div class="nm">${esc(DEF[k].name)}</div><div class="ds">${s === undefined ? (i === r.i && !r.win ? 'You fell here' : 'Not reached') : 'took ' + own}</div></div><div class="acts">${s === undefined ? '' : `<b>${fmtSplit(s)}</b>${gap === null ? '' : ` <span style="color:${gap <= 0 ? 'var(--ok)' : 'var(--neon)'}">${fmtGap(gap)}</span>`}`}</div></div>`;
+  }).join('');
+  return `<div class="card"><h1>${r.win ? fmtSplit(r.t) : r.splits.length + ' of ' + RUSH.length}</h1>
+    <p>${r.win ? `All six bosses down on ${DIFF[G.diff].name}.${r.best ? ' Your best time yet.' : r.prev ? ` Your best is ${fmtSplit(r.prev.t)}.` : ''}` : `${esc(DEF[RUSH[r.i]].name)} put you down.${r.prev ? ` Your best full run is ${fmtSplit(r.prev.t)}.` : ''}`}</p>
+    <div class="row"><button class="btn" data-a="rushagain">Run it again</button><button class="btn ghost" data-a="rushpick">Change setup</button><button class="btn ghost" data-a="quit">Title</button></div>
+    <div class="list">${rows}</div>
+    ${statsHtml()}
+    <h3>Share</h3><div class="sharebox" id="shareTxt">${esc(rushShareLine())}</div>
+    <div class="row"><button class="btn sm" data-a="copyshare" id="copyBtn">Copy</button></div></div>`;
+}
+
+/* ===== src/js/modes/nightshift.js ===== */
+/* Cyber City Tactics · src/js/modes/nightshift.js
+ * Night Shift: hold one Sprawl block from 10 p.m. until dawn. Trouble never stops walking in, and every hour
+ * brings a different crowd: gangs, ghouls at midnight, corp dogs, then at 3 a.m. the cops sweep the block under
+ * a helicopter's searchlight. Stand in the light and more of them come. A perk at midnight, two and four.
+ *
+ * It runs on the Arena's rules (G.arena is set: score, three lives, the Arena's perks) but on a street three
+ * screens long that scrolls both ways. G.night holds the shift: { t, h, S, light, ... }; an hour is HOUR steps.
+ * Loaded as a classic script after bossrush.js: every file shares one global scope. */
+const HOUR = 45 * 60; // 45 seconds of play: the whole shift is six minutes
+const NIGHT = [
+  { at: '10 PM', name: 'Closing time', n: 3, pool: ['ganger', 'ganger', 'orc'] },
+  { at: '11 PM', name: 'The gangs are out', n: 4, pool: ['ganger', 'orc', 'hound', 'ganger'] },
+  { at: '12 AM', name: 'Things with teeth', n: 4, pool: ['ghoul', 'ghoul', 'feral', 'shaman'] },
+  { at: '1 AM', name: 'The King wants his block', n: 3, pool: ['ganger', 'orc', 'hound'], boss: 'troll' },
+  { at: '2 AM', name: 'Corp dogs', n: 4, pool: ['sec', 'drone', 'hound', 'sec'] },
+  {
+    at: '3 AM',
+    name: 'Police sweep: stay out of the light',
+    n: 4,
+    pool: ['cop', 'cop', 'drone', 'riot'],
+    sweep: true
+  },
+  { at: '4 AM', name: 'Knives in the dark', n: 5, pool: ['ninja', 'ghoul', 'feral', 'ganger'] },
+  { at: '5 AM', name: 'Last call', n: 4, pool: ['sec', 'orc', 'ninja', 'hound'], boss: 'blade' }
+];
+const shiftOn = () => !!(G.arena && G.night);
+const nightHour = N => Math.min(NIGHT.length - 1, Math.floor(N.t / HOUR));
+/** The clock on the wall: 10:00 PM to 6:00 AM */
+function nightClock(N) {
+  const m = Math.min(NIGHT.length * 60, Math.floor((N.t / HOUR) * 60)),
+    h = (22 + Math.floor(m / 60)) % 24;
+  return ((h + 11) % 12) + 1 + ':' + String(m % 60).padStart(2, '0') + (h >= 12 ? ' PM' : ' AM');
+}
+
+function nightStart(coop) {
+  G.diff = G.pendDiff;
+  G.challenge = null; // no modifier, no seed
+  G.rngW = G.rngP = null;
+  arenaCrew(coop, 4, 6, 3);
+  const S = Object.assign({}, DEN, {
+    name: 'Night Shift',
+    sub: 'Hold the block until dawn',
+    len: W + 960,
+    weather: 'rain',
+    waves: [],
+    signs: [
+      ['24H', '#45d2ff'],
+      ['NOODLE', '#ff3d8b'],
+      ['PAWN', '#ffc63d'],
+      ['HOTEL', '#b98cff'],
+      ['SOYCAF', '#ff6a3d']
+    ]
+  });
+  G.night = { t: 0, h: -1, S, light: null, spawnT: 60, seen: 0, perk: false, dawn: 0 };
+  G.bg = genBg(S, 7411);
+  makeRain(true);
+  placeRunners(S.len / 2 - 20);
+  G.camX = S.len / 2 - W / 2;
+  G.pcamX = G.camX;
+  nightHourStart(0);
+  setMode('play');
+  tip(
+    'night',
+    'Night Shift: hold the block until 6 AM. The street runs both ways, and vending machines come back every hour.',
+    'Night Shift: hold the block until 6 AM. The street runs both ways, and vending machines come back every hour.'
+  );
+}
+function nightHourStart(h) {
+  const N = G.night,
+    H0 = NIGHT[h];
+  N.h = h;
+  G.awave = h + 1;
+  G.stage = Math.min(4, h >> 1); // the later it is, the tougher they come
+  N.spawnT = 100; // a breath at the top of each hour
+  N.light = H0.sweep ? { x: G.camX + W * 0.8, y: (FY0 + FY1) / 2, hot: 0 } : null;
+  if (h > 0) {
+    const pts = 200 + h * 100;
+    G.score += pts;
+    G.banner = 130;
+  } else G.banner = 150;
+  if (H0.boss) {
+    const e = spawnEnemy(H0.boss, 1);
+    e.inv = 40;
+  }
+  for (const f of [0.2, 0.5, 0.8]) {
+    const x = Math.round(N.S.len * f);
+    if (!G.ents.some(e => e.kind === 'vend' && e.state !== 'dead' && Math.abs(e.x - x) < 30))
+      spawnPassive('vend', x, 182);
+    if (G.props.length < 7 && !G.props.some(o => Math.abs(o.x - x) < 90))
+      G.props.push(
+        h % 2 ? { kind: 'drum', x: x + 60, y: FY1 - 12, z: 0 } : clubProp(pick(CLUB_KINDS), x + 50, FY0 + 40)
+      );
+  }
+  if (H0.sweep) sfx.boom();
+  musicPlay(H0.boss || H0.sweep ? 'boss' : h < 2 ? 'den' : 'd' + Math.min(4, h - 1));
+  N.perk = h === 2 || h === 4 || h === 6;
+}
+function nightTick() {
+  const N = G.night;
+  if (N.dawn > 0) {
+    if (--N.dawn === 0) nightEnd(true);
+    return;
+  }
+  N.t++;
+  if (N.t >= HOUR * NIGHT.length) return nightDawn();
+  const h = nightHour(N);
+  if (h !== N.h) nightHourStart(h);
+  // the hour's perk comes once its banner has been read, never on top of a runner mid-blow
+  if (N.perk && N.t % HOUR === 70) {
+    N.perk = false;
+    offerPerks();
+    return;
+  }
+  const H0 = NIGHT[N.h],
+    foes = G.ents.filter(e => e.team === 1 && e.state !== 'dead' && !e.d.passive),
+    want = H0.n + Math.min(3, PL.length - 1) + (N.light && N.light.hot > 0 ? 2 : 0);
+  if (N.spawnT > 0) N.spawnT--;
+  else if (foes.length < want) {
+    spawnEnemy(pick(H0.pool), Math.random() < 0.5 ? -1 : 1);
+    N.spawnT = N.light && N.light.hot > 0 ? 30 : Math.max(28, 62 - N.h * 4);
+  }
+  if (N.light) nightLight(N.light);
+}
+const LIGHT = { rx: 52, ry: 17 }; // the searchlight's pool on the road
+const inLight = (L, p) => ((p.x - L.x) / LIGHT.rx) ** 2 + ((p.y - L.y) / LIGHT.ry) ** 2 < 1 && p.z < 60;
+/** The helicopter's light hunts the nearest runner, slower than they run. Caught in it, more cops come. */
+function nightLight(L) {
+  const a = alive();
+  if (!a.length) return;
+  const p = a.reduce((b, q) => (Math.abs(q.x - L.x) < Math.abs(b.x - L.x) ? q : b));
+  // it overshoots and swings back, so it can be read and slipped
+  const tx = p.x + Math.sin(G.t * 0.021) * 90,
+    ty = p.y + Math.sin(G.t * 0.034) * 16;
+  L.x += clamp(tx - L.x, -1.25, 1.25);
+  L.y = clamp(L.y + clamp(ty - L.y, -0.5, 0.5), FY0 + 8, FY1 - 4);
+  if (a.some(q => inLight(L, q))) {
+    if (L.hot <= 0) {
+      G.texts.push({ x: p.x, y: p.y, z: 78, s: 'SPOTTED', c: '#ff3d4a', life: 50 });
+      sfx.click();
+    }
+    L.hot = 150;
+  } else if (L.hot > 0) L.hot--;
+}
+/** Six o'clock: whoever is left runs for it. */
+function nightDawn() {
+  const N = G.night;
+  N.t = HOUR * NIGHT.length;
+  N.dawn = 200;
+  N.light = null;
+  for (const e of G.ents.slice()) if (e.team === 1 && e.state !== 'dead' && !e.d.passive) kill(e, 1, {});
+  G.slow = 0;
+  G.ko = null;
+  G.score += 3000 + active().reduce((t, p) => t + p.lives, 0) * 500;
+  G.texts.push({
+    x: G.camX + W / 2,
+    y: 150,
+    z: 0,
+    s: 'DAWN',
+    c: '#ffc63d',
+    life: 170,
+    big: true
+  });
+  sfx.level();
+  musicPlay('title');
+}
+/** How far the sky has turned: 0 in the dark, 1 at six o'clock. The last hour of the shift. */
+const nightDawnK = N => clamp((N.t / HOUR - (NIGHT.length - 1)) * 1.1 - 0.1, 0, 1);
+function nightEnd(win) {
+  const N = G.night,
+    rec = store.load('cs_night') || {},
+    best = isObj(rec.best) && rec.best.score >= 0 ? rec.best : null,
+    hours = win ? NIGHT.length : N.h,
+    clock = nightClock(N),
+    first = !best || G.score > best.score;
+  store.set('cs_night', {
+    runs: (rec.runs || 0) + 1,
+    dawns: (rec.dawns || 0) + (win ? 1 : 0),
+    best: first ? { score: G.score, clock, dawn: win, diff: G.diff, coop: G.coop, date: dayId() } : best
+  });
+  logRun('Night Shift', win ? 'Held until dawn' : 'Fell at ' + clock, G.score.toLocaleString() + ' pts');
+  if (win) feat('dawn');
+  G.nightres = { win, clock, hours, score: G.score, best: first, prev: best };
+  musicPlay(win ? 'title' : null);
+  setMode('nightover');
+}
+/** The searchlight, drawn on the road with its beam above it (over the 3D street through r3Affine). */
+function drawNightLight() {
+  const N = shiftOn() ? G.night : null,
+    L = N && N.light;
+  if (!L) return;
+  const x = L.x - G.camX,
+    hot = L.hot > 0,
+    c = hot ? '255,120,110' : '190,225,255';
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  const top = L.y - 230,
+    b = ctx.createLinearGradient(0, top, 0, L.y);
+  b.addColorStop(0, `rgba(${c},0)`);
+  b.addColorStop(1, `rgba(${c},0.16)`);
+  ctx.fillStyle = b;
+  ctx.beginPath();
+  ctx.moveTo(x + 34, top);
+  ctx.lineTo(x + 42, top);
+  ctx.lineTo(x + LIGHT.rx, L.y);
+  ctx.lineTo(x - LIGHT.rx, L.y);
+  ctx.fill();
+  ctx.fillStyle = `rgba(${c},${hot && !RM ? 0.24 + 0.08 * Math.sin(G.t * 0.4) : 0.24})`;
+  ctx.beginPath();
+  ctx.ellipse(x, L.y, LIGHT.rx, LIGHT.ry, 0, 0, 7);
+  ctx.fill();
+  ctx.strokeStyle = `rgba(${c},0.75)`;
+  ctx.lineWidth = 1.2;
+  ctx.stroke();
+  ctx.restore();
+}
+
+/* ---------- screens ---------- */
+function nightPickHtml() {
+  const rec = store.load('cs_night') || {},
+    b = isObj(rec.best) ? rec.best : null;
+  return `<div class="card"><h2>Night Shift</h2>
+    <p>Hold one block from 10 PM until dawn. Six minutes, three lives, and a different crowd every hour. The police sweep the street at 3 AM: keep out of the searchlight. Perks at midnight, two and four.</p>
+    ${diffRow()}
+    <div class="row"><button class="btn go" data-a="night1">Start solo</button><button class="btn ghost" data-a="night2">Start co-op · ${crewN(true)}</button><button class="btn ghost" data-a="modes">Back</button></div>
+    <p class="ds">${b ? `Best: ${Number(b.score).toLocaleString()} points, ${b.dawn ? 'held until dawn' : 'fell at ' + esc(b.clock)} on ${(DIFF[b.diff] || DIFF[1]).name}.${rec.dawns ? ` ${rec.dawns} dawn${rec.dawns === 1 ? '' : 's'} seen.` : ''}` : 'Nobody has held this block until dawn yet.'}</p>
+    ${archHtml()}</div>`;
+}
+function nightShareLine() {
+  const r = G.nightres || {};
+  return `Cyber City Tactics Night Shift: ${r.win ? 'held the block until dawn' : 'made it to ' + r.clock}, ${(r.score || 0).toLocaleString()} points (${DIFF[G.diff].name}, ${G.coop ? 'co-op' : 'solo'}). Take a shift: ${HOME}`;
+}
+function nightOverHtml() {
+  const r = G.nightres || {};
+  return `<div class="card"><h1>${r.win ? 'Dawn' : r.clock}</h1>
+    <p>${r.win ? 'The sun is up and the block is still yours.' : `The block took you at ${r.clock}. Dawn is at 6:00 AM.`} ${(r.score || 0).toLocaleString()} points.${r.best ? ' Your best shift yet.' : r.prev ? ` Your best is ${Number(r.prev.score).toLocaleString()}.` : ''}</p>
+    <div class="row"><button class="btn" data-a="nightagain">Work another shift</button><button class="btn ghost" data-a="nightpick">Change setup</button><button class="btn ghost" data-a="quit">Title</button></div>
+    ${statsHtml()}
+    <h3>Share</h3><div class="sharebox" id="shareTxt">${esc(nightShareLine())}</div>
+    <div class="row"><button class="btn sm" data-a="copyshare" id="copyBtn">Copy</button></div></div>`;
 }
 
 /* ===== src/js/modes/jobs.js ===== */
@@ -16252,6 +16892,7 @@ function startDrive(id, coop) {
     G.ents.push(p);
   }
   if (J.car) carSeat();
+  ghostStart(G.drive.id); // modes/ghost.js
   makeRain(S.rain || S.weather === 'sleet');
   G.fade = 1;
   G.banner = 150;
@@ -16337,6 +16978,7 @@ function driveUpdate() {
     for (const p of a) p.x = clamp(p.x, G.camX + 16, G.camX + W - 40);
     G.ddist = Math.min(1, Math.max(...a.map(p => p.x)) / J.len);
   }
+  ghostTick();
   G.ents = G.ents.filter(e => e.kind === 'player' || e.x > G.camX - 260);
   // the finish line, or the clock running out
   if (!D.done && G.ddist >= 1) driveEnd(true);
@@ -17026,6 +17668,7 @@ function driveFinish() {
     pay,
     karma,
     best,
+    ghost: ghostFinish(D.win, best),
     coop: G.coop,
     take: jobTake()
   };
@@ -17071,9 +17714,12 @@ function jobsHtml() {
     .join('');
   return `<div class="card"><p class="eyebrow">Jobs · Juno's side work</p><h2>Jobs</h2>
     <p>Quick jobs that aren't a brawl. Pay and gear from a job can be banked to your campaign or Sprawl save afterwards.</p>
+    ${G.ghostPre ? ghostBoardHtml() : ''}
     <h3>Driving</h3>
     <p style="font-size:13px">Each runner gets a bike: <b>hold right to throttle</b>, left to brake, up and down to change lanes. Punch and kick riders alongside you, shoot what's ahead (or behind), <b>dodge for nitro</b> and <b>jump over oil</b>. Stay off the civilian cars, and watch for the Kagemori Interceptor on the last stretch.</p>
     ${drive}
+    ${G.ghostPre ? '' : ghostBoardHtml()}
+    <div class="row"><button class="btn sm ghost" data-a="ghosttog" aria-pressed="${prefs.ghosts !== false}">${prefs.ghosts !== false ? 'Your best run rides with you: on' : 'Your best run rides with you: off'}</button></div>
     <h3>Drone stealth</h3>
     <p style="font-size:13px">Each runner flies a drone through a corp floor. <b>Stay out of the light cones</b>: cameras sweep from the ceiling and guards see ahead of them. Walls only open at their vents and lasers blink on and off. <b>Punch</b> hacks the terminal, <b>kick</b> fires a shock dart (only works from behind; dart the job's target for a bonus), <b>dodge</b> cloaks for a moment. <b>Overwatch co-op</b> keeps runner 2 off the floor with a reticle: punch loops a camera or laser, kick pings a noise that pulls guards over. Get seen too long and the alarm goes up; three alarms and the floor locks down.</p>
     ${stealth}
@@ -17094,7 +17740,229 @@ function driveOverHtml() {
       <div class="item"><div><div class="nm">Interceptor</div></div><div class="acts">${r.boss ? (r.win ? 'Wrecked (+¥150)' : 'Wrecked') : 'Got away'}</div></div>
       <div class="item"><div><div class="nm">Paid</div></div><div class="acts" style="color:var(--gold)">¥${r.pay || 0}${r.karma ? ` · ${r.karma} karma` : ''}</div></div>
     </div>
+    ${ghostOverHtml(r)}
     ${jobEndHtml(r.take, '<button class="btn" data-a="driveagain">Ride it again</button>')}</div>`;
+}
+
+/* ===== src/js/modes/ghost.js ===== */
+/* Cyber City Tactics · src/js/modes/ghost.js
+ * Ghost races on the driving jobs. Your best run of each job is kept as the path you rode, and rides beside you
+ * as a see-through bike the next time. A finished run can be sent to a friend as a link: opening it lines their
+ * ghost up against you.
+ *
+ * Only where the rider was is recorded, four times a second, so nothing depends on the run replaying the same:
+ * the traffic is yours, the line is theirs. A code is CCR1.<job>.<runner>.<steps, base 36>.<path>, two
+ * characters a sample (how far along, which lane), about 900 in all. It comes from other people, so
+ * ghostParse() checks every part of it before anything uses it.
+ * GHOST is this device's own: it isn't in G, so an online partner's screen never needs it.
+ * Loaded as a classic script after drive.js: every file shares one global scope. */
+const GH_STEP = 15, // game steps between samples
+  GH_DX = 2, // pixels along the road per unit
+  GH_X0 = 90, // where startDrive() lines everyone up
+  GH_ABC = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+const GHOST = {
+  rec: null, // the run being ridden: { q, path }, q the x the path adds up to so far
+  run: null, // the ghost on the road: { job, arch, time, xs, ys, mine }
+  e: null, // the figure drawn for it (never in G.ents, so nothing can hit it)
+  last: '' // the code of the run that just finished, to share
+};
+const ghostLaneY = c => DRIVE.top + (c / 63) * (DRIVE.bot - DRIVE.top);
+/** One sample onto the path. Rounding carries over, so the path never drifts from the ride. */
+function ghostSample(p) {
+  const R = GHOST.rec;
+  if (!R) return;
+  const dx = clamp(Math.round((p.x - R.q) / GH_DX), 0, 63),
+    ly = clamp(Math.round(((p.y - DRIVE.top) / (DRIVE.bot - DRIVE.top)) * 63), 0, 63);
+  R.q += dx * GH_DX;
+  R.path += GH_ABC[dx] + GH_ABC[ly];
+}
+const ghostCode = (job, arch, time, path) => `CCR1.${job}.${arch}.${time.toString(36)}.${path}`;
+/** A ghost from its code or a link holding one; null unless every part of it is what a real run would write. */
+function ghostParse(raw) {
+  const m = String(raw || '')
+    .slice(0, 4000)
+    .match(/CCR1\.([a-z]{1,12})\.([a-z]{1,12})\.([0-9a-z]{1,4})\.([A-Za-z0-9_-]{20,2000})/);
+  if (!m) return null;
+  const [code, job, arch, t36, path] = m,
+    J = Object.prototype.hasOwnProperty.call(DRIVE_JOBS, job) && DRIVE_JOBS[job],
+    time = parseInt(t36, 36);
+  if (!J || !Object.prototype.hasOwnProperty.call(ARCH, arch) || path.length % 2) return null;
+  // the length has to match the time, and the time has to fit on the job's clock
+  if (!(time > 0 && time <= J.time) || Math.abs(path.length / 2 - time / GH_STEP) > 2) return null;
+  const xs = [GH_X0],
+    ys = [212];
+  for (let i = 0; i < path.length; i += 2) {
+    xs.push(xs[xs.length - 1] + GH_ABC.indexOf(path[i]) * GH_DX);
+    ys.push(ghostLaneY(GH_ABC.indexOf(path[i + 1])));
+  }
+  // and it has to have crossed the line
+  if (xs[xs.length - 1] < J.len - 200) return null;
+  return { code, job, arch, time, xs, ys };
+}
+/** Your own best run of a job, if one was kept. */
+function ghostBest(job) {
+  const s = store.load('cs_ghosts'),
+    g = isObj(s) && Object.prototype.hasOwnProperty.call(s, job) ? ghostParse(s[job]) : null;
+  return g && g.job === job ? g : null;
+}
+/** A friend's code: remember it for the Jobs board. */
+function ghostTake(raw) {
+  const g = ghostParse(raw);
+  if (!g) return false;
+  G.ghostPre = g.code;
+  return true;
+}
+function ghostRace() {
+  const g = ghostParse(G.ghostPre);
+  if (!g) return;
+  cjobClear();
+  startDrive(g.job, false);
+}
+/** Called as a driving job starts: begin recording, and put a ghost on the road if there is one. */
+function ghostStart(id) {
+  GHOST.rec = { q: GH_X0, path: '' };
+  GHOST.run = GHOST.e = null;
+  GHOST.last = '';
+  if (NET.live) return;
+  const f = ghostParse(G.ghostPre),
+    run = f && f.job === id ? Object.assign(f, { mine: false }) : prefs.ghosts !== false && ghostBest(id);
+  if (!run) return;
+  if (run.mine === undefined) run.mine = true;
+  GHOST.run = run;
+  const e = newRunner(0);
+  applyArch(e, run.arch);
+  e.coat = 'sig';
+  e.trail = 'none';
+  e.pal = Object.assign({}, PALS[0], { coat: '#5fb8d8', acc: '#9fe9ff', hair: '#bff3ff' });
+  e.spectral = true;
+  e.name = run.mine ? 'YOUR BEST' : 'GHOST';
+  driveMount(e);
+  e.bk.car = !!DRIVE_JOBS[id].car;
+  e.x = GH_X0;
+  e.y = 212;
+  GHOST.e = e;
+}
+/** Once a step, after the riders have moved. */
+function ghostTick() {
+  const t = G.dtime;
+  if (!G.drive.done && t % GH_STEP === 0) ghostSample(PL[0]);
+  const g = GHOST.run,
+    e = GHOST.e;
+  if (!g || !e) return;
+  const k = t / GH_STEP,
+    i = Math.floor(k),
+    n = g.xs.length - 1,
+    x0 = e.x;
+  e.px = e.x;
+  e.py = e.y;
+  if (i < n) {
+    e.x = g.xs[i] + (g.xs[i + 1] - g.xs[i]) * (k - i);
+    e.y = g.ys[i] + (g.ys[i + 1] - g.ys[i]) * (k - i);
+  } else e.x += DRIVE.cruise; // over the line: it rides on out of the picture
+  e.walk += Math.max(0, e.x - x0);
+  e.bk.v = Math.max(1, e.x - x0);
+  e.t++;
+}
+/** Steps between you and the ghost at this spot on the road: below zero, you're ahead. */
+function ghostGap() {
+  const g = GHOST.run;
+  if (!g || !PL[0]) return null;
+  const x = PL[0].x;
+  let lo = 0,
+    hi = g.xs.length - 1;
+  if (x >= g.xs[hi]) return G.dtime - g.time;
+  while (hi - lo > 1) {
+    const m = (lo + hi) >> 1;
+    if (g.xs[m] <= x) lo = m;
+    else hi = m;
+  }
+  const d = g.xs[hi] - g.xs[lo];
+  return G.dtime - (lo + (d > 0 ? clamp((x - g.xs[lo]) / d, 0, 1) : 0)) * GH_STEP;
+}
+/** The run is over: keep its path if it's the best yet, and say how it went against the ghost. */
+function ghostFinish(win, best) {
+  const R = GHOST.rec,
+    g = GHOST.run,
+    job = G.drive.id;
+  GHOST.rec = null;
+  let res = null;
+  if (win && R && R.path) {
+    const code = ghostCode(job, PL[0].arch, G.dtime, R.path);
+    // a run that can't be read back (a hop past the edge of a sample) is never handed out
+    if (ghostParse(code)) {
+      GHOST.last = code;
+      if (best || !ghostBest(job)) {
+        const s = store.load('cs_ghosts');
+        store.set('cs_ghosts', Object.assign({}, isObj(s) ? s : {}, { [job]: code }));
+      }
+    }
+  }
+  if (g) {
+    res = { mine: g.mine, time: g.time, gap: win ? G.dtime - g.time : null };
+    if (win && !g.mine && res.gap < 0) feat('tail');
+  }
+  return res;
+}
+const ghostLink = () => (GHOST.last ? HOME + '?ghost=' + GHOST.last : '');
+/** A ghost link opened: straight to the Jobs board with the race on top. True if there was one. */
+function ghostFromLink(qs) {
+  if (!ghostTake(qs.get('ghost'))) return false;
+  setMode('jobs');
+  return true;
+}
+
+/* ---------- on the road ---------- */
+/** The 2D view's ghost (the 3D view draws the same figure see-through: r3UpdateFigs). */
+function drawGhost() {
+  const e = GHOST.e;
+  if (!G.drive || !e || e.x < G.camX - 60 || e.x > G.camX + W + 60) return;
+  ctx.save();
+  ctx.globalAlpha = 0.42;
+  drawBike(e);
+  drawFig(e);
+  ctx.restore();
+  ctx.globalAlpha = 1;
+}
+/** Its name over it, or an arrow at the edge of the screen when it's out of sight. */
+function drawGhostTag() {
+  const e = GHOST.e;
+  if (!G.drive || !e || G.mode === 'driveover') return;
+  const off = e.x < G.camX - 10 ? -1 : e.x > G.camX + W + 10 ? 1 : 0;
+  if (off)
+    txt(
+      off < 0 ? '◀ GHOST' : 'GHOST ▶',
+      off < 0 ? 8 : W - 8,
+      BAND + 128,
+      11,
+      '#9fe9ff',
+      off < 0 ? 'left' : 'right'
+    );
+  else txt(e.name, viewX(e.x, e.y), BAND + viewY(e.x, e.y, 66), 10, '#9fe9ff', 'center');
+}
+
+/* ---------- screens ---------- */
+/** The top of the Jobs board: a friend's ghost waiting, or the box to paste one into. */
+function ghostBoardHtml() {
+  const g = ghostParse(G.ghostPre);
+  if (g) {
+    const b = ghostBest(g.job);
+    return `<div class="job" style="border-color:var(--mana)"><b>A friend's ghost is waiting on ${esc(DRIVE_JOBS[g.job].name)}</b>
+    <span style="color:var(--muted);font-size:13px">${esc(ARCH[g.arch].name)}, across in ${fmtSplit(g.time)}.${b ? ` Your best is ${fmtSplit(b.time)}.` : ' You have no finished run there yet.'}</span>
+    <div class="row" style="margin-top:6px"><button class="btn sm" data-a="ghostgo">Race it</button><button class="btn sm ghost" data-a="ghostdrop">Clear it</button></div></div>`;
+  }
+  return `<div class="job"><b>Race a friend's ghost</b><span style="color:var(--muted);font-size:13px">Paste the link they sent. Finish any driving job to get one of your own.</span>
+    <div class="row" style="align-items:center"><input id="ghostCode" class="seedin wide" placeholder="Ghost link" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="4000" aria-label="Ghost link or code"><button class="btn sm" data-a="ghostseed">Line it up</button></div>
+    ${G.ghostErr ? '<span style="color:var(--neon);font-size:13px">That link has no ghost in it. Copy the whole thing and try again.</span>' : ''}</div>`;
+}
+/** Under the results: how you did against the ghost, and the link to send. */
+function ghostOverHtml(r) {
+  const g = r.ghost,
+    who = g && (g.mine ? 'your best run' : 'the ghost');
+  return `${g ? `<p>${g.gap === null ? `${g.mine ? 'Your best run' : 'The ghost'} got across in ${fmtSplit(g.time)}.` : g.gap < 0 ? `<b style="color:var(--ok)">You beat ${who} by ${(-g.gap / 60).toFixed(1)} seconds.</b>` : `${(g.gap / 60).toFixed(1)} seconds behind ${who}.`}</p>` : ''}${
+    GHOST.last
+      ? `<div class="job"><b>Send this run as a ghost</b><span style="color:var(--muted);font-size:13px">Whoever opens the link races you on the same job.</span><div class="row" style="margin-top:6px"><button class="btn sm ghost" data-a="copyghost" id="ghostBtn">Copy ghost link</button></div></div>`
+      : ''
+  }`;
 }
 
 /* ===== src/js/modes/stealth.js ===== */
@@ -18648,7 +19516,12 @@ const NET_WAIT = {
   stealthover: 'The job is over. Your partner can fly it again or pick another job.',
   flightover: 'The flight is over. Your partner can fly it again or pick another job.',
   gauntpick: 'Your partner is setting up a Gauntlet run.',
-  gauntover: 'The Gauntlet run is over. Your partner can run it again.'
+  gauntover: 'The Gauntlet run is over. Your partner can run it again.',
+  modes: 'Your partner is choosing what to play.',
+  rushpick: 'Your partner is setting up a boss rush.',
+  rushover: 'The boss rush is over. Your partner can run it again.',
+  nightpick: 'Your partner is setting up a Night Shift.',
+  nightover: 'The shift is over. Your partner can start another.'
 };
 const NET = {
   role: null, // 'host' | 'guest' | null
@@ -19577,6 +20450,7 @@ function netGuestBegin(m) {
   G.fx = [];
   G.picks = [];
   G.props = [];
+  GHOST.e = null; // a ghost from an earlier solo ride isn't in this game
   G.arena = true;
   G.coop = true;
   G.world = false;
@@ -19805,7 +20679,9 @@ function netHtml(m) {
       NET.hm === 'driveover' ||
       NET.hm === 'stealthover' ||
       NET.hm === 'flightover' ||
-      NET.hm === 'gauntover';
+      NET.hm === 'gauntover' ||
+      NET.hm === 'rushover' ||
+      NET.hm === 'nightover';
     const what = NET_WAIT[NET.hm] || 'Your partner is in a menu.';
     const txt =
       NET.hm === 'arenaover'
@@ -19835,7 +20711,7 @@ function netHtml(m) {
     return `<div class="card"><p class="eyebrow">Online co-op · connected</p><h2>${NET.peers.length > 1 ? 'Your crew is here' : 'Your friend is here'}</h2>
     <ul class="crew">${here}</ul>${more}
     <p>Pick what to play. Whatever you start, each friend joins it as their own runner: the Arena and its challenges, the campaign (new or continued), the Sprawl or a job; or they can watch you train. You run the menus, shops and briefings; they can spend their own points from their character sheets.</p>
-    <div class="row"><button class="btn" data-a="arenapick">Arena</button><button class="btn ghost" data-a="pick">Campaign</button>${store.load('cs_save3') ? '<button class="btn ghost" data-a="cont">Continue campaign</button>' : ''}<button class="btn ghost" data-a="worldpick">The Sprawl</button><button class="btn ghost" data-a="jobs">Jobs</button><button class="btn ghost" data-a="trainpick">Training (they watch)</button></div>
+    <div class="row"><button class="btn" data-a="arenapick">Arena</button><button class="btn ghost" data-a="pick">Campaign</button>${store.load('cs_save3') ? '<button class="btn ghost" data-a="cont">Continue campaign</button>' : ''}<button class="btn ghost" data-a="worldpick">The Sprawl</button><button class="btn ghost" data-a="nightpick">Night Shift</button>${rushOpen() ? '<button class="btn ghost" data-a="rushpick">Boss rush</button>' : ''}<button class="btn ghost" data-a="jobs">Jobs</button><button class="btn ghost" data-a="trainpick">Training (they watch)</button></div>
     <div class="row"><button class="btn ghost" data-a="netleave">End online game</button></div></div>`;
   }
   if (m === 'netmenu')
@@ -24543,6 +25419,9 @@ void main() {
 /* Cyber City Tactics · src/js/render/figures.js
  * Drawing every character, drone, spirit, prop, projectile, pickup and effect. All vector, no sprites.
  * Loaded as a classic script: every file shares one global scope, in the order listed in index.html. */
+// the off-beat of a figure that blinks (briefly invulnerable, or fading after a fall); never in a photo, where
+// whoever was caught on the wrong frame would be missing from the picture
+const blinkOff = () => !photoOn() && (G.t >> 2) % 2 === 1;
 /* ================= drawing ================= */
 function fillPoly(pts, col) {
   ctx.fillStyle = col;
@@ -24704,7 +25583,7 @@ function drawDragon(e) {
   ctx.beginPath();
   ctx.ellipse(sx, e.y, 34 * sc * (air ? 0.7 : 1), 6 * sc * (air ? 0.7 : 1), 0, 0, 7);
   ctx.fill();
-  if (e.inv > 0 && (G.t >> 2) % 2) return;
+  if (e.inv > 0 && blinkOff()) return;
   ctx.save();
   ctx.translate(sx, sy);
   ctx.scale(e.face * sc, sc);
@@ -24812,7 +25691,7 @@ function drawMech(e) {
     sy = e.y - e.z,
     st = e.state;
   shadow(sx, e.y, 20 * sc);
-  if (st === 'dead' && e.t > 40 && (G.t >> 2) % 2) return;
+  if (st === 'dead' && e.t > 40 && blinkOff()) return;
   ctx.save();
   ctx.translate(sx, sy);
   ctx.scale(e.face * sc, sc);
@@ -24890,8 +25769,8 @@ function drawHound(e) {
     st = e.state,
     lying = st === 'down' || st === 'dead';
   shadow(sx, e.y, 13 * sc);
-  if (e.inv > 0 && !lying && (G.t >> 2) % 2) return;
-  if (st === 'dead' && e.t > 40 && (G.t >> 2) % 2) return;
+  if (e.inv > 0 && !lying && blinkOff()) return;
+  if (st === 'dead' && e.t > 40 && blinkOff()) return;
   ctx.save();
   ctx.translate(sx, sy);
   ctx.scale(e.face * sc, sc);
@@ -25274,11 +26153,11 @@ function drawFig(e) {
     sx = e.x - G.camX + (e.kind === 'glitch' && G.t % 23 < 2 ? rand(-3, 3) : 0),
     sy = e.y - e.z;
   if (!e.flip) shadow(sx, e.y, (e.state === 'down' || e.state === 'dead') && e.z === 0 ? 20 * sc : 11 * sc);
-  if (e.inv > 0 && e.state !== 'down' && e.state !== 'roll' && (G.t >> 2) % 2) return;
+  if (e.inv > 0 && e.state !== 'down' && e.state !== 'roll' && blinkOff()) return;
   // Deaths: physical ones blink out the classic way; elemental ones burn, short out or dissolve instead
   const dead = e.state === 'dead',
     elem = dead ? e.elem : null;
-  if (dead && !elem && e.t > 40 && (G.t >> 2) % 2) return;
+  if (dead && !elem && e.t > 40 && blinkOff()) return;
   if (dead && elem) deathFx(e, sx, sc);
   ctx.save();
   if (dead && elem) ctx.globalAlpha *= Math.max(0, 1 - Math.max(0, e.t - (elem === 'magic' ? 18 : 32)) / 34);
@@ -27353,7 +28232,7 @@ function drawRideCar(e) {
     down = e.state === 'down',
     L = 30,
     spin = (e.walk || 0) * 0.22;
-  if (e.inv > 0 && !down && (G.t >> 2) % 2) return;
+  if (e.inv > 0 && !down && blinkOff()) return;
   shadow(sx, e.y, 34 * VEH_SCALE);
   ctx.save();
   ctx.translate(sx, gy);
@@ -27417,7 +28296,7 @@ function drawBike(e) {
     gy = e.y - e.z,
     down = e.state === 'dead' || e.state === 'down',
     col = (e.pal && e.pal.acc) || '#ff3d8b';
-  if (e.inv > 0 && !down && (G.t >> 2) % 2) return; // blinks with its rider while they're briefly safe
+  if (e.inv > 0 && !down && blinkOff()) return; // blinks with its rider while they're briefly safe
   shadow(sx, e.y, 20);
   ctx.save();
   ctx.translate(sx, down ? e.y : gy);
@@ -27581,6 +28460,15 @@ function drawDriveHud() {
     ctx.lineTo(px + 3, by - 3);
     ctx.fill();
   }
+  // the ghost's place on the line, and how far off it you are
+  if (GHOST.e) {
+    const gx = bx + bw * clamp(GHOST.e.x / J.len, 0, 1),
+      gap = ghostGap();
+    ctx.fillStyle = '#9fe9ff';
+    ctx.fillRect(gx - 1, by - 2, 2, 10);
+    txt(fmtGap(gap), bx + bw - 2, by + 19, 11, gap <= 0 ? '#7dffb0' : '#ff8a5c', 'right');
+  }
+  drawGhostTag();
   for (let i = 0; i < 3; i++)
     for (let j = 0; j < 2; j++) {
       ctx.fillStyle = (i + j) % 2 ? '#efe9ff' : '#0b0812';
@@ -29202,7 +30090,7 @@ function drawHudTop() {
           (G.wd.street.event ? ' · ' + EVENTS[G.wd.street.event].name.toUpperCase() : '') +
           (G.wd.turf && !G.wd.street.event ? ' · ' + FACTIONS[G.wd.turf].name.toUpperCase() + ' TURF' : '')
       : G.arena
-        ? 'WAVE ' + G.awave
+        ? arenaLines().l1
         : G.training
           ? 'TRAINING'
           : G.den
@@ -29211,8 +30099,9 @@ function drawHudTop() {
   let line2 = null,
     col2 = '#efe9ff';
   if (G.arena) {
-    line2 = 'SCORE ' + G.score.toLocaleString();
-    col2 = '#ffc63d';
+    const A0 = arenaLines();
+    line2 = A0.l2;
+    col2 = A0.c2;
   } else if (G.training) {
     line2 = ARCH[PL[0].arch].name.toUpperCase();
     col2 = '#a79dc2';
@@ -29271,7 +30160,7 @@ function drawHudTop() {
   ctx.restore();
   if (G.coop && !inBand) {
     const s =
-      (G.arena ? 'WAVE ' + G.awave + ' · ' : G.den ? 'THE DEN' : '') +
+      (G.arena ? arenaLines().l1 + ' · ' : G.den ? 'THE DEN' : '') +
       (line2 || '') +
       (PL.length >= 3
         ? (line2 || G.den || G.arena ? '  ·  ' : '') + '¥' + PARTY.creds + '  ·  MED ' + PARTY.med
@@ -29281,6 +30170,21 @@ function drawHudTop() {
 }
 // day and night on the street: a cold wash at night with a pool of light around each runner, a warm one by day
 function drawTimeOfDay() {
+  if (shiftOn()) {
+    // the small hours press in, then the last hour turns from violet to gold
+    const k = nightDawnK(G.night);
+    ctx.fillStyle = `rgba(6,8,32,${0.2 * (1 - k)})`;
+    ctx.fillRect(0, 0, W, H);
+    if (k > 0) {
+      const g = ctx.createLinearGradient(0, 0, 0, H);
+      g.addColorStop(0, `rgba(255,140,90,${0.3 * k})`);
+      g.addColorStop(0.6, `rgba(255,190,130,${0.14 * k})`);
+      g.addColorStop(1, `rgba(120,90,160,${0.1 * k})`);
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, W, H);
+    }
+    return;
+  }
   if (!G.world || !G.wd || G.dun || evOn('blackout')) return;
   const w = G.wd,
     left = phaseLeft(w),
@@ -29383,7 +30287,7 @@ function drawHud() {
           : G.drive || G.stealth || G.flight
             ? S.name.toUpperCase()
             : G.arena
-              ? 'WAVE ' + G.awave
+              ? arenaLines().big
               : 'DISTRICT ' + (G.stage + 1) + ' — ' + S.name.toUpperCase(),
       sub = G.dun
         ? 'Room ' + (G.dun.room + 1) + ' of ' + G.dun.rooms
@@ -29392,9 +30296,7 @@ function drawHud() {
           : G.drive || G.stealth || G.flight
             ? S.sub
             : G.arena
-              ? G.awave % 5 === 0
-                ? 'Boss wave'
-                : S.name
+              ? arenaLines().sub
               : S.sub;
     txt(big, W / 2, 122, 30, '#efe9ff', 'center');
     ctx.font = '12px "Chakra Petch", sans-serif';
@@ -29668,6 +30570,9 @@ function textPx(t) {
   return t.big ? 22 : t.sm ? 12 : 16;
 }
 function render() {
+  const photo = photoOn();
+  if (photo && PHOTO.dirty <= 0 && !R3.pending) return; // a frozen picture is only drawn again when something changed
+  if (photo) PHOTO.dirty--;
   ctx.setTransform(SCALE, 0, 0, SCALE, 0, 0);
   if (!G.bg) G.bg = genBg(STAGES[0], 1000);
   let shx = 0,
@@ -29676,14 +30581,15 @@ function render() {
     shx = rand(-G.shake, G.shake) * 0.6;
     shy = rand(-G.shake, G.shake) * 0.6;
   }
-  if (G.kick && !RM && prefs.shake) shx += G.kick; // the jolt of a hit, the way it travelled
+  if (photo) shx = shy = 0;
+  else if (G.kick && !RM && prefs.shake) shx += G.kick; // the jolt of a hit, the way it travelled
   // street fights in 3D (render/r3d.js) when the device can; the HUD below is the same either way
   const r3 = r3On();
   R3.on = r3;
   if (R3.shown !== r3) r3Show(r3);
   if (r3) {
     r3Render(shx, shy);
-    return renderHud(true);
+    return photo ? photoDevelop(true) : renderHud(true);
   }
   if (BAND > 0) drawSkyBand();
   ctx.save();
@@ -29695,11 +30601,15 @@ function render() {
     drawStealthCones();
   } else {
     drawBg();
-    if (G.drive) drawRoad();
+    if (G.drive) {
+      drawRoad();
+      drawGhost();
+    }
     if (G.flight) G.flight.roof ? drawRoof() : drawTowers();
   }
   if (G.dun && G.dun.b.type === 'club') drawDanceFloor();
   if (G.hazard) drawHazard();
+  drawNightLight();
   for (const k of G.picks) drawPick(k);
   const list = G.ents.map(e => ({ e, y: e.y }));
   for (const p of G.projs) list.push({ proj: p, y: p.y });
@@ -29752,7 +30662,9 @@ function render() {
       if (o.e.kind === 'player' && marked(o.e)) drawMark(o.e);
       if (o.e.team === 1 && o.e.healT > 0 && o.e.state !== 'dead') drawHealing(o.e);
       if (o.e.kind === 'player' && o.e.trail && o.e.trail !== 'none') drawTrail(o.e);
-      if (o.e.team === 1 && !cl && !o.e.air) drawFoeBar(o.e);
+      if (photo) {
+        // a photo has no health bars
+      } else if (o.e.team === 1 && !cl && !o.e.air) drawFoeBar(o.e);
       else if (o.e.kind === 'ally') drawAllyBar(o.e);
       ctx.globalAlpha = 1;
     }
@@ -29766,8 +30678,10 @@ function render() {
   drawBeams();
   for (const e of G.ents) if (e.d && e.d.dragon && e.br) drawBreath(e);
   drawFx();
-  drawCompare();
-  drawRevive();
+  if (!photo) {
+    drawCompare();
+    drawRevive();
+  }
   // particles: fast ones are drawn as short motion streaks, slow ones as chips
   const streaks = !lowFx();
   ctx.lineCap = 'round';
@@ -29788,13 +30702,17 @@ function render() {
     }
   }
   ctx.globalAlpha = 1;
-  for (const t of G.texts) {
+  for (const t of photo ? [] : G.texts) {
     ctx.globalAlpha = Math.min(1, t.life / 12);
     txt(t.s, t.x - G.camX, t.y - t.z, textPx(t), t.c, 'center');
   }
   ctx.globalAlpha = 1;
   drawRain();
   ctx.restore();
+  if (photo) {
+    if (BOT > 0) drawGroundBand();
+    return photoDevelop(false);
+  }
   renderHud(false);
 }
 // Everything drawn over the street in screen space: bands, the HUD, cutscene bars, flashes and fades
@@ -30335,6 +31253,7 @@ function r3Size() {
 // Where the camera stands this frame: framed on the middle lane under the view's centre, shaken with the 2D
 // screen shake, pushed in a little for boss intros and cutscenes
 function r3Camera(shx, shy) {
+  if (photoOn()) return photoCam(); // photo mode's own camera (ui/photo.js)
   const cam = R3.cam,
     tx = G.camX + W / 2 + shx,
     tz = zOf(R3_MIDY),
@@ -30409,7 +31328,7 @@ function r3Render(shx, shy) {
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.clearRect(0, 0, cvs.width, cvs.height);
   ctx.setTransform(SCALE, 0, 0, SCALE, 0, 0);
-  r3Vignette();
+  if (!photoOn()) r3Vignette();
   r3Overlays();
   ctx.setTransform(SCALE, 0, 0, SCALE, 0, 0);
 }
@@ -30428,12 +31347,13 @@ function r3Overlays() {
     drawStealthCones();
   }
   if (G.hazard && r3Affine(G.camX + W / 2, R3_MIDY)) drawHazard();
+  if (shiftOn() && G.night.light && r3Affine(G.night.light.x, G.night.light.y)) drawNightLight();
   for (const k of G.picks) if (r3Affine(k.x, k.y)) drawPick(k);
   for (const p of G.projs) if (r3Affine(p.x, p.y)) drawProj(p);
   for (const o of G.props) if (!R3_PROPS[o.kind] && r3Affine(o.x, o.y)) drawProp(o.kind, o.x - G.camX, o.y);
   for (const e of G.ents) {
     if (fogAlpha(e) <= 0 || !r3Affine(e.x, e.y)) continue;
-    if (cl(e)) continue;
+    if (cl(e) || photoOn()) continue; // a photo has no health bars or markers
     if (e.team === 1 && (e.dazeUntil > G.t || reeling(e)) && dazed(e)) drawDaze(e);
     if (e.state === 'held' && e.heldBy) drawStruggle(e);
     if (e.team === 1 && e.curseT > G.t && e.state !== 'dead') drawCurse(e);
@@ -30469,6 +31389,8 @@ function r3Overlays() {
   r3Affine(G.camX + W / 2, R3_MIDY);
   drawBeams();
   for (const e of G.ents) if (e.d && e.d.dragon && e.br) drawBreath(e);
+  ctx.globalAlpha = 1;
+  if (photoOn()) return;
   drawCompare();
   drawRevive();
   ctx.globalAlpha = 1;
@@ -31110,7 +32032,11 @@ function r3UpdateFigs() {
       ctx = keep;
     }
   }
-  const list = G.den ? G.ents.concat(NPCS.map(n => npcEnt[n.id]).filter(Boolean)) : G.ents;
+  const list = G.den
+    ? G.ents.concat(NPCS.map(n => npcEnt[n.id]).filter(Boolean))
+    : G.drive && GHOST.e
+      ? G.ents.concat(GHOST.e) // a driving job's ghost rides beside the runners, see-through
+      : G.ents;
   for (const e of list) {
     seen.add(e);
     let o = F.pool.get(e);
@@ -31149,6 +32075,17 @@ function r3Ride(o, e, X, Zw) {
   b.root.position.set(X, down ? 0 : e.z, Zw);
   b.root.scale.set(e.face || 1, down ? 0.45 : 1, 1);
   if (b.beast) b.root.scale.multiplyScalar(VEH_SCALE * 0.8);
+  if (e.spectral && !b.faint) {
+    b.faint = true;
+    b.root.traverse(m => {
+      for (const x of [].concat(m.material || [])) {
+        x.transparent = true;
+        x.opacity = 0.34;
+        x.depthWrite = false;
+        x.needsUpdate = true;
+      }
+    });
+  }
   for (const w of b.P.wheels) w.rotation.z = -(e.walk || 0) * 0.28;
 }
 // a vehicle model used as something to sit on, not an entity of its own
@@ -31183,9 +32120,9 @@ function r3Drop(o) {
 }
 function r3Place(o, e) {
   const fa = fogAlpha(e),
-    blinkInv = e.inv > 0 && e.state !== 'down' && e.state !== 'roll' && (G.t >> 2) % 2,
+    blinkInv = e.inv > 0 && e.state !== 'down' && e.state !== 'roll' && blinkOff(),
     dead = e.state === 'dead',
-    blinkDead = dead && !e.elem && e.t > 40 && (G.t >> 2) % 2,
+    blinkDead = dead && !e.elem && e.t > 40 && blinkOff(),
     cloak = e.cloaked && !dead,
     seen = cloak && PL.some(q => !q.out && q.cy && q.cy.eyes),
     sc = ((e.d && e.d.scale) || e.scale || 1) * (e.mini ? 0.7 : 1),
@@ -31242,7 +32179,7 @@ function r3Place(o, e) {
     o.ring.material.color.set(ELITES[e.elite].col).multiplyScalar(1.6 + 0.6 * Math.sin(G.t * 0.2));
   }
   // the ghostly look of a cloak someone can see through
-  const ghost = cloak ? (seen ? 0.55 : 0.12) : 1;
+  const ghost = e.spectral ? 0.34 : cloak ? (seen ? 0.55 : 0.12) : 1;
   if (o.ghost !== ghost) {
     o.ghost = ghost;
     for (const k of R3ROLES) {
@@ -32247,7 +33184,7 @@ const R3_ANIM = {
 function r3PlaceBeast(o, e) {
   const dead = e.state === 'dead',
     fa = fogAlpha(e),
-    blink = (e.inv > 0 && e.state !== 'down' && (G.t >> 2) % 2) || (dead && e.t > 40 && (G.t >> 2) % 2),
+    blink = (e.inv > 0 && e.state !== 'down' && blinkOff()) || (dead && e.t > 40 && blinkOff()),
     passive = e.d && e.d.passive,
     gone = dead && passive && e.t > 40,
     sc = ((e.d && e.d.scale) || e.scale || 1) * (e.mini ? 0.7 : 1),
@@ -32763,7 +33700,8 @@ function r3BuildCity(W3, S, len, r) {
         void main() { vec3 p = position; float fall = fract(p.y - uT * (0.25 + p.x * 0.1));
           vec3 w = vec3(uC + (p.x - 0.5) * 1300.0 + sin(uT * 6.0 + p.z * 30.0) * 12.0, fall * 420.0, -40.0 + p.z * 420.0);
           vec4 mv = modelViewMatrix * vec4(w, 1.0);
-          gl_PointSize = 5.0 * uScale / -mv.z; gl_Position = projectionMatrix * mv; }`,
+          gl_PointSize = min(5.0 / -mv.z, 0.011) * uScale; // a flake by the lens never covers a face
+          gl_Position = projectionMatrix * mv; }`,
       fragmentShader: `uniform sampler2D uMap;
         void main() { gl_FragColor = vec4(vec3(1.4), texture2D(uMap, gl_PointCoord).a * 0.8); }`,
       transparent: true,
@@ -35949,6 +36887,8 @@ function modesHtml() {
     sw = store.load('cs_world'),
     best = (store.load('cs_arena') || [])[0],
     dy = thisDay(),
+    nb = (store.load('cs_night') || {}).best,
+    rb = Object.values(rushBests()).sort((a, b) => a.t - b.t)[0],
     row = (a, name, what, note) =>
       `<button class="mode" data-a="${a}"><b>${name}</b><span>${what}</span>${note ? `<i>${note}</i>` : ''}</button>`;
   return `<div class="card"><h2>Game modes</h2><div class="modes">
@@ -35956,6 +36896,8 @@ function modesHtml() {
     ${row('worldpick', 'The Sprawl', 'An open street of fourteen doors. Raid gangs and corps, win turf, run from the cops.', sw && sw.wd ? `Saved on block ${sw.wd.level}` : '')}
     ${row('arenapick', 'Arena', `Endless waves, a perk every third. Today's daily: ${esc(MODS[dy.mod].name)}.`, best && best.score ? `Best score ${Number(best.score).toLocaleString()}` : '')}
     ${row('gauntpick', 'Gauntlet', 'Every district in a random order, on one life.', '')}
+    ${row('nightpick', 'Night Shift', 'Hold one block from 10 PM to dawn. The cops sweep it at 3 AM.', nb ? (nb.dawn ? 'Held until dawn' : 'Best shift ended at ' + esc(nb.clock)) : '')}
+    ${row('rushpick', 'Boss rush', 'All six bosses back to back, against the clock.', rushOpen() ? (rb ? `Best time ${fmtSplit(rb.t)}` : '') : 'Finish the campaign to unlock it')}
     ${row('jobs', 'Jobs', 'Ride a bike through traffic, fly a drone past the guards, or take a VTOL over the skyline.', '')}
     </div><div class="row"><button class="btn ghost" data-a="back2title">Back</button></div></div>`;
 }
@@ -36015,6 +36957,11 @@ function renderOv() {
   if (m === 'stealthover') h = stealthOverHtml();
   if (m === 'gauntpick') h = gauntPickHtml();
   if (m === 'gauntover') h = gauntOverHtml();
+  if (m === 'rushpick') h = rushPickHtml();
+  if (m === 'rushover') h = rushOverHtml();
+  if (m === 'nightpick') h = nightPickHtml();
+  if (m === 'nightover') h = nightOverHtml();
+  if (m === 'photo') h = photoHtml();
   if (m === 'flightover') h = flightOverHtml();
   if (m === 'online' || m === 'netwait' || m === 'netmenu' || m === 'netlost' || m === 'nethub')
     h = netHtml(m);
@@ -36058,7 +37005,7 @@ function renderOv() {
     <h3>Best runs</h3>${scoreTable()}</div>`;
   }
   if (m === 'perk') {
-    h = `<div class="card"><p class="eyebrow">${gauntOn() ? `Gauntlet · ${G.gaunt.i} of ${G.gaunt.order.length} cleared · next: ${esc(STAGES[G.gaunt.order[G.gaunt.i]].name)}` : `Arena · wave ${G.awave} cleared · score ${G.score.toLocaleString()}`}</p><h2>Pick a perk</h2>
+    h = `<div class="card"><p class="eyebrow">${gauntOn() ? `Gauntlet · ${G.gaunt.i} of ${G.gaunt.order.length} cleared · next: ${esc(STAGES[G.gaunt.order[G.gaunt.i]].name)}` : rushOn() ? `Boss rush · ${esc(DEF[RUSH[G.rush.i]].name)} down · ${fmtSplit(G.rush.t)} · next: ${esc(DEF[RUSH[G.rush.i + 1]].name)}` : shiftOn() ? `Night Shift · ${nightClock(G.night)}` : `Arena · wave ${G.awave} cleared · score ${G.score.toLocaleString()}`}</p><h2>Pick a perk</h2>
     <div class="list">${G.perks
       .map(id => {
         const pk = PERKS.find(x => x.id === id);
@@ -36085,12 +37032,12 @@ function renderOv() {
     <div class="row"><button class="btn" data-a="go">Take the job</button><button class="btn ghost" data-a="sheet">Character</button>${G.briefFromDen && !gauntOn() ? '<button class="btn ghost" data-a="notyet">Not yet</button>' : ''}</div></div>`;
   }
   if (m === 'sheet') {
-    h = `<div class="card"><p class="eyebrow">${G.ret === 'brief' ? 'Before the job' : G.ret === 'den' ? 'The Den' : G.ret === 'perk' ? 'Arena · between waves' : G.arena ? 'Paused · arena wave ' + G.awave : G.world ? 'The Sprawl · block ' + G.wd.level : 'Paused · district ' + (G.stage + 1)}</p><h2>Runners</h2>${charHtml()}${G.ret === 'play' && !G.arena ? jobHtml(PARTY.contract) : ''}
+    h = `<div class="card"><p class="eyebrow">${G.ret === 'brief' ? 'Before the job' : G.ret === 'den' ? 'The Den' : G.arena ? (G.ret === 'perk' ? 'Before the next fight · ' : 'Paused · ') + arenaLines().where : G.world ? 'The Sprawl · block ' + G.wd.level : 'Paused · district ' + (G.stage + 1)}</p><h2>Runners</h2>${charHtml()}${G.ret === 'play' && !G.arena ? jobHtml(PARTY.contract) : ''}
     <div class="row"><button class="btn" data-a="close">${G.ret === 'play' ? 'Back to the fight' : G.ret === 'perk' ? 'Back to the perks' : 'Done'}</button></div></div>`;
   }
   if (m === 'pause') {
-    h = `<div class="card"><p class="eyebrow">Paused · ${G.world ? 'the Sprawl · block ' + G.wd.level + ' · heat ' + G.wd.heat : G.training ? 'training step ' + (G.tstep + 1) + ' of ' + TRAIN.length : G.arena ? 'arena wave ' + G.awave + ' · score ' + G.score.toLocaleString() : G.den ? 'the Den' : 'district ' + (G.stage + 1)} · ${DIFF[G.diff].name}${G.ng && !G.arena ? ' NG+' + G.ng : ''}</p><h2>Catch your breath</h2>${G.den || G.arena ? '' : jobHtml(PARTY.contract)}
-    <div class="row"><button class="btn" data-a="resume">Resume</button><button class="btn ghost" data-a="sheet">Character</button>${G.world && G.wd && !G.dun ? '<button class="btn ghost" data-a="map">Block map</button>' : ''}${netHost() ? '' : crewBtns()}${G.training ? '<button class="btn ghost" data-a="skipstep">Skip this step</button>' : ''}<button class="btn ghost" data-a="settings">Settings</button><button class="btn ghost" data-a="quit">${G.training ? 'Leave training' : 'Quit to title'}</button></div>${helpHtml()}</div>`;
+    h = `<div class="card"><p class="eyebrow">Paused · ${G.world ? 'the Sprawl · block ' + G.wd.level + ' · heat ' + G.wd.heat : G.training ? 'training step ' + (G.tstep + 1) + ' of ' + TRAIN.length : G.arena ? arenaLines().where : G.den ? 'the Den' : 'district ' + (G.stage + 1)} · ${DIFF[G.diff].name}${G.ng && !G.arena ? ' NG+' + G.ng : ''}</p><h2>Catch your breath</h2>${G.den || G.arena ? '' : jobHtml(PARTY.contract)}
+    <div class="row"><button class="btn" data-a="resume">Resume</button><button class="btn ghost" data-a="sheet">Character</button>${G.world && G.wd && !G.dun ? '<button class="btn ghost" data-a="map">Block map</button>' : ''}${netHost() ? '' : crewBtns()}${NET.live ? '' : '<button class="btn ghost" data-a="photo">Photo mode</button>'}${G.training ? '<button class="btn ghost" data-a="skipstep">Skip this step</button>' : ''}<button class="btn ghost" data-a="settings">Settings</button><button class="btn ghost" data-a="quit">${G.training ? 'Leave training' : 'Quit to title'}</button></div>${helpHtml()}</div>`;
   }
   if (m === 'npc') h = npcHtml(G.npc);
   if (m === 'settings') h = settingsHtml();
@@ -36158,6 +37105,10 @@ function renderOv() {
       'arenaover',
       'gauntpick',
       'gauntover',
+      'rushpick',
+      'rushover',
+      'nightpick',
+      'nightover',
       'trainpick',
       'trained',
       'bcard',
@@ -36166,7 +37117,7 @@ function renderOv() {
       'codex'
     ].includes(m)
   ) {
-    const f = ov.querySelector(m === 'modes' ? '.mode' : '.btn');
+    const f = ov.querySelector('.btn.go') || ov.querySelector(m === 'modes' ? '.mode' : '.btn');
     if (f) f.focus({ preventScroll: true });
   }
   padRestoreFocus();
@@ -36521,7 +37472,8 @@ function togglePause() {
   if (G.mode === 'play' || G.mode === 'den') {
     G.ret = G.mode;
     setMode('pause');
-  } else if (G.mode === 'pause' || (G.mode === 'sheet' && (G.ret === 'play' || G.ret === 'den')))
+  } else if (G.mode === 'photo') photoClose();
+  else if (G.mode === 'pause' || (G.mode === 'sheet' && (G.ret === 'play' || G.ret === 'den')))
     setMode(G.ret);
   else if (G.mode === 'npc') setMode('den');
   else if (G.mode === 'bcard' || G.mode === 'safe') setMode('play');
@@ -36572,10 +37524,485 @@ function newRun(coop, noBrief) {
   if (!noBrief) briefing(0, false); // the Gauntlet briefs its own first district (and must not save)
 }
 
+/* ===== src/js/ui/photo.js ===== */
+/* Cyber City Tactics · src/js/ui/photo.js
+ * Photo mode, from the pause menu: the fight stays frozen while you move the camera, pick a look and save the
+ * picture. In 3D the camera orbits, climbs and closes in; in the 2D view it zooms and slides.
+ *
+ * What's on the screen is the photo: photoDevelop() runs at the end of render() and paints the finished picture
+ * (3D street, effects, then the look) onto the game canvas, so the saved file can't differ from the preview.
+ * Looks are built from canvas blend modes alone, which every browser has. A frame is only drawn again when
+ * something changed. PHOTO is this device's own and never touches the game's state.
+ * Loaded as a classic script: every file shares one global scope, in the order listed in index.html. */
+const PHOTO0 = { yaw: 0, tilt: 24, zoom: 1.5, x: 0, y: 0 };
+const PHOTO = Object.assign({ look: 'none', soft: true, stamp: true, dirty: 0, msg: '' }, PHOTO0);
+const PHOTO_LIM = { yaw: [-55, 55], tilt: [4, 58], zoom: [1, 4], y: [-20, 110] };
+const LOOKS = { none: 'Clean', neon: 'Neon', noir: 'Noir', vhs: 'VHS' };
+const photoOn = () => G.mode === 'photo';
+function photoSet(k, v) {
+  if (!Number.isFinite(v)) return;
+  // sideways, the camera stays over the street the fight is on
+  const lim = k === 'x' ? [-W * 0.75, W * 0.75] : PHOTO_LIM[k];
+  PHOTO[k] = clamp(v, lim[0], lim[1]);
+  PHOTO.dirty = 4; // a few frames, so eased parts (crowd, poses) settle
+}
+function photoOpen() {
+  if (G.mode !== 'pause' || NET.live) return;
+  Object.assign(PHOTO, PHOTO0, { msg: '' });
+  // start on the runners, not the middle of the screen
+  const a = PL.filter(p => !p.out);
+  if (a.length) photoSet('x', a.reduce((t, p) => t + p.x, 0) / a.length - (G.camX + W / 2));
+  PHOTO.dirty = 8;
+  setMode('photo');
+}
+function photoClose() {
+  if (!photoOn()) return;
+  setMode('pause');
+}
+/** The orbiting camera (3D): called by r3Camera() in place of the fight's. */
+function photoCam() {
+  const cam = R3.cam,
+    d = VH / (2 * Math.tan((R3_FOV * Math.PI) / 360)) / PHOTO.zoom,
+    yaw = (PHOTO.yaw * Math.PI) / 180,
+    tilt = (PHOTO.tilt * Math.PI) / 180,
+    fx = G.camX + W / 2 + PHOTO.x,
+    fy = 26 + PHOTO.y,
+    fz = zOf(R3_MIDY);
+  cam.aspect = W / VH;
+  cam.zoom = 1;
+  cam.clearViewOffset();
+  cam.position.set(
+    fx + d * Math.sin(yaw) * Math.cos(tilt),
+    Math.max(5, fy + d * Math.sin(tilt)),
+    fz + d * Math.cos(yaw) * Math.cos(tilt)
+  );
+  cam.lookAt(fx, fy, fz);
+  cam.updateProjectionMatrix();
+  cam.updateMatrixWorld();
+  R3.k = Math.cos(tilt);
+}
+
+/* ---------- the darkroom ---------- */
+const PHOTO_CV = {};
+function photoCv(k, w, h) {
+  const c = PHOTO_CV[k] || (PHOTO_CV[k] = document.createElement('canvas'));
+  if (c.width !== w || c.height !== h) {
+    c.width = w;
+    c.height = h;
+  }
+  const g = c.getContext('2d');
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.globalCompositeOperation = 'source-over';
+  g.globalAlpha = 1;
+  g.clearRect(0, 0, w, h);
+  return [c, g];
+}
+/** A soft copy of a picture: shrunk in halves and blown back up, which every browser smooths. */
+function photoBlur(src, k, w, h, n) {
+  let from = src,
+    sw = w,
+    sh = h;
+  for (let i = 0; i < n; i++) {
+    const nw = Math.max(2, sw >> 1),
+      nh = Math.max(2, sh >> 1),
+      [c, g] = photoCv(k + i, nw, nh);
+    g.drawImage(from, 0, 0, sw, sh, 0, 0, nw, nh);
+    from = c;
+    sw = nw;
+    sh = nh;
+  }
+  const [out, g] = photoCv(k, w, h);
+  g.imageSmoothingEnabled = true;
+  g.imageSmoothingQuality = 'high';
+  g.drawImage(from, 0, 0, sw, sh, 0, 0, w, h);
+  return out;
+}
+/** Film grain, made once. */
+function photoGrain() {
+  if (PHOTO.grain) return PHOTO.grain;
+  const c = document.createElement('canvas');
+  c.width = c.height = 128;
+  const g = c.getContext('2d');
+  for (let i = 0; i < 2600; i++) {
+    g.fillStyle = Math.random() < 0.5 ? 'rgba(255,255,255,.5)' : 'rgba(0,0,0,.5)';
+    g.fillRect((Math.random() * 128) | 0, (Math.random() * 128) | 0, 1, 1);
+  }
+  return (PHOTO.grain = c);
+}
+/** Turn the frame just drawn into the photo, on the game canvas. `r3`: the 3D street is on its own canvas. */
+function photoDevelop(r3) {
+  const w = cvs.width,
+    h = cvs.height,
+    u = Math.min(w, h) / 540; // sizes below are for a 540-line picture
+  const [raw, a] = photoCv('raw', w, h);
+  if (r3) {
+    a.drawImage(R3.cv, 0, 0, w, h);
+    a.drawImage(cvs, 0, 0);
+  } else {
+    // the 2D view: close in on the frame
+    const z = PHOTO.zoom,
+      sw = w / z,
+      sh = h / z,
+      cx = clamp(w / 2 + PHOTO.x * SCALE, sw / 2, w - sw / 2),
+      cy = clamp((BAND + 190 - PHOTO.y) * SCALE, sh / 2, h - sh / 2);
+    a.drawImage(cvs, cx - sw / 2, cy - sh / 2, sw, sh, 0, 0, w, h);
+  }
+  ctx.save();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.globalAlpha = 1;
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.clearRect(0, 0, w, h);
+  if (PHOTO.soft) {
+    // depth of field: sharp across the fight, soft above and below it
+    const blur = photoBlur(raw, 'soft', w, h, 3),
+      m = blur.getContext('2d'),
+      mask = m.createLinearGradient(0, 0, 0, h);
+    mask.addColorStop(0, '#000');
+    mask.addColorStop(0.26, 'rgba(0,0,0,0)');
+    mask.addColorStop(0.8, 'rgba(0,0,0,0)');
+    mask.addColorStop(1, '#000');
+    m.globalCompositeOperation = 'destination-in';
+    m.fillStyle = mask;
+    m.fillRect(0, 0, w, h);
+    a.drawImage(blur, 0, 0);
+  }
+  if (PHOTO.look === 'vhs') photoVhs(raw, w, h, u);
+  else ctx.drawImage(raw, 0, 0);
+  if (PHOTO.look === 'neon') {
+    const bl = photoBlur(raw, 'glow', w, h, 4);
+    ctx.globalCompositeOperation = 'screen';
+    ctx.globalAlpha = 0.5;
+    ctx.drawImage(bl, 0, 0);
+    ctx.globalAlpha = 0.55;
+    ctx.globalCompositeOperation = 'soft-light';
+    const g = ctx.createLinearGradient(0, 0, w, h);
+    g.addColorStop(0, '#ff2f8e');
+    g.addColorStop(0.5, '#7a4dff');
+    g.addColorStop(1, '#19d3ff');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, w, h);
+  }
+  if (PHOTO.look === 'noir') {
+    ctx.globalCompositeOperation = 'saturation';
+    ctx.fillStyle = '#808080';
+    ctx.fillRect(0, 0, w, h);
+    // a harder contrast: the grey picture over itself
+    const [grey, g] = photoCv('grey', w, h);
+    g.drawImage(cvs, 0, 0);
+    ctx.globalCompositeOperation = 'overlay';
+    ctx.globalAlpha = r3 ? 0.6 : 0.3; // the flat view is darker to begin with
+    ctx.drawImage(grey, 0, 0);
+    if (!r3) {
+      ctx.globalCompositeOperation = 'screen';
+      ctx.globalAlpha = 0.9;
+      ctx.drawImage(grey, 0, 0);
+    }
+    ctx.globalCompositeOperation = 'screen';
+    ctx.globalAlpha = 0.35;
+    ctx.drawImage(photoBlur(grey, 'glow', w, h, 4), 0, 0);
+  }
+  ctx.globalAlpha = 1;
+  if (PHOTO.look === 'noir' || PHOTO.look === 'vhs') {
+    ctx.globalCompositeOperation = 'overlay';
+    ctx.globalAlpha = PHOTO.look === 'noir' ? 0.34 : 0.22;
+    ctx.scale(Math.max(1, u), Math.max(1, u));
+    ctx.fillStyle = ctx.createPattern(photoGrain(), 'repeat');
+    ctx.fillRect(0, 0, w, h);
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+  }
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.globalAlpha = 1;
+  // the corners fall off
+  const v = ctx.createRadialGradient(
+    w / 2,
+    h / 2,
+    Math.min(w, h) * 0.45,
+    w / 2,
+    h / 2,
+    Math.hypot(w, h) * 0.56
+  );
+  v.addColorStop(0, 'rgba(6,4,12,0)');
+  v.addColorStop(1, `rgba(6,4,12,${PHOTO.look === 'noir' ? 0.72 : 0.42})`);
+  ctx.fillStyle = v;
+  ctx.fillRect(0, 0, w, h);
+  if (PHOTO.stamp) photoStamp(w, h, u);
+  ctx.restore();
+}
+/** Tape: the red and the blue-green slide apart, lines across it, a torn band near the bottom. */
+function photoVhs(raw, w, h, u) {
+  const off = Math.max(1, Math.round(3 * u));
+  const [cut, c] = photoCv('tape', w, h);
+  ctx.fillStyle = '#000';
+  ctx.fillRect(0, 0, w, h);
+  for (const [col, dx] of [
+    ['#ff0000', off],
+    ['#00ffff', -off]
+  ]) {
+    c.globalCompositeOperation = 'source-over';
+    c.drawImage(raw, 0, 0);
+    c.globalCompositeOperation = 'multiply';
+    c.fillStyle = col;
+    c.fillRect(0, 0, w, h);
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.drawImage(cut, dx, 0);
+  }
+  ctx.globalCompositeOperation = 'source-over';
+  const by = Math.round(h * 0.86),
+    bh = Math.round(16 * u);
+  for (let y = 0; y < bh; y += Math.max(1, Math.round(2 * u))) {
+    const s = Math.round(Math.sin(y * 1.7) * 9 * u);
+    ctx.drawImage(raw, 0, by + y, w, Math.max(1, 2 * u), s, by + y, w, Math.max(1, 2 * u));
+  }
+  ctx.fillStyle = 'rgba(0,0,0,0.2)';
+  const line = Math.max(2, Math.round(3 * u));
+  for (let y = 0; y < h; y += line) ctx.fillRect(0, y, w, Math.max(1, line / 3));
+}
+/** The caption: the game's name and the street, top right, where the controls never cover it. */
+function photoStamp(w, h, u) {
+  const pad = 20 * u;
+  ctx.textAlign = 'right';
+  ctx.textBaseline = 'alphabetic';
+  ctx.shadowColor = 'rgba(0,0,0,.7)';
+  ctx.shadowBlur = 8 * u;
+  ctx.fillStyle = '#fff';
+  ctx.font = `700 ${26 * u}px "Teko", "Chakra Petch", sans-serif`;
+  ctx.fillText('CYBER CITY TACTICS', w - pad, pad + 18 * u);
+  ctx.fillStyle = PHOTO.look === 'noir' ? '#c9c6d6' : PHOTO.look === 'vhs' ? '#f4f2ff' : '#ff8fbd';
+  ctx.font = `600 ${13 * u}px "Chakra Petch", sans-serif`;
+  ctx.fillText((PHOTO.look === 'vhs' ? 'PLAY ▶  ' : '') + photoPlace(), w - pad, pad + 35 * u);
+  ctx.shadowBlur = 0;
+}
+const photoPlace = () =>
+  G.arena && !G.night
+    ? STAGES[G.theme].name
+    : G.dun
+      ? G.dun.b.name
+      : G.world && G.wd
+        ? 'The Sprawl, block ' + G.wd.level
+        : curS().name;
+
+/* ---------- saving ---------- */
+/** Draw the photo once at full size (at least 1920 across where the graphics allow) and hand over a PNG. */
+function photoShot(done) {
+  const k = clamp(1920 / Math.max(cvs.width, cvs.height), 1, 3),
+    w0 = cvs.width,
+    h0 = cvs.height,
+    s0 = SCALE;
+  let out = null;
+  try {
+    cvs.width = Math.round(w0 * k);
+    cvs.height = Math.round(h0 * k);
+    SCALE = cvs.width / W;
+    PHOTO.dirty = 1;
+    render();
+    out = document.createElement('canvas');
+    out.width = cvs.width;
+    out.height = cvs.height;
+    out.getContext('2d').drawImage(cvs, 0, 0);
+  } finally {
+    cvs.width = w0;
+    cvs.height = h0;
+    SCALE = s0;
+    PHOTO.dirty = 4;
+  }
+  out.toBlob(done, 'image/png');
+}
+const photoName = () => {
+  const d = new Date(),
+    p = n => String(n).padStart(2, '0');
+  return `cyber-city-tactics-${dayId(d)}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}.png`;
+};
+function photoSay(s) {
+  PHOTO.msg = s;
+  const m = document.getElementById('phMsg');
+  if (m) m.textContent = s;
+}
+function photoSave(share) {
+  photoShot(blob => {
+    if (!blob) return photoSay("This browser couldn't make the picture.");
+    const name = photoName();
+    feat('photo');
+    sfx.click();
+    if (share) {
+      const file = new File([blob], name, { type: 'image/png' });
+      navigator.share({ files: [file], title: 'Cyber City Tactics' }).catch(() => {});
+      return;
+    }
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    photoSay('Saved to your downloads.');
+    setTimeout(() => {
+      URL.revokeObjectURL(a.href);
+      a.remove();
+    }, 1000);
+  });
+}
+/** Can this device hand a picture to its share sheet? */
+function photoCanShare() {
+  try {
+    return !!(
+      navigator.canShare && navigator.canShare({ files: [new File([''], 'a.png', { type: 'image/png' })] })
+    );
+  } catch (e) {
+    return false;
+  }
+}
+
+/* ---------- controls ---------- */
+function photoHtml() {
+  const r = (k, name, lo, hi, step) =>
+      `<label><span>${name}</span><input type="range" data-ph="${k}" min="${lo}" max="${hi}" step="${step}" value="${PHOTO[k]}"></label>`,
+    tog = (k, s) => `<button data-a="ph:tog:${k}" aria-pressed="${PHOTO[k]}">${s}</button>`,
+    flat = !R3.on;
+  return `<div class="photo" role="group" aria-label="Photo mode">
+    <div class="phtop"><button class="btn sm ghost" data-a="ph:back">Back</button><span id="phMsg" role="status">${esc(PHOTO.msg || 'Drag to look around, pinch or scroll to close in')}</span></div>
+    <div class="phbar"><div class="phsl">${flat ? '' : r('yaw', 'Turn', -55, 55, 1) + r('tilt', 'Height', 4, 58, 1)}${r('zoom', 'Zoom', 1, 4, 0.05)}</div>
+    <div class="phrow"><div class="phlooks" role="group" aria-label="Look">${Object.keys(LOOKS)
+      .map(k => `<button data-a="ph:look:${k}" aria-pressed="${PHOTO.look === k}">${LOOKS[k]}</button>`)
+      .join('')}</div><div class="phlooks tog">${tog('soft', 'Soft focus')}${tog('stamp', 'Caption')}</div>
+    <div class="phgo"><button class="btn ghost" data-a="ph:reset">Reset</button>${photoCanShare() ? '<button class="btn ghost" data-a="ph:share">Share</button>' : ''}<button class="btn" data-a="ph:save">Save picture</button></div></div></div></div>`;
+}
+function photoAct(what, arg) {
+  if (what === 'back') return photoClose();
+  if (what === 'save' || what === 'share') return photoSave(what === 'share');
+  if (what === 'reset') {
+    const look = PHOTO.look;
+    Object.assign(PHOTO, PHOTO0, { look });
+    PHOTO.dirty = 4;
+    photoSync();
+    return;
+  }
+  if (what === 'look' && LOOKS[arg]) PHOTO.look = arg;
+  if (what === 'tog' && (arg === 'soft' || arg === 'stamp')) PHOTO[arg] = !PHOTO[arg];
+  PHOTO.dirty = 4;
+  for (const b of ov.querySelectorAll('[data-a^="ph:look:"]'))
+    b.setAttribute('aria-pressed', b.dataset.a === 'ph:look:' + PHOTO.look);
+  for (const b of ov.querySelectorAll('[data-a^="ph:tog:"]'))
+    b.setAttribute('aria-pressed', !!PHOTO[b.dataset.a.slice(7)]);
+}
+/** The sliders follow the camera when it's moved some other way. */
+function photoSync() {
+  for (const i of ov.querySelectorAll('[data-ph]')) i.value = PHOTO[i.dataset.ph];
+}
+ov.addEventListener('input', e => {
+  const k = e.target && e.target.dataset && e.target.dataset.ph;
+  if (k && photoOn()) photoSet(k, +e.target.value);
+});
+const PHOTO_PTR = new Map(); // fingers (or the mouse) on the picture
+/** Drag looks around, or slides with Shift, the right button or a second finger. */
+function photoDrag(dx, dy, slide) {
+  const s = 480 / Math.max(1, cvs.offsetHeight || 480);
+  if (slide || !R3.on) {
+    photoSet('x', PHOTO.x - (dx * s * (VH / 480)) / PHOTO.zoom);
+    photoSet('y', PHOTO.y + (dy * s * (VH / 480)) / PHOTO.zoom);
+  } else {
+    photoSet('yaw', PHOTO.yaw - dx * s * 0.16);
+    photoSet('tilt', PHOTO.tilt + dy * s * 0.12);
+  }
+  photoSync();
+}
+ov.addEventListener('pointerdown', e => {
+  if (!photoOn() || (e.target.closest && e.target.closest('.phbar, .phtop button'))) return;
+  PHOTO_PTR.set(e.pointerId, { x: e.clientX, y: e.clientY, slide: e.shiftKey || e.button === 2 });
+  try {
+    ov.setPointerCapture(e.pointerId);
+  } catch (err) {}
+});
+ov.addEventListener('pointermove', e => {
+  const p = PHOTO_PTR.get(e.pointerId);
+  if (!p || !photoOn()) return;
+  const dx = e.clientX - p.x,
+    dy = e.clientY - p.y;
+  if (PHOTO_PTR.size > 1) {
+    const q = [...PHOTO_PTR].find(([id]) => id !== e.pointerId)[1],
+      was = Math.hypot(p.x - q.x, p.y - q.y),
+      now = Math.hypot(e.clientX - q.x, e.clientY - q.y);
+    if (was > 10) photoSet('zoom', (PHOTO.zoom * now) / was);
+    photoDrag(dx / 2, dy / 2, true);
+  } else photoDrag(dx, dy, p.slide);
+  p.x = e.clientX;
+  p.y = e.clientY;
+});
+for (const t of ['pointerup', 'pointercancel'])
+  ov.addEventListener(t, e => {
+    PHOTO_PTR.delete(e.pointerId);
+  });
+ov.addEventListener('contextmenu', e => {
+  if (photoOn()) e.preventDefault();
+});
+ov.addEventListener(
+  'wheel',
+  e => {
+    if (!photoOn()) return;
+    e.preventDefault();
+    photoSet('zoom', PHOTO.zoom * Math.exp(-clamp(e.deltaY, -120, 120) * 0.0015));
+    photoSync();
+  },
+  { passive: false }
+);
+/** Keys on the picture: arrows look around, WASD slides, plus and minus close in, Escape goes back. */
+addEventListener('keydown', e => {
+  if (!photoOn()) return;
+  const t = e.target,
+    slider = t && t.tagName === 'INPUT',
+    step = {
+      ArrowLeft: ['yaw', -4],
+      ArrowRight: ['yaw', 4],
+      ArrowUp: ['tilt', 3],
+      ArrowDown: ['tilt', -3],
+      KeyA: ['x', -8],
+      KeyD: ['x', 8],
+      KeyW: ['y', 6],
+      KeyS: ['y', -6],
+      Equal: ['zoom', 0.1],
+      Minus: ['zoom', -0.1]
+    }[e.code];
+  if (slider && e.code === 'Escape') {
+    e.preventDefault();
+    return photoClose();
+  }
+  if (!step || (slider && e.code.startsWith('Arrow'))) return;
+  e.preventDefault();
+  photoSet(step[0], PHOTO[step[0]] + step[1]);
+  photoSync();
+});
+/** A controller's right stick looks around and its triggers close in, once a frame (from pollPads). */
+function photoPad(gp) {
+  const ax = gp.axes || [],
+    dz = v => (Math.abs(v || 0) < 0.18 ? 0 : v),
+    x = dz(ax[2]),
+    y = dz(ax[3]),
+    tr = i => (gp.buttons[i] && gp.buttons[i].value) || 0,
+    z = tr(7) - tr(6);
+  if (!x && !y && Math.abs(z) < 0.1) return;
+  photoSet('yaw', PHOTO.yaw + x * 1.4);
+  photoSet('tilt', PHOTO.tilt - y * 1);
+  if (Math.abs(z) >= 0.1) photoSet('zoom', PHOTO.zoom * (1 + z * 0.02));
+  photoSync();
+}
+
 /* ===== src/js/ui/actions.js ===== */
 /* Cyber City Tactics · src/js/ui/actions.js
  * Every menu button: one click handler keyed by data-a attributes.
  * Loaded as a classic script: every file shares one global scope, in the order listed in index.html. */
+/** Copy text and say so on the button that asked. */
+function copyText(t, id, yes, no) {
+  const say = s => {
+    const b = document.getElementById(id);
+    if (b) b.textContent = s;
+  };
+  try {
+    navigator.clipboard.writeText(t).then(
+      () => say(yes),
+      () => say(no)
+    );
+  } catch (err) {
+    say(no);
+  }
+}
 ov.addEventListener('pointerdown', e => {
   if (e.target.closest && e.target.closest('#hkBtn') && G.hack) {
     e.preventDefault();
@@ -36776,8 +38203,59 @@ ov.addEventListener('click', e => {
       keep = false;
       break;
     }
+    case 'rushpick':
+    case 'nightpick':
+      setMode(a);
+      keep = false;
+      break;
+    case 'rush1':
+    case 'rush2':
+      rushStart(a === 'rush2');
+      keep = false;
+      break;
+    case 'night1':
+    case 'night2':
+      nightStart(a === 'night2');
+      keep = false;
+      break;
+    case 'rushagain':
+    case 'nightagain':
+      G.pendDiff = G.diff;
+      if (a === 'rushagain') rushStart(G.coop);
+      else nightStart(G.coop);
+      keep = false;
+      break;
+    case 'photo':
+      photoOpen();
+      keep = false;
+      break;
+    case 'ph':
+      photoAct(arg, parts[2]);
+      break;
+    case 'ghostgo':
+      ghostRace();
+      keep = false;
+      break;
+    case 'ghostseed': {
+      const inp = document.getElementById('ghostCode');
+      G.ghostErr = !ghostTake(inp && inp.value);
+      renderOv();
+      break;
+    }
+    case 'ghostdrop':
+      G.ghostPre = null;
+      renderOv();
+      break;
+    case 'ghosttog':
+      prefs.ghosts = prefs.ghosts === false;
+      savePrefs();
+      renderOv();
+      break;
+    case 'copyghost':
+      copyText(ghostLink(), 'ghostBtn', 'Copied', 'This browser won’t let the game copy');
+      break;
     case 'copyshare': {
-      const t = G.mode === 'gauntover' ? gauntShareLine() : shareLine(),
+      const t = shareLine(),
         btn = document.getElementById('copyBtn');
       const done = ok => {
         if (btn) btn.textContent = ok ? 'Copied' : 'Select the text above to copy';
@@ -36809,7 +38287,8 @@ ov.addEventListener('click', e => {
         pk.go();
         sfx.level();
         setMode('play');
-        nextArenaWave();
+        if (rushOn()) rushNext();
+        else if (!shiftOn()) nextArenaWave();
       }
       keep = false;
       break;
@@ -37868,6 +39347,13 @@ function pwaShortcut() {
       G.gauntPre = sd.code;
     }
     setMode(sd.mode === 'arena' ? 'arenapick' : sd.mode === 'gauntlet' ? 'gauntpick' : 'worldpick');
+    try {
+      history.replaceState(null, '', location.pathname);
+    } catch (err) {}
+    return;
+  }
+  // a friend's ghost: the Jobs board, with the race on top
+  if (qs.has('ghost') && ghostFromLink(qs)) {
     try {
       history.replaceState(null, '', location.pathname);
     } catch (err) {}

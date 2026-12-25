@@ -1472,3 +1472,147 @@ ul.crew {
   margin: 0;
   letter-spacing: 0.12em;
 }
+
+/* ---------- Photo mode (src/js/ui/photo.js): the picture stays clear, the controls sit along its edges ---------- */
+#ov[data-m='photo'] {
+  background: none;
+  display: block;
+  touch-action: none;
+  cursor: grab;
+}
+#ov[data-m='photo']:active {
+  cursor: grabbing;
+}
+/* nothing of the game's own controls in the way of the picture (they keep their room, so it doesn't jump) */
+body:has(#ov[data-m='photo']:not([hidden])) :is(#pauseBtn, #pad) {
+  visibility: hidden;
+}
+.photo {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  pointer-events: none;
+}
+.phtop,
+.phbar {
+  display: flex;
+  gap: 10px 16px;
+  padding: 10px 14px;
+}
+.phtop {
+  align-items: center;
+}
+.phtop .btn,
+.phbar {
+  pointer-events: auto;
+  cursor: default;
+}
+.phtop span {
+  font: 600 13px/1.3 var(--font-body);
+  color: var(--text);
+  text-shadow: 0 1px 4px #000;
+  max-width: 44%;
+}
+.phbar {
+  flex-direction: column;
+  background: rgba(12, 10, 20, 0.86);
+}
+.phsl,
+.phrow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 22px;
+}
+.phsl label {
+  flex: 1 1 150px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font: 600 13px var(--font-body);
+  color: var(--text);
+}
+.phsl span {
+  min-width: 44px;
+}
+.phsl input {
+  flex: 1;
+  min-width: 0;
+  height: 28px;
+  accent-color: var(--neon);
+}
+.phlooks {
+  display: flex;
+  background: var(--panel2);
+}
+.phlooks button {
+  font: 600 14px var(--font-body);
+  color: var(--text);
+  background: none;
+  border: 0;
+  padding: 10px 13px;
+  cursor: pointer;
+}
+.phlooks button[aria-pressed='true'] {
+  background: var(--text);
+  color: var(--ink);
+}
+.phlooks.tog button[aria-pressed='true'] {
+  background: none;
+  color: var(--text);
+}
+.phlooks.tog button {
+  color: var(--muted);
+}
+.phlooks.tog button::before {
+  content: '';
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 8px;
+  background: var(--line);
+}
+.phlooks.tog button[aria-pressed='true']::before {
+  background: var(--neon);
+}
+.phgo {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+}
+@media (pointer: coarse) {
+  .phlooks button {
+    min-height: 44px;
+  }
+}
+@media (max-width: 560px) {
+  .phlooks {
+    flex: 1 1 100%;
+  }
+  .phlooks button {
+    flex: 1;
+    padding: 10px 4px;
+  }
+  .phgo {
+    flex: 1;
+    margin: 0;
+  }
+  .phgo .btn {
+    flex: 1;
+    padding-inline: 8px;
+  }
+}
+@media (max-height: 460px) {
+  .phbar {
+    gap: 4px 16px;
+    padding: 6px 14px;
+  }
+}
+.seedin.wide {
+  width: 22em;
+  flex: 1 1 200px;
+  letter-spacing: 0;
+  text-transform: none;
+}

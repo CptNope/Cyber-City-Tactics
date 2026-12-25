@@ -308,7 +308,8 @@ function lvlMul() {
 }
 // how far into the run this fight is: the district, or in the Gauntlet (any district in any order) how many
 // districts in you are, so a late district drawn first plays like a first one
-const depth = () => (gauntOn() ? G.gaunt.i : G.stage);
+// (and a boss rush's crew starts tougher and levels less than a campaign's, so its bosses grow more gently)
+const depth = () => (gauntOn() ? G.gaunt.i : rushOn() ? G.stage * 0.6 : G.stage);
 function spawnEnemy(kind, side) {
   const d = DEF[kind],
     DF = DIFF[G.diff],

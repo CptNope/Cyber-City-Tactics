@@ -458,7 +458,8 @@ function r3BuildCity(W3, S, len, r) {
         void main() { vec3 p = position; float fall = fract(p.y - uT * (0.25 + p.x * 0.1));
           vec3 w = vec3(uC + (p.x - 0.5) * 1300.0 + sin(uT * 6.0 + p.z * 30.0) * 12.0, fall * 420.0, -40.0 + p.z * 420.0);
           vec4 mv = modelViewMatrix * vec4(w, 1.0);
-          gl_PointSize = 5.0 * uScale / -mv.z; gl_Position = projectionMatrix * mv; }`,
+          gl_PointSize = min(5.0 / -mv.z, 0.011) * uScale; // a flake by the lens never covers a face
+          gl_Position = projectionMatrix * mv; }`,
       fragmentShader: `uniform sampler2D uMap;
         void main() { gl_FragColor = vec4(vec3(1.4), texture2D(uMap, gl_PointCoord).a * 0.8); }`,
       transparent: true,

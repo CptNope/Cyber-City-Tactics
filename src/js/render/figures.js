@@ -2,6 +2,9 @@
  * Drawing every character, drone, spirit, prop, projectile, pickup and effect. All vector, no sprites.
  * Loaded as a classic script: every file shares one global scope, in the order listed in index.html. */
 'use strict';
+// the off-beat of a figure that blinks (briefly invulnerable, or fading after a fall); never in a photo, where
+// whoever was caught on the wrong frame would be missing from the picture
+const blinkOff = () => !photoOn() && (G.t >> 2) % 2 === 1;
 /* ================= drawing ================= */
 function fillPoly(pts, col) {
   ctx.fillStyle = col;
@@ -163,7 +166,7 @@ function drawDragon(e) {
   ctx.beginPath();
   ctx.ellipse(sx, e.y, 34 * sc * (air ? 0.7 : 1), 6 * sc * (air ? 0.7 : 1), 0, 0, 7);
   ctx.fill();
-  if (e.inv > 0 && (G.t >> 2) % 2) return;
+  if (e.inv > 0 && blinkOff()) return;
   ctx.save();
   ctx.translate(sx, sy);
   ctx.scale(e.face * sc, sc);
@@ -271,7 +274,7 @@ function drawMech(e) {
     sy = e.y - e.z,
     st = e.state;
   shadow(sx, e.y, 20 * sc);
-  if (st === 'dead' && e.t > 40 && (G.t >> 2) % 2) return;
+  if (st === 'dead' && e.t > 40 && blinkOff()) return;
   ctx.save();
   ctx.translate(sx, sy);
   ctx.scale(e.face * sc, sc);
@@ -349,8 +352,8 @@ function drawHound(e) {
     st = e.state,
     lying = st === 'down' || st === 'dead';
   shadow(sx, e.y, 13 * sc);
-  if (e.inv > 0 && !lying && (G.t >> 2) % 2) return;
-  if (st === 'dead' && e.t > 40 && (G.t >> 2) % 2) return;
+  if (e.inv > 0 && !lying && blinkOff()) return;
+  if (st === 'dead' && e.t > 40 && blinkOff()) return;
   ctx.save();
   ctx.translate(sx, sy);
   ctx.scale(e.face * sc, sc);
@@ -733,11 +736,11 @@ function drawFig(e) {
     sx = e.x - G.camX + (e.kind === 'glitch' && G.t % 23 < 2 ? rand(-3, 3) : 0),
     sy = e.y - e.z;
   if (!e.flip) shadow(sx, e.y, (e.state === 'down' || e.state === 'dead') && e.z === 0 ? 20 * sc : 11 * sc);
-  if (e.inv > 0 && e.state !== 'down' && e.state !== 'roll' && (G.t >> 2) % 2) return;
+  if (e.inv > 0 && e.state !== 'down' && e.state !== 'roll' && blinkOff()) return;
   // Deaths: physical ones blink out the classic way; elemental ones burn, short out or dissolve instead
   const dead = e.state === 'dead',
     elem = dead ? e.elem : null;
-  if (dead && !elem && e.t > 40 && (G.t >> 2) % 2) return;
+  if (dead && !elem && e.t > 40 && blinkOff()) return;
   if (dead && elem) deathFx(e, sx, sc);
   ctx.save();
   if (dead && elem) ctx.globalAlpha *= Math.max(0, 1 - Math.max(0, e.t - (elem === 'magic' ? 18 : 32)) / 34);

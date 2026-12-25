@@ -94,7 +94,47 @@ function statsHtml() {
   const r = G.run || { kills: 0, elites: 0, bosses: 0, dealt: 0, taken: 0 };
   return `<div class="stats"><div><b>${r.kills}</b><span>Takedowns</span></div><div><b>${r.elites}</b><span>Elites</span></div><div><b>${r.bosses}</b><span>Bosses</span></div><div><b>${Math.round(r.dealt).toLocaleString()}</b><span>Damage dealt</span></div><div><b>${Math.round(r.taken).toLocaleString()}</b><span>Damage taken</span></div><div><b>${G.bestCombo}</b><span>Best combo</span></div></div>`;
 }
+/** What an Arena-style run calls itself: the HUD's two lines and the banner's. */
+function arenaLines() {
+  if (rushOn()) {
+    const R = G.rush,
+      i = Math.max(0, R.i),
+      ref = R.ref && R.ref[i],
+      late = ref && R.t > ref;
+    return {
+      where: `boss rush · ${Math.min(RUSH.length, i + 1)} of ${RUSH.length} · ${fmtSplit(R.t)}`,
+      l1: 'BOSS ' + (i + 1) + '/' + RUSH.length,
+      l2: fmtSplit(R.t) + (late ? '  ' + fmtGap(R.t - ref) : ''),
+      c2: late ? '#ff8a5c' : '#ffc63d',
+      big: DEF[RUSH[i]].name.toUpperCase(),
+      sub: STAGES[i].name
+    };
+  }
+  if (shiftOn()) {
+    const N = G.night,
+      H0 = NIGHT[Math.max(0, N.h)];
+    return {
+      where: `Night Shift · ${nightClock(N)} · score ${G.score.toLocaleString()}`,
+      l1: nightClock(N),
+      l2: 'SCORE ' + G.score.toLocaleString(),
+      c2: '#ffc63d',
+      big: H0.at,
+      sub: H0.name
+    };
+  }
+  return {
+    where: `arena wave ${G.awave} · score ${(G.score || 0).toLocaleString()}`,
+    l1: 'WAVE ' + G.awave,
+    l2: 'SCORE ' + (G.score || 0).toLocaleString(),
+    c2: '#ffc63d',
+    big: 'WAVE ' + G.awave,
+    sub: G.awave % 5 === 0 ? 'Boss wave' : curS().name
+  };
+}
 function shareLine() {
+  if (G.mode === 'gauntover') return gauntShareLine();
+  if (G.mode === 'rushover') return rushShareLine();
+  if (G.mode === 'nightover') return nightShareLine();
   const who = G.coop ? 'co-op' : 'solo',
     d = DIFF[G.diff].name;
   if (G.mode === 'arenaover') {
@@ -230,6 +270,54 @@ const PERKS = [
     }
   }
 ];
+/** The crew, wallet and one-screen street every Arena-style run starts from (the Arena, Boss rush, Night Shift).
+ * The daily challenge sets runner 1's archetype for this run only, leaving your own pick alone. */
+function arenaCrew(coop, lvl, pts, spts, arch) {
+  if (NET.role === 'host' && NET.live) coop = true; // the friend online is always runner 2
+  G.gaunt = null;
+  G.rush = null;
+  G.night = null;
+  G.ng = 0;
+  G.muts = [];
+  newRunStats();
+  makeCrew(coop);
+  Object.assign(PARTY, {
+    creds: 0,
+    bag: [],
+    stash: [],
+    med: 2,
+    contract: null,
+    ally: null,
+    crew: {},
+    safe: {},
+    turfs: []
+  });
+  G.arena = true;
+  G.den = false;
+  G.training = false;
+  G.world = false;
+  G.dun = null;
+  PL.forEach((p, i) => applyArch(p, i === 0 && arch ? arch : G.pendArch[i]));
+  for (const p of PL) {
+    p.lvl = lvl;
+    p.pts = pts;
+    p.spts = (p.spts || 0) + spts;
+    refresh(p);
+    p.hp = p.maxHp;
+    p.mp = p.maxMp;
+  }
+  G.score = 0;
+  G.awave = 0;
+  G.theme = 0;
+  G.stage = 0;
+  G.bestCombo = 0;
+  G.perkPending = false;
+  resetWorld();
+  G.bg = genBg(STAGES[0], 1000);
+  placeRunners(190);
+  for (const p of PL) G.ents.push(p);
+  G.fade = 1;
+}
 function startArena(coop, challenge) {
   G.gaunt = null;
   if (NET.role === 'host' && NET.live) coop = true; // the friend online is always runner 2
@@ -258,49 +346,9 @@ function startArena(coop, challenge) {
   const sid = G.challenge ? G.challenge.id : G.arenaSeed;
   G.rngW = srng(hstr(sid + 'w'));
   G.rngP = srng(hstr(sid + 'p'));
-  newRunStats();
-  makeCrew(coop);
-  Object.assign(PARTY, {
-    creds: 0,
-    bag: [],
-    stash: [],
-    med: 2,
-    contract: null,
-    ally: null,
-    crew: {},
-    safe: {},
-    turfs: []
-  });
-  // the daily challenge sets runner 1's archetype for this run only, leaving your own pick alone
-  PL.forEach((p, i) =>
-    applyArch(p, i === 0 && G.challenge && G.challenge.daily ? G.challenge.arch : G.pendArch[i])
-  );
-  for (const p of PL) {
-    p.lvl = 3;
-    p.pts = 4;
-    p.spts = (p.spts || 0) + 2;
-    refresh(p);
-    p.hp = p.maxHp;
-    p.mp = p.maxMp;
-  }
-  G.arena = true;
-  G.den = false;
-  G.training = false;
-  G.world = false;
-  G.dun = null;
-  G.score = 0;
-  G.awave = 0;
-  G.theme = 0;
-  G.stage = 0;
-  G.bestCombo = 0;
-  resetWorld();
-  G.bg = genBg(STAGES[0], 1000);
-  placeRunners(190);
-  for (const p of PL) G.ents.push(p);
+  arenaCrew(coop, 3, 4, 2, G.challenge && G.challenge.daily ? G.challenge.arch : null);
   makeRain(true);
-  G.fade = 1;
   G.nextWaveT = 80;
-  G.perkPending = false;
   musicPlay('d0');
   setMode('play');
   if (G.challenge)
@@ -397,6 +445,8 @@ function nextArenaWave() {
   musicPlay(boss ? 'boss' : 'd' + G.theme);
 }
 function arenaTick() {
+  if (rushOn()) return rushTick();
+  if (shiftOn()) return nightTick();
   const foes = G.ents.filter(e => e.team === 1 && e.state !== 'dead' && !e.d.passive).length;
   if (G.waveLive && foes === 0) {
     G.waveLive = false;
@@ -433,6 +483,8 @@ function offerPerks() {
   setMode('perk');
 }
 function arenaOver() {
+  if (rushOn()) return rushEnd(false);
+  if (shiftOn()) return nightEnd(false);
   logRun(
     G.challenge ? (G.challenge.daily ? 'Daily' : 'Weekly') : 'Arena',
     'Wave ' + G.awave,

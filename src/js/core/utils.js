@@ -134,6 +134,7 @@ const prefs = Object.assign(
     view: '3d', // '3d': street fights in 3D where the device can; '2d': the classic flat view
     cam: 'close', // 'close': the 3D camera moves in on the fight; 'wide': the whole width of the street, always
     fps: false,
+    ghosts: true, // your best run of a driving job rides beside you
     rotDismissed: false,
     motion: 'auto', // 'auto' follows the system, 'reduced' or 'full' override it
     contrast: false, // high contrast: brighter text and outlines

@@ -111,7 +111,12 @@ const NET_WAIT = {
   stealthover: 'The job is over. Your partner can fly it again or pick another job.',
   flightover: 'The flight is over. Your partner can fly it again or pick another job.',
   gauntpick: 'Your partner is setting up a Gauntlet run.',
-  gauntover: 'The Gauntlet run is over. Your partner can run it again.'
+  gauntover: 'The Gauntlet run is over. Your partner can run it again.',
+  modes: 'Your partner is choosing what to play.',
+  rushpick: 'Your partner is setting up a boss rush.',
+  rushover: 'The boss rush is over. Your partner can run it again.',
+  nightpick: 'Your partner is setting up a Night Shift.',
+  nightover: 'The shift is over. Your partner can start another.'
 };
 const NET = {
   role: null, // 'host' | 'guest' | null
@@ -1040,6 +1045,7 @@ function netGuestBegin(m) {
   G.fx = [];
   G.picks = [];
   G.props = [];
+  GHOST.e = null; // a ghost from an earlier solo ride isn't in this game
   G.arena = true;
   G.coop = true;
   G.world = false;
@@ -1268,7 +1274,9 @@ function netHtml(m) {
       NET.hm === 'driveover' ||
       NET.hm === 'stealthover' ||
       NET.hm === 'flightover' ||
-      NET.hm === 'gauntover';
+      NET.hm === 'gauntover' ||
+      NET.hm === 'rushover' ||
+      NET.hm === 'nightover';
     const what = NET_WAIT[NET.hm] || 'Your partner is in a menu.';
     const txt =
       NET.hm === 'arenaover'
@@ -1298,7 +1306,7 @@ function netHtml(m) {
     return `<div class="card"><p class="eyebrow">Online co-op · connected</p><h2>${NET.peers.length > 1 ? 'Your crew is here' : 'Your friend is here'}</h2>
     <ul class="crew">${here}</ul>${more}
     <p>Pick what to play. Whatever you start, each friend joins it as their own runner: the Arena and its challenges, the campaign (new or continued), the Sprawl or a job; or they can watch you train. You run the menus, shops and briefings; they can spend their own points from their character sheets.</p>
-    <div class="row"><button class="btn" data-a="arenapick">Arena</button><button class="btn ghost" data-a="pick">Campaign</button>${store.load('cs_save3') ? '<button class="btn ghost" data-a="cont">Continue campaign</button>' : ''}<button class="btn ghost" data-a="worldpick">The Sprawl</button><button class="btn ghost" data-a="jobs">Jobs</button><button class="btn ghost" data-a="trainpick">Training (they watch)</button></div>
+    <div class="row"><button class="btn" data-a="arenapick">Arena</button><button class="btn ghost" data-a="pick">Campaign</button>${store.load('cs_save3') ? '<button class="btn ghost" data-a="cont">Continue campaign</button>' : ''}<button class="btn ghost" data-a="worldpick">The Sprawl</button><button class="btn ghost" data-a="nightpick">Night Shift</button>${rushOpen() ? '<button class="btn ghost" data-a="rushpick">Boss rush</button>' : ''}<button class="btn ghost" data-a="jobs">Jobs</button><button class="btn ghost" data-a="trainpick">Training (they watch)</button></div>
     <div class="row"><button class="btn ghost" data-a="netleave">End online game</button></div></div>`;
   }
   if (m === 'netmenu')

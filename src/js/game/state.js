@@ -446,7 +446,9 @@ const curS = () =>
           : G.den
             ? DEN
             : G.arena
-              ? STAGES[G.theme]
+              ? G.night
+                ? G.night.S
+                : STAGES[G.theme]
               : G.training
                 ? TRAIN_STAGE
                 : STAGES[G.stage];

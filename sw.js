@@ -10,7 +10,7 @@
  */
 
 /* BUILD:MANIFEST */
-const VERSION = 'd8337d1fca6d';
+const VERSION = '31ae48bddeaf';
 const PRECACHE = [
   './',
   'index.html',
@@ -58,8 +58,11 @@ const PRECACHE = [
   'src/js/modes/coach.js',
   'src/js/modes/arena.js',
   'src/js/modes/gauntlet.js',
+  'src/js/modes/bossrush.js',
+  'src/js/modes/nightshift.js',
   'src/js/modes/jobs.js',
   'src/js/modes/drive.js',
+  'src/js/modes/ghost.js',
   'src/js/modes/stealth.js',
   'src/js/modes/flight.js',
   'src/js/modes/net.js',
@@ -83,6 +86,7 @@ const PRECACHE = [
   'src/js/ui/attract.js',
   'src/js/ui/screens.js',
   'src/js/ui/overlay.js',
+  'src/js/ui/photo.js',
   'src/js/ui/actions.js',
   'src/js/pwa.js',
   'src/js/sync.js',
