@@ -60,7 +60,7 @@ const CINE = {
   ],
   // the cab, lit, forty metres up; down the cable; and what's on the end of it
   crane: [
-    { cab: 1, y: [2.05, 2.05], s: [1.5, 1.05], yaw: [-30, -12], tilt: [-16, -12] },
+    { cab: 1, y: [2.2, 2.25], s: [1.7, 1.15], yaw: [-34, -14], tilt: [13, 10] },
     { y: [2.1, 1.5], s: [1.3, 1.1], yaw: [-34, -44], tilt: [-10, -4] },
     { m: [0.04, 0.04], y: [1.3, 1.2], s: [2.6, 2.3], yaw: [-40, -6], tilt: [0, 5], ox: [0.13, 0.13] }
   ]
@@ -216,7 +216,8 @@ const subPx = () => Math.round(Math.max(13, (14 * W) / (window.innerWidth || W))
  * one in 3D; the flat view's street runs along the bottom, so there it's the upper one. */
 const shotBars = () => {
   const thin = Math.round(clamp(VH * 0.075, 18, 40)),
-    deep = Math.round(Math.max(thin, subPx() * (W / VH < 1 ? 6 : 4.6)));
+    talk = G.cut && !(G.cut.wait > 0), // no words yet, no room for them
+    deep = talk ? Math.round(Math.max(thin, subPx() * (W / VH < 1 ? 6 : 4.6))) : thin;
   return R3.on ? [thin, deep] : [deep, thin];
 };
 function drawShotBars() {
