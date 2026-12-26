@@ -1,5 +1,6 @@
 /* Cyber City Tactics · src/js/core/music.js
- * The chiptune sequencer and its songs (title, Den, each district, boss).
+ * The chiptune sequencer and its songs (title, Den, each district, boss). It plays when there is no recording of a
+ * song to play (core/recorded.js), or when Settings › Soundtrack is on Chiptune.
  * Loaded as a classic script: every file shares one global scope, in the order listed in index.html. */
 'use strict';
 /* ================= music ================= */
@@ -185,7 +186,11 @@ function musicSide(out, right) {
 }
 function musicTick() {
   const a = A.ac;
-  if (!a || !M.cur || !prefs.music) return;
+  if (!a || !prefs.music) {
+    if (a && TR.on) trackFade(0.3);
+    return;
+  }
+  if (trackTick() || !M.cur) return; // a recording has it
   const S = SONGS[M.cur];
   const spb = 60 / S.bpm / 4;
   if (M.next < a.currentTime - 0.2) M.next = a.currentTime + 0.05;

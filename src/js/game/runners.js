@@ -572,6 +572,13 @@ function upRunner(p) {
       m = D.melee,
       R = D.reach;
     const C = p.club && CLUBS[p.club.kind];
+    if (
+      !C &&
+      !G.den &&
+      heavyLook(p) === 'blade' &&
+      t === (p.state === 'punch' ? 4 : p.state === 'upper' ? 6 : -1)
+    )
+      sfx.slash();
     if (p.state === 'punch' && t === 4 && !G.den) {
       if (C) {
         if (strike(p, 22 + R + C.reach, 4 + m * 0.65 + C.dmg, { kb: C.kb, club: true })) clubWear(p);

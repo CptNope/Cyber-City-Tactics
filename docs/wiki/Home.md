@@ -36,6 +36,7 @@ mindmap
 
 | Page | What's in it |
 |---|---|
+| [[Sound and Music]] | The recorded soundtrack and effects: how they play, and how to make more |
 | [[3D Fighters]] | The painted models: how they move, and how to make a new one |
 | [[Architecture]] | Folder layout, load order, the frame loop, where state lives |
 | [[Game Modes]] | How the title, campaign, Sprawl, Arena, jobs and training connect |

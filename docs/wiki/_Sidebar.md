@@ -15,6 +15,7 @@
 **How it's built**
 - [[Architecture]]
 - [[3D Fighters]]
+- [[Sound and Music]]
 - [[Saves and Data]]
 - [[Balancing]]
 - [[Testing and CI]]

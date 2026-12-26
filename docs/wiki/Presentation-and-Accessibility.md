@@ -33,7 +33,7 @@ Rules:
 
 ## Sound
 
-Everything is synthesized (core/audio.js, systems/soundscape.js); there are no audio files.
+Recordings where there are any ([Sound and music](Sound-and-Music)), and the synthesizer everywhere else (core/audio.js, systems/soundscape.js). Both go through the same graph:
 
 ```mermaid
 flowchart LR

@@ -713,7 +713,7 @@ async function readme() {
 // ---------- YouTube: a full trailer, a vertical Short, thumbnails ----------
 // Clean gameplay clips are captured once (no captions), with every sound effect the game plays logged against
 // the clip's clock. Each video is then cut from the clips, captions laid over in ffmpeg, and its soundtrack
-// (the game's own sequencer and sound effects) rendered offline in an OfflineAudioContext, so it is in sync.
+// (the game's own soundtrack and sound effects) rendered offline in an OfflineAudioContext, so it is in sync.
 const YT = join(OUT, 'youtube');
 const FPS = 30;
 async function youtube() {
@@ -721,7 +721,7 @@ async function youtube() {
   // YT_BUILD=1 skips capturing and builds from what's cached (with YT_THUMBS=1, only the thumbnails)
   const TMP = join(YT, '.work');
   // a cached clip keeps the sounds it made: one from before a change to how they're logged is recorded again
-  const SOUND_V = 2,
+  const SOUND_V = 3,
     soundOf = dir => {
       const j = JSON.parse(readFileSync(join(dir, 'ev.json'), 'utf8'));
       if (j.v !== SOUND_V) throw new Error(`${dir}: recorded with older sound; capture this clip again`);
@@ -743,7 +743,7 @@ async function youtube() {
   // two pages: widescreen for the trailer, upright for the Short (the game frames itself for either)
   const stage = async (w, h) => {
     const pg = await page(w, h);
-    await pg.evaluate(() => {
+    await pg.evaluate(async () => {
       __cap.freeze();
       __cap.noDom = true;
       __cap.cap = [];
@@ -770,6 +770,23 @@ async function youtube() {
           to || 0,
           q || 0
         ]);
+      };
+      const has = soundPack(await audioBytes('sounds.ccs')).index.sfx,
+        last = {};
+      A.play = (name, v, rate, wait) => {
+        if (!has[name]) return false;
+        const [pan, k] = A.where(A.at);
+        last[name] = ((last[name] || 0) + 1) % has[name].length;
+        __ev.push([
+          __vt + (wait || 0),
+          's',
+          pan,
+          name,
+          last[name],
+          (v === undefined ? 1 : v) * recVol(name) * k,
+          rate || 1
+        ]);
+        return true;
       };
       A.muffle = () => {};
       // a set piece's bars, without the "press to skip" a player sees
@@ -1228,6 +1245,8 @@ async function youtube() {
           ac = new OfflineAudioContext(2, Math.ceil(sr * (dur + 0.5)), sr);
         A.build(ac);
         A.echo('street', PLACES.street);
+        REC.asked = false;
+        await recordedLoad();
         // the rain under it all
         cityBuild();
         SC.layers.rain.g.value = 0.11;
@@ -1235,13 +1254,22 @@ async function youtube() {
         SC.layers.hum.g.value = 0.014;
         for (const e of events) {
           const to = A.side(e[2]);
-          if (e[1] === 't') A.osc(to, e[3], e[0], e[4], e[5], e[6], e[7]);
+          if (e[1] === 's') A.sample(to, REC.sfx[e[3]][e[4]], e[0], e[5], e[6]);
+          else if (e[1] === 't') A.osc(to, e[3], e[0], e[4], e[5], e[6], e[7]);
           else A.nz(to, e[0], e[3], e[4], e[5], e[6], e[7], e[8]);
         }
         // the music: one song for the action, the title theme under the end card, faded in and out
-        const seq = (S, from, to, out) => {
-          const spb = 60 / S.bpm / 4;
-          for (let st = 0, t = from; t < to; st++, t += spb) songStep(S, st, t, out, false);
+        const seq = async (name, from, to, out) => {
+          const s = ac.createBufferSource(),
+            g = ac.createGain();
+          s.buffer = await audioDecode(ac, await audioBytes('music/' + name + '.mp3'));
+          s.loop = true;
+          s.loopStart = 0.06;
+          s.loopEnd = 0.06 + TRACKS[name][1];
+          g.gain.value = TRACK_VOL;
+          s.connect(g).connect(out);
+          s.start(from, 0.06);
+          s.stop(to);
         };
         const g1 = ac.createGain(),
           g2 = ac.createGain();
@@ -1252,13 +1280,13 @@ async function youtube() {
         g1.gain.linearRampToValueAtTime(1, 0.4);
         g1.gain.setValueAtTime(1, Math.max(0.5, endAt - 0.4));
         g1.gain.linearRampToValueAtTime(0, endAt + 0.2);
-        seq(SONGS[song], 0, endAt + 0.3, g1);
+        await seq(song, 0, endAt + 0.3, g1);
         if (endSong > 0) {
           g2.gain.setValueAtTime(0, endAt);
           g2.gain.linearRampToValueAtTime(1, endAt + 0.4);
           g2.gain.setValueAtTime(1, dur - 1.2);
           g2.gain.linearRampToValueAtTime(0, dur);
-          seq(SONGS.title, endAt, dur, g2);
+          await seq('title', endAt, dur, g2);
         }
         const buf = await ac.startRendering();
         // 16-bit WAV

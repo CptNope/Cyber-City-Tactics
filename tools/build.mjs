@@ -4,7 +4,9 @@
  *   node tools/build.mjs                       update the generated files (run before every commit)
  *   node tools/build.mjs --check               exit 1 if any generated file is out of date (for CI)
  *   node tools/build.mjs --fragment <file>     also write a single-file fragment for the claude.ai preview
- *   node tools/build.mjs --full <file>         also write the single file with the painted fighters inside (for itch.io)
+ *   node tools/build.mjs --full <file>         also write the single file with the painted fighters and the recorded
+ *                                              effects inside; put audio/music/ beside it (itch.io: zip the two)
+ *   node tools/build.mjs --full <file> --music the same with the whole soundtrack inside too (big: for a preview)
  *
  * What it generates:
  *   src/js/version.js            APP_VERSION, shown in Settings
@@ -25,6 +27,7 @@ const fragIdx = args.indexOf('--fragment');
 const FRAGMENT = fragIdx >= 0 ? args[fragIdx + 1] : null;
 const fullIdx = args.indexOf('--full');
 const FULL = fullIdx >= 0 ? args[fullIdx + 1] : null;
+const MUSIC = args.includes('--music');
 
 const read = p => readFileSync(join(ROOT, p), 'utf8');
 const pkg = JSON.parse(read('package.json'));
@@ -66,7 +69,8 @@ const precache = [
   ...fonts,
   ...scripts,
   ...icons,
-  ...models
+  ...models,
+  'audio/sounds.ccs' // the recorded effects (tools/audio/bake.py); music is kept as it is played (sw.js)
 ];
 const h = createHash('sha256');
 for (const f of precache) {
@@ -120,10 +124,10 @@ const headStatic = head
   .replace(/<link rel="stylesheet" href="(?!https?:)[^"]+">\n?/g, '')
   .replace(/<link rel="(manifest|icon|apple-touch-icon)"[^>]*>\n?/g, '')
   .trim();
-// The copy kept in dist/ leaves the painted fighters out (it draws the block ones, as any copy without them does);
-// --full puts them inside, as base64.
-const single = data => {
-  const scriptBody = `\n(()=>{\n'use strict';\nconst BUNDLED = true;\nconst MODEL_DATA = ${data};\n${js}\n})();\n`;
+// The copy kept in dist/ leaves the painted fighters and the recordings out (it draws the block ones and synthesizes
+// its sound, as any copy without them does); --full puts them inside, as base64.
+const single = (data, sound) => {
+  const scriptBody = `\n(()=>{\n'use strict';\nconst BUNDLED = true;\nconst MODEL_DATA = ${data};\nconst SOUND_DATA = ${sound};\n${js}\n})();\n`;
   const script = `<script>${scriptBody}</script>`;
   // The page's Content-Security-Policy allows only the site's own script files. The single file has one inline
   // script instead, so its policy names that exact script by hash: anything injected still can't run.
@@ -147,7 +151,7 @@ ${script}
   `;
   return { script, page };
 };
-const lean = single('{}');
+const lean = single('{}', '{}');
 outputs['dist/cyber-city-tactics.html'] = lean.page;
 
 // ---- write or check ----
@@ -178,7 +182,13 @@ if (FULL) {
   const data = Object.fromEntries(
     models.map(f => [f.slice(7, -4), readFileSync(join(ROOT, f)).toString('base64')])
   );
-  const { page } = single(JSON.stringify(data));
+  const sound = {};
+  for (const f of [
+    'sounds.ccs',
+    ...(MUSIC ? readdirSync(join(ROOT, 'audio/music')).map(m => 'music/' + m) : [])
+  ])
+    sound[f] = readFileSync(join(ROOT, 'audio', f)).toString('base64');
+  const { page } = single(JSON.stringify(data), JSON.stringify(sound));
   mkdirSync(dirname(FULL), { recursive: true });
   writeFileSync(FULL, page);
   console.log('full single file ->', FULL, (page.length / 1e6).toFixed(1), 'MB');

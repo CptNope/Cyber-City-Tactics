@@ -101,6 +101,58 @@ const { pathToFileURL } = require('url');
       ok(snd.left[0] > 0.02 && snd.left[0] > snd.left[1] * 1.8, 'a hit on the left is heard on the left');
       ok(Math.max(...snd.many) > 0.2 && Math.max(...snd.many) <= 1, 'a dozen explosions at once never clip');
       ok(Math.abs(snd.mono[0] - snd.mono[1]) < 0.001, 'mono sound is the same in both ears');
+      // the recordings, decoded and played through the same graph
+      const rec = await page.evaluate(async () => {
+        const render = async (secs, fn) => {
+          const ac = new OfflineAudioContext(2, 44100 * secs, 44100);
+          A.build(ac);
+          await fn(ac);
+          const b = await ac.startRendering(),
+            c = b.getChannelData(0);
+          let sum = 0,
+            peak = 0;
+          for (const v of c) {
+            sum += v * v;
+            peak = Math.max(peak, Math.abs(v));
+          }
+          return { rms: Math.sqrt(sum / c.length), peak };
+        };
+        REC.asked = false;
+        const hit = await render(1, async () => {
+          await recordedLoad();
+          A.at = null;
+          sfx.hit();
+        });
+        const pile = await render(2, () => {
+          for (let i = 0; i < 12; i++) for (const k of ['boom', 'heavy', 'ko', 'shot']) sfx[k]();
+        });
+        const rain = await render(2, () => {
+          SC.layers = null;
+          cityBuild();
+          SC.layers.rain.g.value = 0.11;
+        });
+        const name = 'd0',
+          song = await render(3, async ac => {
+            await trackLoad(name);
+            M.cur = name;
+            TR.song = null;
+            TR.on = null;
+            trackTick();
+          });
+        const on = TR.on && TR.on.name,
+          loops = !!(TR.on && TR.on.s.loop && TR.on.s.buffer.duration >= TR.on.s.loopEnd);
+        M.cur = null;
+        TR.on = TR.song = null;
+        SC.layers = null;
+        A.ac = A.end = A.wet = A.master = null;
+        A.pans = [];
+        return { ready: REC.ready, n: Object.keys(REC.sfx).length, hit, pile, rain, song, on, loops };
+      });
+      ok(rec.ready && rec.n > 40, `the browser decodes all ${rec.n} recorded effects`);
+      ok(rec.hit.peak > 0.05, 'a recorded punch is heard');
+      ok(rec.pile.peak > 0.2 && rec.pile.peak <= 1, 'a pile-up of recordings never clips');
+      ok(rec.rain.rms > 0.002 && rec.rain.rms < 0.1, 'recorded rain falls, under the fight');
+      ok(rec.on === 'd0' && rec.song.rms > 0.02 && rec.loops, 'the Barrens’ track plays, and will loop');
       ok(errs.length === 0, 'no errors on the modular page' + (errs.length ? ': ' + errs.join(' | ') : ''));
       await page.close();
     }
@@ -439,6 +491,7 @@ const { pathToFileURL } = require('url');
         'src',
         'icons',
         'models',
+        'audio',
         'tools',
         'vendor'
       ])

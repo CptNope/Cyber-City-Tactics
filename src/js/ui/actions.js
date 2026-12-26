@@ -430,6 +430,10 @@ ov.addEventListener('click', e => {
         prefs.crew = clamp(+v || 2, 2, MAX_RUNNERS); // the co-op crew size picked before a run
         G.pendN = 0;
       } else prefs[k] = v;
+      if (k === 'tracks') {
+        cityDrop();
+        recordedLoad();
+      }
       savePrefs();
       applyPrefs();
       renderOv();

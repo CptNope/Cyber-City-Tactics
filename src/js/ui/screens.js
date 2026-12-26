@@ -351,7 +351,17 @@ function settingsHtml() {
       .join('')}</div>`;
   return `<div class="card"><p class="eyebrow">Settings</p><h2>Tune your rig</h2><div>
   ${row('Sound effects', '', vol('vsfx', prefs.sound ? prefs.vsfx : 'off'))}
-  ${row('Music', 'Chiptune tracks for each district', vol('vmus', prefs.music ? prefs.vmus : 'off'))}
+  ${row('Music', '', vol('vmus', prefs.music ? prefs.vmus : 'off'))}
+  ${row(
+    'Soundtrack',
+    prefs.tracks === 'chip'
+      ? 'The original chiptunes and arcade effects'
+      : 'A track for every district and boss, and recorded effects',
+    seg('tracks', [
+      ['rec', 'Recorded'],
+      ['chip', 'Chiptune']
+    ])
+  )}
   ${row(
     'The city',
     prefs.sound ? 'Rain, crowds, engines, sirens a few blocks away' : 'Off while sound effects are off',

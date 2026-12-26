@@ -161,7 +161,7 @@ Hits should feel heavy, menus should feel instant, and nothing should wait on an
 | Level up, feat, legendary | A chime | Gold text rising, a short arpeggio, a 3-pulse vibration |
 | Menus | Instant | No slide-ins; a selected skill pops once (0.6 s) |
 
-- **Sound** is synthesized chiptune: square and triangle waves, a minor-key bass line per district, a faster boss track. Effects are short and dry; nothing longer than half a second.
+- **Sound** is dark synth with a different accent per place: breakbeat in the Barrens, koto over house in the Neon Market, gothic trip hop under the city, drum and bass inside the Host. Minor keys, and a theme for each boss. Blows are short and dry. Menus, coins and combo stings stay chiptune, and the whole chiptune soundtrack is a setting.
 - **Haptics** on phones and controllers: short pulses for hits you take, longer for big moments. Never on the title screen.
 - **Respect the player's settings:** reduced motion halves particles and stops pulsing animations; screen shake, vibration and music each have their own off switch.
 
