@@ -10,7 +10,7 @@
  */
 
 /* BUILD:MANIFEST */
-const VERSION = '46eeeb469ddd';
+const VERSION = 'afbbae77b187';
 const PRECACHE = [
   './',
   'index.html',
@@ -84,6 +84,7 @@ const PRECACHE = [
   'src/js/render/sprawl.js',
   'src/js/render/hud.js',
   'src/js/render/r3d.js',
+  'src/js/render/r3model.js',
   'src/js/render/r3figs.js',
   'src/js/render/r3beasts.js',
   'src/js/render/r3fx.js',
@@ -109,7 +110,35 @@ const PRECACHE = [
   'icons/shortcut-daily.png',
   'icons/shortcut-sprawl.png',
   'icons/shortcut-arena.png',
-  'icons/shortcut-codex.png'
+  'icons/shortcut-codex.png',
+  'models/avatar.ccm',
+  'models/doc.ccm',
+  'models/docker.ccm',
+  'models/ganger.ccm',
+  'models/ghoul.ccm',
+  'models/gutterking.ccm',
+  'models/jinx.ccm',
+  'models/juno.ccm',
+  'models/kit.ccm',
+  'models/mei.ccm',
+  'models/ninja.ccm',
+  'models/nova.ccm',
+  'models/orc.ccm',
+  'models/pixel.ccm',
+  'models/ratchet.ccm',
+  'models/raze.ccm',
+  'models/rook.ccm',
+  'models/saint.ccm',
+  'models/sal.ccm',
+  'models/sec.ccm',
+  'models/shaman.ccm',
+  'models/suit.ccm',
+  'models/thrall.ccm',
+  'models/vane.ccm',
+  'models/vesper.ccm',
+  'models/vex.ccm',
+  'models/voss.ccm',
+  'models/wen.ccm'
 ];
 /* /BUILD:MANIFEST */
 

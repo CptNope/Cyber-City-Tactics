@@ -22,7 +22,7 @@
 import { createRequire } from 'node:module';
 import { mkdirSync, rmSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
 
 const require = createRequire(import.meta.url);
@@ -176,6 +176,10 @@ const HELPERS = () => {
   };
 };
 
+// served, not opened from disk: a page on file:// may not read the fighters' models
+const { serve } = await import('./serve.mjs');
+const PORT = +process.env.CAP_PORT || 8123, // two captures at once need two ports
+  server = await serve(PORT);
 // CHROME=/path/to/chrome uses an installed browser instead of Playwright's own
 const browser = await chromium.launch({
   executablePath: process.env.CHROME || undefined,
@@ -186,16 +190,17 @@ const ready3d = pg =>
   FLAT
     ? Promise.resolve()
     : pg
-        .waitForFunction(() => (render(), typeof R3 === 'undefined' || R3.ok === false || R3.on), null, {
-          timeout: 90000,
-          polling: 200
-        })
+        .waitForFunction(
+          () => (render(), typeof R3 === 'undefined' || R3.ok === false || (R3.on && r3ModelsReady())),
+          null,
+          { timeout: 180000, polling: 200 }
+        )
         .catch(() => console.log('  (3D not ready; captured in 2D)'));
 async function page(w, h, scale) {
   const pg = await browser.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: scale || 1 });
   pg.setDefaultTimeout(240000); // a page screenshot of a 3D scene is slow on software WebGL
   pg.on('pageerror', e => console.error('page error:', e.message));
-  await pg.goto(pathToFileURL(join(ROOT, 'index.html')).href);
+  await pg.goto(`http://localhost:${PORT}/`);
   await pg.waitForFunction(() => typeof G !== 'undefined');
   await pg.evaluate(() => document.fonts.ready);
   await pg.waitForTimeout(500);
@@ -294,7 +299,7 @@ async function stills() {
     hasTouch: true
   });
   narrow.setDefaultTimeout(240000);
-  await narrow.goto(pathToFileURL(join(ROOT, 'index.html')).href);
+  await narrow.goto(`http://localhost:${PORT}/`);
   await narrow.waitForFunction(() => typeof G !== 'undefined');
   await narrow.evaluate(() => document.fonts.ready);
   await narrow.evaluate(HELPERS);
@@ -324,25 +329,44 @@ async function stills() {
 
 // ---------- cover and social card: the wordmark over a live frame ----------
 async function cards() {
-  for (const [file, w, h, big] of [
-    ['cover-630x500.png', 630, 500, 64],
-    ['social-1200x630.png', 1200, 630, 96],
-    ['wide-cover-1260x540.png', 1260, 540, 112] // 21:9, itch.io's featured banner
+  // name, size, wordmark size, then the shot: height of the picture, how far right, how far apart they stand
+  for (const [file, w, h, big, tall, ox, apart] of [
+    ['cover-630x500.png', 630, 500, 64, 1.6, 0.06, 0.8],
+    ['social-1200x630.png', 1200, 630, 96, 1.4, 0.13, 1],
+    ['wide-cover-1260x540.png', 1260, 540, 112, 1.35, 0.2, 1] // 21:9, itch.io's featured banner
   ]) {
-    // key art: over the Gutter King's shoulder at four runners in the rain (his entrance, render/r3shots.js),
-    // from the 3D canvas alone, so there are no bars or HUD on it
+    // key art: the four runners in the rain with the Gutter King behind them, taken with the camera of his
+    // entrance (render/r3shots.js), from the 3D canvas alone, so there are no bars or HUD on it
     const pg = await page(w * 2, h * 2);
-    await pg.evaluate(() => {
-      __cap.freeze();
-      G.pendN = 4;
-      __cap.scene(0, [], { arch: ['samurai', 'mage', 'gunslinger', 'runner'], camX: 900 });
-      // on their marks before anything is drawn: moved later, a runner would leave a trail across the shot
-      const e = spawnEnemy('troll', 1);
-      Object.assign(e, { x: G.camX + W * 0.5 + 170, y: 222, face: -1 });
-      PL.forEach((p, i) =>
-        Object.assign(p, { x: e.x - 250 - i * 10, y: [212, 225, 238, 251][i], face: 1, inv: 0 })
-      );
-    });
+    await pg.evaluate(
+      ([tall, ox, apart]) => {
+        __cap.freeze();
+        G.pendN = 4;
+        __cap.scene(0, [], { arch: ['samurai', 'mage', 'gunslinger', 'runner'], camX: 820 });
+        G.props = [];
+        // on their marks before anything is drawn: moved later, a runner would leave a trail across the shot
+        const e = spawnEnemy('troll', 1);
+        Object.assign(e, { x: G.camX + W * 0.5 + 170, y: 222, face: -1 });
+        PL.forEach((p, i) =>
+          Object.assign(p, {
+            x: e.x - 90 - ([108, 88, 130, 56][i] - 90) * apart,
+            y: 234 + ([232, 246, 214, 252][i] - 234) * apart,
+            face: -1,
+            inv: 0
+          })
+        );
+        const hold = v => [v, v];
+        CINE.troll[1] = {
+          m: hold(0.5),
+          y: hold(0.42),
+          s: hold(tall),
+          yaw: hold(-50),
+          tilt: hold(3),
+          ox: hold(ox)
+        };
+      },
+      [tall, ox, apart]
+    );
     await ready3d(pg);
     const frame = Buffer.from(
       await pg.evaluate(() => {
@@ -350,6 +374,7 @@ async function cards() {
         G.run = { cuts: {} };
         cutBoss(cineBoss());
         for (let i = 0; i < CINE_REVEAL + 34; i++) update();
+        for (const p of PL) p.face = -1;
         G.fade = 0;
         for (let i = 0; i < 8; i++) {
           G.t++;
@@ -1006,6 +1031,36 @@ async function youtube() {
     // the autopilot fights for everyone; then runner 1 is put back to work
     `__cap.auto(); const p = PL[0]; Object.assign(p, { x: G.heist.x - 10, y: LOADPAD.y, state: 'idle', inv: 0, hp: p.maxHp, face: 1 }); for (const q in INP[0].held) INP[0].held[q] = false; for (const q in INP[0].pressed) INP[0].pressed[q] = false;`
   );
+  // the rooftop chase: over the gaps after the courier, played by the brain that races as the ghost
+  const RUN = `for (const q of PL) { const a = q.pk && parkBrain(q), I = INP[q.idx]; I.pressed = {};
+       if (a === 'jump') I.pressed.jump = true; if (a === 'slide') I.pressed.dodge = true;
+       const c = courierOf(); if (c && c.x - q.x < 46 && c.inv <= 0 && q.pk && q.pk.g) I.pressed.punch = true; q.hp = q.maxHp; }`;
+  await clip(
+    'roof',
+    130,
+    () => {
+      G.pendN = 1;
+      G.pendArch = ['samurai', 'mage', 'gunslinger', 'runner'];
+      startPark('market', false);
+      document.getElementById('ov').style.display = 'none';
+      for (let n = 0; n < 380; n++) {
+        for (const q of PL) {
+          const a = q.pk && parkBrain(q),
+            I = INP[q.idx];
+          I.pressed = {};
+          if (a === 'jump') I.pressed.jump = true;
+          if (a === 'slide') I.pressed.dodge = true;
+          q.hp = q.maxHp;
+        }
+        stepOnce();
+      }
+      G.fade = 0;
+      G.banner = 0;
+      G.toasts = [];
+      G.tip = null;
+    },
+    RUN
+  );
   // the end: the ship goes down, and three suits go to jail
   const END = `if (!i && !k) { prefs.story = true; G.choices = { books: 'leak', voss: 'wipe' }; endingStart(true, () => {}); G.fade = 1; }`;
   const quay = () => {
@@ -1324,6 +1379,7 @@ async function youtube() {
         to: 100,
         cap: c1('The Kagemori heist', 'Take what you dare, then drive it home')
       },
+      { clip: 'roof', from: 48, to: 128, cap: c1('Rooftop chases', 'Run, vault, and tackle the courier') },
       { card: onlineCard(W1, H1, 'Couch or online.<br>One five-letter code.', 104), dur: 3.8 },
       {
         clip: 'finale',
@@ -1420,10 +1476,10 @@ async function youtube() {
     join(YT, 'thumbnail-alt.png'),
     1280,
     720,
-    thumbBg('in-mei', 45, '50% 20%') +
-      `<div style="position:absolute;inset:0;background:linear-gradient(0deg,rgba(12,10,20,.95) 0%,rgba(12,10,20,.2) 55%,rgba(12,10,20,0) 100%)"></div>
-       <div class="cap" style="bottom:120px;top:auto;font-size:132px">Seven districts.<br><span class="cyan">Seven bosses.</span></div>
-       <div style="position:absolute;right:40px;top:36px">${wm(64)}</div>`
+    thumbBg('in-mei', 38, '22% 62%') +
+      `<div style="position:absolute;inset:0;background:linear-gradient(90deg,rgba(12,10,20,.95) 0%,rgba(12,10,20,.7) 40%,rgba(12,10,20,0) 66%)"></div>
+       <div style="position:absolute;left:56px;top:54px">${wm(92)}</div>
+       <div class="cap" style="text-align:left;left:56px;right:auto;top:290px;font-size:128px">Seven<br>districts.<br><span class="cyan">Seven bosses.</span></div>`
   );
   console.log('youtube thumbnails (clips stay cached in docs/store/youtube/.work until you delete it)');
 }
@@ -1434,3 +1490,4 @@ if (want('video')) await trailer();
 if (want('readme')) await readme();
 if (ONLY.includes('youtube')) await youtube();
 await browser.close();
+server.close();

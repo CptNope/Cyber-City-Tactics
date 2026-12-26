@@ -36,6 +36,7 @@ mindmap
 
 | Page | What's in it |
 |---|---|
+| [[3D Fighters]] | The painted models: how they move, and how to make a new one |
 | [[Architecture]] | Folder layout, load order, the frame loop, where state lives |
 | [[Game Modes]] | How the title, campaign, Sprawl, Arena, jobs and training connect |
 | [[Combat]] | Runner states, the hit pipeline, dazes and the grab menu, chrome moves |

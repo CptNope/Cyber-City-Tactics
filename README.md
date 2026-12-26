@@ -999,6 +999,7 @@ docs/store/android/    Play Store wrapper config (Bubblewrap) and the Digital As
 privacy.html, _headers the privacy policy, and security headers for hosts that read a _headers file
 src/fonts/             Teko and Chakra Petch, self-hosted (SIL OFL)
 vendor/three.min.js    the parts of three.js (MIT) the 3D view uses; rebuild with tools/vendor-three.mjs
+models/                the painted fighters, made from concept art with TRELLIS.2 (tools/models, docs/wiki/3D-Fighters.md)
 dist/                  generated single-file build
 tools/                 build, local server, screenshot generator
 tests/                 headless tests and browser tests

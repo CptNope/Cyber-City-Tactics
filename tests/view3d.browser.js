@@ -1,5 +1,5 @@
 /* The 3D view in a real Chromium (software WebGL is enough): a street fight draws in 3D with no errors, the
- * picture is the lit street rather than a blank frame, the fighters are 3D puppets and creatures are cards,
+ * picture is the lit street rather than a blank frame, the fighters are 3D figures and creatures are cards,
  * the Den falls back to 2D, Settings → View switches to the classic view and back, and every district
  * builds. If the browser has no WebGL 2 the game must simply stay 2D. Run by npm run test:browser. */
 'use strict';
@@ -102,7 +102,85 @@ const sample = () => {
       );
       ok(
         s.kinds.some(k => k[0] === 'player' && k[1]) && s.kinds.some(k => k[0] === 'ganger' && k[1]),
-        'runners and gangers are 3D puppets'
+        'runners and gangers are 3D figures'
+      );
+      // painted models take over once they've loaded, and are posed by the same numbers as the puppets
+      const painted = await page
+        .waitForFunction(() => r3ModelsReady(), null, { timeout: 60000 })
+        .then(() =>
+          page.evaluate(() => {
+            render();
+            const o = R3.pool.get(PL[0]),
+              foe = [...R3.pool.entries()].find(([e]) => e.kind === 'ganger'),
+              v = new THREE.Vector3(),
+              bad = [],
+              // [hips, shoulders, front foot, back foot, front hand, back hand, knees, lean], as in figures.js
+              poses = {
+                idle: [0, -20, 0, -35, 5, 0, -4, 0, 8, -27, -4, -25, 4, 4, 0],
+                walk: [0, -20, 0, -35, 7, -2, -7, 0, -2, -24, 4, -24, 4, 4, 0],
+                punch: [0, -20, 0, -35, 7, 0, -6, 0, 19, -33, 2, -28, 4, 4, 3],
+                upper: [0, -19, 0, -35, 6, 0, -6, 0, 13, -49, -5, -24, 4, 4, 2],
+                kick: [0, -20, 0, -35, 23, -22, -3, 0, 3, -30, -9, -29, -3, 4, -4],
+                slam: [0, -20, 0, -35, 8, 0, -7, 0, 16, -6, 10, -4, 4, 4, 8],
+                raise: [0, -20, 0, -35, 8, 0, -7, 0, 4, -52, -4, -52, 4, 4, -4]
+              };
+            let worst = 0,
+              far = 0;
+            for (const name of Object.keys(R3_CAST)) {
+              const M = R3M.got[name];
+              if (!M) {
+                bad.push(name + ' is missing');
+                continue;
+              }
+              const P = { mdl: r3ModelMesh(M) },
+                U = P.mdl.U,
+                g = M.geo,
+                n = g.attributes.position.count,
+                at = new Float32Array(n * 3),
+                rest = new Float32Array(n * 3);
+              for (const [st, pose] of Object.entries(poses)) {
+                r3ModelPose(P, { kind: 'npc', pal: {}, state: st, t: 5, x: 0, _pose: pose });
+                for (let i = 0; i < n; i++) {
+                  const b = g.attributes.aBone,
+                    w = b.getZ(i) / 255;
+                  v.set(
+                    g.attributes.position.getX(i) * U.uK.value.x,
+                    g.attributes.position.getY(i) * U.uK.value.y,
+                    g.attributes.position.getZ(i) * U.uK.value.z
+                  );
+                  v.toArray(rest, i * 3);
+                  const p = v
+                    .clone()
+                    .applyMatrix4(U.uB.value[b.getX(i)])
+                    .multiplyScalar(1 - w);
+                  p.addScaledVector(v.applyMatrix4(U.uB.value[b.getY(i)]), w).toArray(at, i * 3);
+                }
+                const len = (A, i, j) =>
+                    Math.hypot(A[i * 3] - A[j * 3], A[i * 3 + 1] - A[j * 3 + 1], A[i * 3 + 2] - A[j * 3 + 2]),
+                  idx = g.index;
+                let pull = 0;
+                for (let k = 0; k < idx.count; k += 3)
+                  pull = Math.max(
+                    pull,
+                    len(at, idx.getX(k), idx.getX(k + 1)) - len(rest, idx.getX(k), idx.getX(k + 1))
+                  );
+                worst = Math.max(worst, pull);
+                if (pull > 16) bad.push(`${name} ${st} ${pull | 0}`);
+                const low = Math.min(...at.filter((q, i) => i % 3 === 1));
+                if (!Number.isFinite(low) || low < -8 || (st === 'idle' && low > 2))
+                  bad.push(`${name} ${st} feet ${low}`);
+                far = Math.max(far, ...at.map(Math.abs));
+              }
+              P.mdl.mt.dispose();
+            }
+            return { on: !!(o && o.mdl) && !!(foe && foe[1].mdl), bad, worst: worst | 0, far: far | 0 };
+          })
+        )
+        .catch(e => ({ on: false, bad: [e.message], worst: -1, far: -1 }));
+      ok(painted.on, 'and wear their painted models once those have loaded');
+      ok(
+        !painted.bad.length && painted.far < 90,
+        `every model takes seven poses without tearing (${painted.bad.join('; ') || `longest pull ${painted.worst}`})`
       );
       ok(
         s.kinds.some(k => k[0] === 'hound' && k[2] === 'hound'),
@@ -111,12 +189,22 @@ const sample = () => {
       // elbows bend back, as the 2D figure draws them: seen from the side, each elbow sits on the back side of
       // the line from shoulder to hand (the 3D pose once flipped the bend and every elbow pointed forward)
       const elbows = await page.evaluate(() => {
+        // on the block puppet, which stands in for a model that hasn't loaded
+        const had = R3M.got.vex;
+        R3M.got.vex = null;
+        render();
         const P = R3.pool.get(PL[0]),
           side = (sh, el, h) => (h.x - sh.x) * (el.y - sh.y) - (h.y - sh.y) * (el.x - sh.x),
           mid2 = (m, p) => ({ x: 2 * m.position.x - p.x, y: 2 * m.position.y - p.y });
         const fe = P.fElbow.position,
           be = mid2(P.bArmL, P.bHand.position);
-        return [side(mid2(P.fArmU, fe), fe, P.fHand.position), side(mid2(P.bArmU, be), be, P.bHand.position)];
+        const r = [
+          side(mid2(P.fArmU, fe), fe, P.fHand.position),
+          side(mid2(P.bArmU, be), be, P.bHand.position)
+        ];
+        R3M.got.vex = had;
+        render();
+        return r;
       });
       ok(
         elbows.every(c => c < 0),
@@ -433,14 +521,23 @@ const sample = () => {
           name
         );
       };
+      // the fighters' models are shared and kept for good, and which ones have been drawn by now is up to the dice:
+      // let them all go before each count, so only those in the Den are back
+      const count = () =>
+        page.evaluate(() => {
+          for (const M of Object.values(R3M.got))
+            if (M) for (const k of ['geo', 'map', 'mask']) M[k].dispose();
+          render();
+          return { ...R3.r.info.memory, ok: R3.ok };
+        });
       let stuck = await build('den', places.den);
-      const a = await page.evaluate(() => (render(), { ...R3.r.info.memory }));
+      const a = await count();
       for (const [name, fn] of Object.entries(places)) {
         if (stuck) break;
         stuck = await build(name, fn);
       }
       if (!stuck) stuck = await build('den', places.den);
-      const b = await page.evaluate(() => (render(), { ...R3.r.info.memory, ok: R3.ok }));
+      const b = await count();
       ok(
         !stuck && b.ok && b.geometries <= a.geometries + 3 && b.textures <= a.textures + 3,
         stuck ||

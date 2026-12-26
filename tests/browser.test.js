@@ -438,6 +438,7 @@ const { pathToFileURL } = require('url');
         'package.json',
         'src',
         'icons',
+        'models',
         'tools',
         'vendor'
       ])
