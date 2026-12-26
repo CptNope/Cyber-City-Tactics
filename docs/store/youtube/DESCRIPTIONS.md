@@ -1,6 +1,6 @@
 # YouTube copy
 
-Upload `cyber-city-tactics-trailer.mp4` (1920×1080, about 76 s) and `cyber-city-tactics-short.mp4` (1080×1920, about 28 s, posts as a Short). Thumbnails: `thumbnail-trailer.png` for the trailer (or `thumbnail-alt.png`), `thumbnail-short.png` as the Short's cover (set from the YouTube app). Category: Gaming. Not made for kids. Altered or synthetic content: No (it's real gameplay).
+Upload `cyber-city-tactics-trailer.mp4` (1920×1080, about 79 s) and `cyber-city-tactics-short.mp4` (1080×1920, about 28 s, posts as a Short). Thumbnails: `thumbnail-trailer.png` for the trailer (or `thumbnail-alt.png`), `thumbnail-short.png` as the Short's cover (set from the YouTube app). Category: Gaming. Not made for kids. Altered or synthetic content: No (it's real gameplay).
 
 ---
 
@@ -26,7 +26,7 @@ What's in it:
 • Team up on one enemy for TEAM UP, CREW UP and FULL CREW finishers
 • The Sprawl: an open-world street with cops, heat, a black market and a city that remembers
 • Night Shift, boss rush, Arena and Gauntlet when the campaign's done
-• Jobs between the brawls: bike chases, drone stealth and VTOL runs over the skyline
+• Jobs between the brawls: bike chases, rooftop chases, a vault heist, drone stealth and VTOL runs over the skyline
 • Nine archetypes, five skill trees, cyberware, spells, legendaries and a Codex of lore
 • Neon 3D streets, or the original flat art on older machines
 • Plays on phones, tablets, laptops and TVs, with keyboard, controller or touch. Installs and plays offline.
@@ -36,9 +36,9 @@ Chapters
 0:06 Four runners, one rotten city
 0:15 Seven districts, seven bosses
 0:24 The Kagemori Docks
-0:38 Night Shift, the Sprawl, the jobs and the heist
-0:54 Couch or online co-op
-1:05 Two choices, four endings
+0:38 Night Shift, the Sprawl, the jobs, the heist and the rooftops
+0:57 Couch or online co-op
+1:08 Two choices, four endings
 
 Made by Jeremy Anderson: https://jeremyanderson.tech/project/cyber-city-tactics/
 Source code: https://github.com/CptNope/Cyber-City-Tactics

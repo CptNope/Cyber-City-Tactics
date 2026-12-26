@@ -178,7 +178,7 @@ const HELPERS = () => {
 
 // served, not opened from disk: a page on file:// may not read the fighters' models
 const { serve } = await import('./serve.mjs');
-const PORT = 8123,
+const PORT = +process.env.CAP_PORT || 8123, // two captures at once need two ports
   server = await serve(PORT);
 // CHROME=/path/to/chrome uses an installed browser instead of Playwright's own
 const browser = await chromium.launch({
@@ -1031,6 +1031,36 @@ async function youtube() {
     // the autopilot fights for everyone; then runner 1 is put back to work
     `__cap.auto(); const p = PL[0]; Object.assign(p, { x: G.heist.x - 10, y: LOADPAD.y, state: 'idle', inv: 0, hp: p.maxHp, face: 1 }); for (const q in INP[0].held) INP[0].held[q] = false; for (const q in INP[0].pressed) INP[0].pressed[q] = false;`
   );
+  // the rooftop chase: over the gaps after the courier, played by the brain that races as the ghost
+  const RUN = `for (const q of PL) { const a = q.pk && parkBrain(q), I = INP[q.idx]; I.pressed = {};
+       if (a === 'jump') I.pressed.jump = true; if (a === 'slide') I.pressed.dodge = true;
+       const c = courierOf(); if (c && c.x - q.x < 46 && c.inv <= 0 && q.pk && q.pk.g) I.pressed.punch = true; q.hp = q.maxHp; }`;
+  await clip(
+    'roof',
+    130,
+    () => {
+      G.pendN = 1;
+      G.pendArch = ['samurai', 'mage', 'gunslinger', 'runner'];
+      startPark('market', false);
+      document.getElementById('ov').style.display = 'none';
+      for (let n = 0; n < 380; n++) {
+        for (const q of PL) {
+          const a = q.pk && parkBrain(q),
+            I = INP[q.idx];
+          I.pressed = {};
+          if (a === 'jump') I.pressed.jump = true;
+          if (a === 'slide') I.pressed.dodge = true;
+          q.hp = q.maxHp;
+        }
+        stepOnce();
+      }
+      G.fade = 0;
+      G.banner = 0;
+      G.toasts = [];
+      G.tip = null;
+    },
+    RUN
+  );
   // the end: the ship goes down, and three suits go to jail
   const END = `if (!i && !k) { prefs.story = true; G.choices = { books: 'leak', voss: 'wipe' }; endingStart(true, () => {}); G.fade = 1; }`;
   const quay = () => {
@@ -1349,6 +1379,7 @@ async function youtube() {
         to: 100,
         cap: c1('The Kagemori heist', 'Take what you dare, then drive it home')
       },
+      { clip: 'roof', from: 48, to: 128, cap: c1('Rooftop chases', 'Run, vault, and tackle the courier') },
       { card: onlineCard(W1, H1, 'Couch or online.<br>One five-letter code.', 104), dur: 3.8 },
       {
         clip: 'finale',
@@ -1445,10 +1476,10 @@ async function youtube() {
     join(YT, 'thumbnail-alt.png'),
     1280,
     720,
-    thumbBg('in-mei', 45, '50% 20%') +
-      `<div style="position:absolute;inset:0;background:linear-gradient(0deg,rgba(12,10,20,.95) 0%,rgba(12,10,20,.2) 55%,rgba(12,10,20,0) 100%)"></div>
-       <div class="cap" style="bottom:120px;top:auto;font-size:132px">Seven districts.<br><span class="cyan">Seven bosses.</span></div>
-       <div style="position:absolute;right:40px;top:36px">${wm(64)}</div>`
+    thumbBg('in-mei', 38, '22% 62%') +
+      `<div style="position:absolute;inset:0;background:linear-gradient(90deg,rgba(12,10,20,.95) 0%,rgba(12,10,20,.7) 40%,rgba(12,10,20,0) 66%)"></div>
+       <div style="position:absolute;left:56px;top:54px">${wm(92)}</div>
+       <div class="cap" style="text-align:left;left:56px;right:auto;top:290px;font-size:128px">Seven<br>districts.<br><span class="cyan">Seven bosses.</span></div>`
   );
   console.log('youtube thumbnails (clips stay cached in docs/store/youtube/.work until you delete it)');
 }
