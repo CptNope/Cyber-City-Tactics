@@ -125,6 +125,7 @@ const prefs = Object.assign(
     sound: true,
     vsfx: 'mid', // effects: 'low', 'mid' or 'high'
     vmus: 'mid', // and the music
+    tracks: 'rec', // the soundtrack and effects: 'rec' recorded, 'chip' synthesized
     city: 'mid', // the city around you (rain, crowds, engines): or 'off'
     mono: false, // everything in the middle, for one ear or one speaker
     captions: false, // warnings written on the screen

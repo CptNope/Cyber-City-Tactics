@@ -134,11 +134,13 @@ function footsteps() {
     from(e);
     const big = ((e.d && e.d.scale) || 1) > 1.3 || e.kind === 'mech',
       p = vary(0.12);
-    if (big) {
+    if (big && !REC.sfx.step_heavy) {
       A.tone(64 * p, 0.16, 'sine', 0.13, -30);
       if (e.kind === 'mech') A.tone(300 * p, 0.09, 'triangle', 0.02, 120);
     }
-    STEPS[footing(e.x)](e.team === 0 ? 1 : 0.5, p);
+    const on = footing(e.x),
+      v = e.team === 0 ? 1 : 0.5;
+    if (!A.play(big ? 'step_heavy' : 'step_' + on, v * (big ? 1 : 0.5), p)) STEPS[on](v, p);
   }
   from(null);
 }
@@ -183,7 +185,7 @@ function cityBuild() {
     g.gain.value = 0;
     s.connect(f).connect(g).connect(A.amb);
     s.start(0, Math.random());
-    L[k] = { g: g.gain, f: f.frequency };
+    L[k] = { g: g.gain, f: f.frequency, src: [s] };
   };
   const voice = (k, waves, cut) => {
     const f = ac.createBiquadFilter(),
@@ -192,7 +194,7 @@ function cityBuild() {
     f.frequency.value = cut;
     g.gain.value = 0;
     f.connect(g).connect(A.amb);
-    L[k] = { g: g.gain, f: f.frequency, o: [] };
+    L[k] = { g: g.gain, f: f.frequency, o: [], src: [] };
     for (const [type, freq] of waves) {
       const o = ac.createOscillator();
       o.type = type;
@@ -200,13 +202,36 @@ function cityBuild() {
       o.connect(f);
       o.start();
       L[k].o.push([o.frequency, freq]);
+      L[k].src.push(o);
     }
   };
-  noise('rain', 'lowpass', 5200, 0, 1, rainBuffer(ac)); // drops on the road
+  // a recording of the real thing, if there is one: rate follows the speed of an engine
+  const rec = (k, name, vol) => {
+    const buf = recordedOn() && REC.loops[name];
+    if (!buf) return false;
+    const s = ac.createBufferSource(),
+      v = ac.createGain(),
+      g = ac.createGain();
+    s.buffer = buf;
+    s.loop = true;
+    s.loopStart = 0.06;
+    s.loopEnd = 0.06 + REC.loopAt[name];
+    v.gain.value = vol;
+    g.gain.value = 0;
+    s.connect(v).connect(g).connect(A.amb);
+    s.start(0, Math.random() * REC.loopAt[name]);
+    L[k] = { g: g.gain, rate: s.playbackRate, src: [s] };
+    return true;
+  };
+  if (!rec('rain', 'amb_rain', 5.5)) noise('rain', 'lowpass', 5200, 0, 1, rainBuffer(ac)); // drops on the road
   noise('roof', 'bandpass', 520, 0.6, 0.71); // and the weight of it on awnings and roofs
-  noise('wind', 'bandpass', 380, 1.1, 0.53);
-  noise('crowd', 'bandpass', 560, 1.6, 0.61);
-  noise('sea', 'lowpass', 260, 0, 0.37);
+  if (!rec('wind', 'amb_wind', 2.4)) noise('wind', 'bandpass', 380, 1.1, 0.53);
+  if (!rec('crowd', 'amb_crowd', 9)) noise('crowd', 'bandpass', 560, 1.6, 0.61);
+  if (!rec('sea', 'amb_sea', 2.6)) noise('sea', 'lowpass', 260, 0, 0.37);
+  rec('city', 'amb_city', 1.6);
+  rec('host', 'amb_host', 6);
+  rec('bike', 'amb_bike', 4.2);
+  rec('car', 'amb_car', 5);
   noise('road', 'bandpass', 900, 0.5, 0.83); // tyres
   voice(
     'hum',
@@ -225,6 +250,7 @@ function cityBuild() {
     ],
     500
   );
+  if (rec('rotor', 'amb_rotor', 9)) return;
   voice(
     'rotor',
     [
@@ -233,6 +259,16 @@ function cityBuild() {
     ],
     420
   );
+}
+/** Let the layers go, to be built again on the next tick: the recordings have arrived, or been turned off. */
+function cityDrop() {
+  const L = SC.layers;
+  if (!L) return;
+  SC.layers = null;
+  for (const k in L) {
+    L[k].g.setTargetAtTime(0, A.ac.currentTime, 0.15);
+    for (const s of L[k].src) s.stop(A.ac.currentTime + 1);
+  }
 }
 function cityLevels() {
   const S = curS() || {},
@@ -274,6 +310,11 @@ function cityLevels() {
     f.engine = 260 + 900 * v;
     f.pitch = (car ? 0.8 : 1.25) * (0.7 + v * (1.1 + 0.03 * Math.sin(t * 0.7)));
   }
+  // only heard as recordings: the traffic of a city beyond the street, the drone inside a computer, a real engine
+  out.city = place === 'street' || place === 'open' ? 0.05 : 0;
+  out.host = place === 'host' ? 0.06 : 0;
+  out.bike = bk && !driveJob().car ? out.engine * 1.2 : 0;
+  out.car = bk && driveJob().car ? out.engine * 1.2 : 0;
   if (G.flight && !G.flight.roof) out.rotor = 0.07 + 0.02 * Math.sin(t * 0.9);
   if (!live) for (const k in out) out[k] *= G.mode === 'title' ? 0.7 : 0.35;
   return [out, f];
@@ -288,9 +329,13 @@ function cityTick() {
   if (!SC.layers) cityBuild();
   const [out, f] = cityLevels(),
     now = A.ac.currentTime;
-  for (const k in out) SC.layers[k].g.setTargetAtTime(out[k], now, 0.35);
-  if (f.wind) SC.layers.wind.f.setTargetAtTime(f.wind, now, 0.4);
-  if (f.crowd) SC.layers.crowd.f.setTargetAtTime(f.crowd, now, 0.3);
+  const L = SC.layers;
+  if (L.bike && (out.bike || out.car)) out.engine *= 0.25; // the recording leads, the synthesizer growls under it
+  for (const k in out) if (L[k]) L[k].g.setTargetAtTime(out[k], now, 0.35);
+  for (const k of ['bike', 'car'])
+    if (L[k] && f.pitch) L[k].rate.setTargetAtTime(0.75 + f.pitch * 0.35, now, 0.12);
+  if (f.wind && L.wind.f) SC.layers.wind.f.setTargetAtTime(f.wind, now, 0.4);
+  if (f.crowd && L.crowd.f) SC.layers.crowd.f.setTargetAtTime(f.crowd, now, 0.3);
   if (f.engine) {
     SC.layers.engine.f.setTargetAtTime(f.engine, now, 0.12);
     for (const [o, base] of SC.layers.engine.o) o.setTargetAtTime(base * f.pitch, now, 0.1);
@@ -365,7 +410,8 @@ function farTick(place, steps) {
     if (!F.at(place) || (SC.next[k] -= steps) > 0) continue;
     SC.next[k] = rand(F.every[0], F.every[1]);
     A.at = G.camX + W / 2 + (Math.random() - 0.5) * W * 1.1;
-    F.go(VOLS[prefs.city] || 1);
+    const v = VOLS[prefs.city] || 1;
+    if (!A.play(k === 'drip' ? k : 'far_' + k, v * (F.v || 0.3), vary())) F.go(v);
   }
   A.at = null;
 }
@@ -379,6 +425,7 @@ function thunderTick() {
   SC.storm = n;
   if (first || G.t % 470 > 60) return;
   const near = Math.random();
+  if (A.play('thunder', 0.6 + near * 0.4, vary(0.12))) return;
   A.noise(0.3, 0.1 * near, 2600, false, 500);
   A.noise(1.9, 0.26, 420, false, 50, 0.08);
   A.noise(1.9, 0.14, 160, false, 40, 0.9);
@@ -394,6 +441,7 @@ function heartTick(steps) {
   beatT -= steps;
   if (beatT > 0) return;
   beatT = me.hp < me.maxHp * 0.12 ? 38 : 54;
+  if (A.play('heart')) return;
   A.tone(58, 0.14, 'sine', 0.2, -18);
   A.tone(52, 0.16, 'sine', 0.14, -18, 0.17);
 }
@@ -492,6 +540,7 @@ const CUES = {
   },
   boss: {
     s: 'A boss arrives',
+    rec: 'bossin',
     go() {
       for (const [f, w] of [
         [98, 0],
@@ -509,7 +558,12 @@ let CAPS = [];
 function cuePlay(name) {
   const C = Object.prototype.hasOwnProperty.call(CUES, name) && CUES[name];
   if (!C) return;
-  C.go();
+  // a boss has something to say as they arrive
+  if (!A.play(C.rec || name, C.v)) C.go();
+  if (name === 'boss') {
+    const b = G.ents.find(e => e.team === 1 && e.d && e.d.boss && e.state !== 'dead');
+    if (b && BOSS_TRACK[b.kind]) A.play(BOSS_TRACK[b.kind].replace('boss_', 'roar_'), 1.3, 1, 0.55);
+  }
   if (!prefs.captions) return;
   const x = A.at == null ? 0 : A.at - G.camX - W / 2,
     side = x < -W * 0.22 ? -1 : x > W * 0.22 ? 1 : 0;

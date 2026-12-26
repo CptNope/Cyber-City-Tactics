@@ -136,6 +136,7 @@ function pwaApplyUpdate() {
     if (G.world && G.wd) saveWorld();
   } catch (err) {}
   PWA.applying = true;
+  recordedStop();
   // a worker another tab already switched on won't fire controllerchange here: just reload into it
   if (PWA.waiting && PWA.waiting.state === 'installed') PWA.waiting.postMessage({ type: 'SKIP_WAITING' });
   else location.reload();

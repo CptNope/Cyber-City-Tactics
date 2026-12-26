@@ -1,5 +1,6 @@
 /* Cyber City Tactics · src/js/core/audio.js
- * Web Audio setup and the sound effects (sfx.*). Everything is synthesized; there are no audio files.
+ * Web Audio setup and the sound effects (sfx.*). Each one plays its recording if there is one (A.play, in
+ * core/recorded.js) and is synthesized here if not. Under a recorded blow the synthesizer still adds the low thump.
  *
  *   effects ─┬─ pan ─ master ─┬──────────── limiter ─ speakers
  *            │                └─ echo of the place ─┘
@@ -26,6 +27,7 @@ const A = {
     }
     // iOS reports 'interrupted' after a call or a trip to the background: anything but running gets a resume
     if (this.ac && this.ac.state !== 'running' && this.ac.state !== 'closed') this.ac.resume();
+    recordedLoad();
   },
   /** The whole graph, on any context: the page's own, or an offline one (tools/capture.mjs). */
   build(ac) {
@@ -219,12 +221,14 @@ const sfx = {
   hit(rise) {
     const p = (1 + (rise || 0) * 0.015) * vary(),
       v = again('hit', 0.06);
+    if (A.play('hit', v, p)) return A.tone(170 * p, 0.09, 'sine', 0.12 * v, -110 * p);
     A.noise(0.045, 0.3 * v, 2300 * p, 'bandpass', 900 * p, 0, 0.8); // knuckles
     A.tone(210 * p, 0.1, 'sine', 0.2 * v, -145 * p); // the body behind them
     A.tone(160 * p, 0.05, 'square', 0.035, -80);
   },
   heavy(rise) {
     const p = (1 + (rise || 0) * 0.012) * vary();
+    if (A.play('heavy', 1, p)) return A.tone(120 * p, 0.22, 'sine', 0.24, -84 * p);
     A.noise(0.05, 0.34, 3000 * p, 'bandpass', 1100, 0, 0.7);
     A.noise(0.2, 0.3, 1100 * p, false, 180);
     A.tone(135 * p, 0.24, 'sine', 0.34, -98 * p);
@@ -232,12 +236,14 @@ const sfx = {
   },
   // a crit's bright crack on top of the hit
   crack() {
+    if (A.play('crack', 1, vary())) return;
     A.noise(0.035, 0.2, 5200, true);
     A.tone(2400 * vary(), 0.05, 'square', 0.025, -1500);
     A.noise(0.12, 0.05, 6500, true, 3000, 0.03);
   },
   // the blow that drops them: a low thump under everything
   ko() {
+    if (A.play('ko', 1, vary(0.04))) return A.tone(82, 0.45, 'sine', 0.26, -52);
     A.tone(82, 0.5, 'sine', 0.36, -52);
     A.noise(0.3, 0.26, 700, false, 90);
     A.noise(0.09, 0.1, 380, false, 120, 0.2); // and they hit the ground
@@ -250,11 +256,19 @@ const sfx = {
   },
   whiff() {
     const p = vary(0.15);
+    if (A.play('whiff', 1, p)) return;
     A.noise(0.11, 0.09, 700 * p, 'bandpass', 2600 * p, 0, 1.4);
+  },
+  // a blade's edge, over the swing
+  slash() {
+    const p = vary(0.08);
+    if (A.play('slash', 1, p)) return;
+    A.noise(0.1, 0.05, 3200 * p, 'bandpass', 7200 * p, 0, 2.2);
   },
   shot() {
     const p = vary(),
       v = again('shot', 0.3);
+    if (A.play('shot', v, p)) return;
     A.noise(0.025, 0.4 * v, 2500, true); // the crack
     A.noise(0.17, 0.3 * v, 3200 * p, false, 300); // the report
     A.tone(230 * p, 0.1, 'sine', 0.22 * v, -180 * p);
@@ -265,6 +279,7 @@ const sfx = {
   },
   clank() {
     const p = vary(0.1);
+    if (A.play('clank', 1, p)) return;
     for (const [f, v, d] of [
       [1240, 0.055, 0.22],
       [1973, 0.045, 0.16],
@@ -274,12 +289,14 @@ const sfx = {
     A.noise(0.04, 0.16, 4200, true);
   },
   spell() {
+    if (A.play('spell', 1, vary(0.08))) return;
     A.tone(260, 0.35, 'sawtooth', 0.04, 700);
     A.tone(263, 0.35, 'sawtooth', 0.03, 712);
     A.tone(390, 0.38, 'triangle', 0.045, 900);
     A.noise(0.4, 0.07, 500, 'bandpass', 4500, 0, 2);
   },
   heal() {
+    if (A.play('heal')) return;
     A.tone(523, 0.2, 'triangle', 0.05);
     A.tone(784, 0.3, 'triangle', 0.05, 0, 0.12);
     A.tone(1046, 0.4, 'sine', 0.025, 0, 0.2);
@@ -287,6 +304,7 @@ const sfx = {
   boom() {
     const p = vary(),
       v = again('boom', 0.25);
+    if (A.play('boom', v, p)) return A.tone(95 * p, 0.6, 'sine', 0.26 * v, -70);
     A.noise(0.05, 0.4 * v, 1800, true);
     A.noise(0.75, 0.42 * v, 1500 * p, false, 90);
     A.tone(95 * p, 0.7, 'sine', 0.42 * v, -70);
@@ -298,29 +316,35 @@ const sfx = {
     A.tone(1480, 0.1, 'square', 0.04, 0, 0.055);
   },
   jump() {
+    if (A.play('jump', 1, vary(0.1))) return;
     A.tone(300, 0.12, 'triangle', 0.05, 250);
     A.noise(0.09, 0.05, 500, 'bandpass', 1500, 0, 1.2);
   },
   // a wire singing under a hook
   zip() {
+    if (A.play('zip')) return;
     A.tone(520, 0.9, 'sawtooth', 0.022, 700);
     A.noise(0.9, 0.09, 1800, 'bandpass', 4200, 0, 3);
   },
   roll() {
+    if (A.play('roll', 1, vary(0.1))) return;
     A.noise(0.16, 0.11, 500, 'bandpass', 1500, 0, 0.9);
     A.tone(90, 0.1, 'sine', 0.08, -40, 0.1);
   },
   hurt() {
     const p = vary();
+    if (A.play('hurt', 1, p)) return;
     A.tone(220 * p, 0.18, 'sawtooth', 0.05, -140);
     A.tone(120 * p, 0.16, 'sine', 0.2, -80);
     A.noise(0.06, 0.16, 1400, false, 400);
   },
   zap() {
+    if (A.play('zap', again('zap', 0.12), vary(0.12))) return;
     A.tone(880 * vary(), 0.12, 'sawtooth', 0.035, -600);
     for (let i = 0; i < 3; i++) A.noise(0.025, 0.09, 5000 * vary(0.3), 'bandpass', 0, i * 0.035, 4);
   },
   grab() {
+    if (A.play('grab', 1, vary())) return;
     A.tone(200, 0.06, 'square', 0.04, 80);
     A.noise(0.08, 0.12, 900, false, 300);
   },

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-dhtz8wtvzWUuqoN/MVZH+9DwfCHu4P1YBSeAaBVWW6Y='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self' https://cct-lobby.jca2016satx.workers.dev http://localhost:* http://127.0.0.1:*; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-MODPQVtbsWPij5CNmGRvP8wDnQw1WRKhWM34PQnlLjo='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self' https://cct-lobby.jca2016satx.workers.dev http://localhost:* http://127.0.0.1:*; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
 <title>Cyber City Tactics</title>
 <meta name="description" content="A vector brawler RPG for one to four players, couch or online: a six-district campaign, an open-world Sprawl, Arena waves, driving, drone and flight jobs, skill trees, legendaries and secrets. Plays offline.">
 <meta property="og:title" content="Cyber City Tactics">
@@ -1752,10 +1752,11 @@ body:has(#ov[data-m='photo']:not([hidden])) :is(#pauseBtn, #pad) {
 'use strict';
 const BUNDLED = true;
 const MODEL_DATA = {};
+const SOUND_DATA = {};
 /* ===== src/js/version.js ===== */
 /* Cyber City Tactics · src/js/version.js
  * Written by tools/build.mjs. Do not edit by hand. */
-const APP_VERSION = '2.0.0+afbbae7';
+const APP_VERSION = '2.0.0+d26e62d';
 
 /* ===== src/js/core/canvas.js ===== */
 /* Cyber City Tactics · src/js/core/canvas.js
@@ -2046,6 +2047,7 @@ const prefs = Object.assign(
     sound: true,
     vsfx: 'mid', // effects: 'low', 'mid' or 'high'
     vmus: 'mid', // and the music
+    tracks: 'rec', // the soundtrack and effects: 'rec' recorded, 'chip' synthesized
     city: 'mid', // the city around you (rain, crowds, engines): or 'off'
     mono: false, // everything in the middle, for one ear or one speaker
     captions: false, // warnings written on the screen
@@ -2175,7 +2177,8 @@ function savePrefs() {
 
 /* ===== src/js/core/audio.js ===== */
 /* Cyber City Tactics · src/js/core/audio.js
- * Web Audio setup and the sound effects (sfx.*). Everything is synthesized; there are no audio files.
+ * Web Audio setup and the sound effects (sfx.*). Each one plays its recording if there is one (A.play, in
+ * core/recorded.js) and is synthesized here if not. Under a recorded blow the synthesizer still adds the low thump.
  *
  *   effects ─┬─ pan ─ master ─┬──────────── limiter ─ speakers
  *            │                └─ echo of the place ─┘
@@ -2201,6 +2204,7 @@ const A = {
     }
     // iOS reports 'interrupted' after a call or a trip to the background: anything but running gets a resume
     if (this.ac && this.ac.state !== 'running' && this.ac.state !== 'closed') this.ac.resume();
+    recordedLoad();
   },
   /** The whole graph, on any context: the page's own, or an offline one (tools/capture.mjs). */
   build(ac) {
@@ -2394,12 +2398,14 @@ const sfx = {
   hit(rise) {
     const p = (1 + (rise || 0) * 0.015) * vary(),
       v = again('hit', 0.06);
+    if (A.play('hit', v, p)) return A.tone(170 * p, 0.09, 'sine', 0.12 * v, -110 * p);
     A.noise(0.045, 0.3 * v, 2300 * p, 'bandpass', 900 * p, 0, 0.8); // knuckles
     A.tone(210 * p, 0.1, 'sine', 0.2 * v, -145 * p); // the body behind them
     A.tone(160 * p, 0.05, 'square', 0.035, -80);
   },
   heavy(rise) {
     const p = (1 + (rise || 0) * 0.012) * vary();
+    if (A.play('heavy', 1, p)) return A.tone(120 * p, 0.22, 'sine', 0.24, -84 * p);
     A.noise(0.05, 0.34, 3000 * p, 'bandpass', 1100, 0, 0.7);
     A.noise(0.2, 0.3, 1100 * p, false, 180);
     A.tone(135 * p, 0.24, 'sine', 0.34, -98 * p);
@@ -2407,12 +2413,14 @@ const sfx = {
   },
   // a crit's bright crack on top of the hit
   crack() {
+    if (A.play('crack', 1, vary())) return;
     A.noise(0.035, 0.2, 5200, true);
     A.tone(2400 * vary(), 0.05, 'square', 0.025, -1500);
     A.noise(0.12, 0.05, 6500, true, 3000, 0.03);
   },
   // the blow that drops them: a low thump under everything
   ko() {
+    if (A.play('ko', 1, vary(0.04))) return A.tone(82, 0.45, 'sine', 0.26, -52);
     A.tone(82, 0.5, 'sine', 0.36, -52);
     A.noise(0.3, 0.26, 700, false, 90);
     A.noise(0.09, 0.1, 380, false, 120, 0.2); // and they hit the ground
@@ -2425,11 +2433,19 @@ const sfx = {
   },
   whiff() {
     const p = vary(0.15);
+    if (A.play('whiff', 1, p)) return;
     A.noise(0.11, 0.09, 700 * p, 'bandpass', 2600 * p, 0, 1.4);
+  },
+  // a blade's edge, over the swing
+  slash() {
+    const p = vary(0.08);
+    if (A.play('slash', 1, p)) return;
+    A.noise(0.1, 0.05, 3200 * p, 'bandpass', 7200 * p, 0, 2.2);
   },
   shot() {
     const p = vary(),
       v = again('shot', 0.3);
+    if (A.play('shot', v, p)) return;
     A.noise(0.025, 0.4 * v, 2500, true); // the crack
     A.noise(0.17, 0.3 * v, 3200 * p, false, 300); // the report
     A.tone(230 * p, 0.1, 'sine', 0.22 * v, -180 * p);
@@ -2440,6 +2456,7 @@ const sfx = {
   },
   clank() {
     const p = vary(0.1);
+    if (A.play('clank', 1, p)) return;
     for (const [f, v, d] of [
       [1240, 0.055, 0.22],
       [1973, 0.045, 0.16],
@@ -2449,12 +2466,14 @@ const sfx = {
     A.noise(0.04, 0.16, 4200, true);
   },
   spell() {
+    if (A.play('spell', 1, vary(0.08))) return;
     A.tone(260, 0.35, 'sawtooth', 0.04, 700);
     A.tone(263, 0.35, 'sawtooth', 0.03, 712);
     A.tone(390, 0.38, 'triangle', 0.045, 900);
     A.noise(0.4, 0.07, 500, 'bandpass', 4500, 0, 2);
   },
   heal() {
+    if (A.play('heal')) return;
     A.tone(523, 0.2, 'triangle', 0.05);
     A.tone(784, 0.3, 'triangle', 0.05, 0, 0.12);
     A.tone(1046, 0.4, 'sine', 0.025, 0, 0.2);
@@ -2462,6 +2481,7 @@ const sfx = {
   boom() {
     const p = vary(),
       v = again('boom', 0.25);
+    if (A.play('boom', v, p)) return A.tone(95 * p, 0.6, 'sine', 0.26 * v, -70);
     A.noise(0.05, 0.4 * v, 1800, true);
     A.noise(0.75, 0.42 * v, 1500 * p, false, 90);
     A.tone(95 * p, 0.7, 'sine', 0.42 * v, -70);
@@ -2473,29 +2493,35 @@ const sfx = {
     A.tone(1480, 0.1, 'square', 0.04, 0, 0.055);
   },
   jump() {
+    if (A.play('jump', 1, vary(0.1))) return;
     A.tone(300, 0.12, 'triangle', 0.05, 250);
     A.noise(0.09, 0.05, 500, 'bandpass', 1500, 0, 1.2);
   },
   // a wire singing under a hook
   zip() {
+    if (A.play('zip')) return;
     A.tone(520, 0.9, 'sawtooth', 0.022, 700);
     A.noise(0.9, 0.09, 1800, 'bandpass', 4200, 0, 3);
   },
   roll() {
+    if (A.play('roll', 1, vary(0.1))) return;
     A.noise(0.16, 0.11, 500, 'bandpass', 1500, 0, 0.9);
     A.tone(90, 0.1, 'sine', 0.08, -40, 0.1);
   },
   hurt() {
     const p = vary();
+    if (A.play('hurt', 1, p)) return;
     A.tone(220 * p, 0.18, 'sawtooth', 0.05, -140);
     A.tone(120 * p, 0.16, 'sine', 0.2, -80);
     A.noise(0.06, 0.16, 1400, false, 400);
   },
   zap() {
+    if (A.play('zap', again('zap', 0.12), vary(0.12))) return;
     A.tone(880 * vary(), 0.12, 'sawtooth', 0.035, -600);
     for (let i = 0; i < 3; i++) A.noise(0.025, 0.09, 5000 * vary(0.3), 'bandpass', 0, i * 0.035, 4);
   },
   grab() {
+    if (A.play('grab', 1, vary())) return;
     A.tone(200, 0.06, 'square', 0.04, 80);
     A.noise(0.08, 0.12, 900, false, 300);
   },
@@ -2529,7 +2555,8 @@ if (typeof document !== 'undefined' && document.addEventListener)
 
 /* ===== src/js/core/music.js ===== */
 /* Cyber City Tactics · src/js/core/music.js
- * The chiptune sequencer and its songs (title, Den, each district, boss).
+ * The chiptune sequencer and its songs (title, Den, each district, boss). It plays when there is no recording of a
+ * song to play (core/recorded.js), or when Settings › Soundtrack is on Chiptune.
  * Loaded as a classic script: every file shares one global scope, in the order listed in index.html. */
 /* ================= music ================= */
 // Each song: bpm, root (MIDI), chord offsets per bar, 16-step patterns. Bass: r root, f fifth, o octave. Arp/lead: digits index the scale.
@@ -2714,7 +2741,11 @@ function musicSide(out, right) {
 }
 function musicTick() {
   const a = A.ac;
-  if (!a || !M.cur || !prefs.music) return;
+  if (!a || !prefs.music) {
+    if (a && TR.on) trackFade(0.3);
+    return;
+  }
+  if (trackTick() || !M.cur) return; // a recording has it
   const S = SONGS[M.cur];
   const spb = 60 / S.bpm / 4;
   if (M.next < a.currentTime - 0.2) M.next = a.currentTime + 0.05;
@@ -2730,6 +2761,350 @@ function setMusic(on) {
   prefs.music = on;
   savePrefs();
   A.mix();
+}
+
+/* ===== src/js/data/tracks.js ===== */
+/* Cyber City Tactics · src/js/data/tracks.js
+ * The recorded soundtrack in audio/music/: [version, length of the loop in seconds, 1 if it plays once].
+ * Written by tools/audio/bake.py; core/recorded.js plays them.
+ * Loaded as a classic script: every file shares one global scope, in the order listed in index.html. */
+const TRACKS = {
+  title: ['d1cecade', 60.6317],
+  den: ['2810e87f', 68.5871],
+  d0: ['8cd2befe', 71.6726],
+  d1: ['5b29dd05', 56.4698],
+  d2: ['2286d5e1', 50.0871],
+  d3: ['bb2b8b76', 51.036],
+  d4: ['aa59ae01', 54.8572],
+  d5: ['c942aeae', 89.6001],
+  d6: ['346e0a46', 61.44],
+  boss: ['38549465', 51.2],
+  boss_troll: ['432cd808', 54.8571],
+  boss_blade: ['b53474b9', 57.9984],
+  boss_saint: ['e42816de', 64.0001],
+  boss_vesper: ['6c30965d', 57.7347],
+  boss_archmage: ['73b405e1', 63.9999],
+  boss_blackice: ['782f5f42', 59.9999],
+  boss_rook: ['71f5e4a6', 59.9988],
+  boss_dragon: ['b31b4ab6', 75.7649],
+  chase: ['f5c3fdb1', 70.2438],
+  heist: ['6caf0a6b', 68.5461],
+  ending: ['868f6741', 64.7727],
+  win: ['199dd32c', 7.28, 1],
+  lose: ['6bd9a5af', 7.8091, 1]
+};
+
+/* ===== src/js/core/recorded.js ===== */
+/* Cyber City Tactics · src/js/core/recorded.js
+ * The recorded music and sound effects, made on a PC with ComfyUI and packed by tools/audio/bake.py.
+ *
+ *   audio/sounds.ccs      every effect, two to four takes of each, in one file (in the offline cache)
+ *   audio/music/*.mp3     the soundtrack, fetched a track at a time, as you get to it
+ *
+ * The synthesizer in core/audio.js and core/music.js is still here: it plays until a recording has arrived,
+ * whenever one can't be had, and for good if Settings › Soundtrack is on Chiptune.
+ * Loaded as a classic script: every file shares one global scope, in the order listed in index.html. */
+const recordedOn = () => prefs.tracks !== 'chip';
+
+/* ================= effects ================= */
+// how loud each recording sits in the mix (they are all baked to the same loudness)
+const REC_VOL = {
+  hit: 0.42,
+  heavy: 0.55,
+  crack: 0.3,
+  ko: 0.6,
+  whiff: 0.1,
+  slash: 0.16,
+  shot: 0.48,
+  clank: 0.23,
+  spell: 0.14,
+  zap: 0.18,
+  boom: 0.7,
+  hurt: 0.18,
+  grab: 0.12,
+  jump: 0.09,
+  roll: 0.1,
+  zip: 0.11,
+  heal: 0.1,
+  step_road: 0.13,
+  step_stone: 0.19,
+  step_wet: 0.18,
+  step_metal: 0.12,
+  step_tile: 0.17,
+  step_heavy: 0.35,
+  bossin: 0.45,
+  alarm: 0.14,
+  lockdown: 0.14,
+  shutter: 0.3,
+  load: 0.14,
+  hook: 0.16,
+  horn: 0.18,
+  breath: 0.17,
+  siren: 0.13,
+  far_train: 0.35,
+  far_horn: 0.35,
+  thunder: 0.5,
+  heart: 0.5,
+  drip: 0.15
+};
+const recVol = name => REC_VOL[name] || (name.startsWith('far_') ? 0.14 : 0.35);
+const REC = { sfx: {}, loops: {}, loopAt: {}, last: {}, asked: false, ready: false, stop: null };
+if (typeof AbortController !== 'undefined') REC.stop = new AbortController();
+
+/** Stop downloading: the page is about to go (pwa.js). A new version can't take over while one is under way. */
+function recordedStop() {
+  if (REC.stop) REC.stop.abort();
+}
+/** The bytes of a file in audio/. The single file carries them inside the page, base64 by path (tools/build.mjs). */
+async function audioBytes(path) {
+  const file = path.split('?')[0];
+  if (typeof SOUND_DATA !== 'undefined' && SOUND_DATA[file]) {
+    const s = atob(SOUND_DATA[file]),
+      u = new Uint8Array(s.length);
+    for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i);
+    return u.buffer;
+  }
+  // (a copy with nothing inside has nothing beside it either; one with the effects may have audio/music/)
+  if (typeof SOUND_DATA !== 'undefined' && !SOUND_DATA['sounds.ccs'])
+    throw new Error('no recordings in this copy');
+  const url = 'audio/' + path;
+  // no network: only what this device has kept
+  if (navigator.onLine === false && !(typeof caches !== 'undefined' && (await caches.match(url))))
+    throw new Error('offline');
+  if (REC.stop && REC.stop.signal.aborted) throw new Error('stopped');
+  const r = await fetch(url, REC.stop ? { signal: REC.stop.signal } : {});
+  if (!r.ok) throw new Error(path + ': ' + r.status);
+  return r.arrayBuffer();
+}
+const audioDecode = (ac, bytes) =>
+  new Promise((done, fail) => {
+    // (Safari before 14.1 has only the callbacks)
+    const p = ac.decodeAudioData(bytes, done, fail);
+    if (p && p.catch) p.catch(fail);
+  });
+
+/** Open the pack: 'CCS1', the length of a JSON index, the index, then the takes one after another. */
+function soundPack(bytes) {
+  const v = new DataView(bytes);
+  if (v.getUint32(0) !== 0x43435331) throw new Error('not a sound pack');
+  const n = v.getUint32(4),
+    at = 8 + n,
+    index = JSON.parse(new TextDecoder().decode(new Uint8Array(bytes, 8, n)));
+  return { index, take: ([o, len]) => bytes.slice(at + o, at + o + len) };
+}
+/** Fetch and decode the effects, once, after the first tap or key has woken the sound up. */
+async function recordedLoad() {
+  if (REC.asked || !recordedOn() || !A.ac) return;
+  REC.asked = true;
+  const ac = A.ac;
+  try {
+    const { index, take } = soundPack(await audioBytes('sounds.ccs'));
+    // the ones a fight needs come first in the file, and each is used as soon as it is ready
+    for (const [name, takes] of Object.entries(index.sfx))
+      for (const t of takes) {
+        const b = await audioDecode(ac, take(t));
+        (REC.sfx[name] = REC.sfx[name] || []).push(b);
+      }
+    for (const [name, [o, len, secs]] of Object.entries(index.loops)) {
+      REC.loops[name] = await audioDecode(ac, take([o, len]));
+      REC.loopAt[name] = secs;
+    }
+    REC.ready = true;
+    cityDrop(); // the city's layers are built again, from the recordings
+  } catch (e) {
+    REC.ready = false; // the synthesizer carries on
+  }
+}
+/** Play a recording where the sound is (A.at). False if there is none to play: the caller synthesizes it. */
+A.play = function (name, v, rate, wait) {
+  if (!this.ac || !prefs.sound || !recordedOn()) return false;
+  const takes = REC.sfx[name];
+  if (!takes) return false;
+  // never the same take twice running
+  let i = Math.floor(Math.random() * takes.length);
+  if (takes.length > 1 && i === REC.last[name]) i = (i + 1) % takes.length;
+  REC.last[name] = i;
+  const [to, k] = this.spot(this.at);
+  this.sample(
+    to,
+    takes[i],
+    this.ac.currentTime + (wait || 0),
+    (v === undefined ? 1 : v) * recVol(name) * k,
+    rate || 1
+  );
+  return true;
+};
+A.sample = function (dest, buffer, t, v, rate) {
+  const s = this.ac.createBufferSource(),
+    g = this.ac.createGain();
+  s.buffer = buffer;
+  s.playbackRate.value = rate;
+  g.gain.value = v;
+  s.connect(g).connect(dest);
+  s.start(t);
+};
+
+/* ================= music ================= */
+// Which recording a song is, as things stand: a boss brings their own, and the jobs have theirs.
+const BOSS_TRACK = {
+  troll: 'boss_troll',
+  blade: 'boss_blade',
+  saint: 'boss_saint',
+  vesper: 'boss_vesper',
+  archmage: 'boss_archmage',
+  blackice: 'boss_blackice',
+  crane: 'boss_rook',
+  rook: 'boss_rook',
+  avatar: 'boss_dragon',
+  dragon: 'boss_dragon'
+};
+const TR = {
+  on: null,
+  song: null,
+  boss: null,
+  buf: {},
+  used: [],
+  ask: {},
+  bad: {},
+  since: 0,
+  calm: null,
+  ahead: 0
+};
+function trackFor(song) {
+  if (song !== 'boss') TR.boss = null;
+  if (typeof G === 'undefined') return song;
+  if (song === null) return G.mode === 'over' ? 'lose' : null;
+  if (G.outro > 0 && G.debrief && G.mode === 'play') return 'win'; // a district cleared
+  if (G.ending || G.mode === 'win') return 'ending';
+  if (song === 'boss') {
+    // kept once known: the theme doesn't stop when its boss drops
+    const b = !TR.boss && G.ents.find(e => e.team === 1 && e.d && e.d.boss && e.state !== 'dead');
+    if (b) TR.boss = BOSS_TRACK[b.kind] || null;
+    return TR.boss || 'boss';
+  }
+  if (/^d\d$/.test(song) && (G.drive || G.park || (G.flight && !G.flight.roof))) return 'chase';
+  if (song === 'den' && (heistRoom() || G.stealth)) return 'heist';
+  return song;
+}
+/** Get a track ready to play. Only a few are kept decoded: a minute and a half of sound is 30 MB. */
+async function trackLoad(name) {
+  if (TR.ask[name] || TR.buf[name] || TR.bad[name] > Date.now()) return;
+  // someone saving data gets the chiptunes, which cost nothing
+  if (navigator.connection && navigator.connection.saveData && typeof SOUND_DATA === 'undefined') {
+    TR.bad[name] = Date.now() + 60000;
+    return;
+  }
+  TR.ask[name] = true;
+  try {
+    const bytes = await audioBytes('music/' + name + '.mp3?v=' + TRACKS[name][0]);
+    TR.buf[name] = await audioDecode(A.ac, bytes);
+    TR.used.push(name);
+    const keep = lowFx() ? 1 : 3;
+    // (the short ones don't count)
+    let n = TR.used.filter(k => !TRACKS[k][2]).length;
+    for (const old of TR.used.filter(k => !TRACKS[k][2])) {
+      if (n <= keep) break;
+      if (old === name || (TR.on && TR.on.name === old)) continue;
+      delete TR.buf[old];
+      TR.used.splice(TR.used.indexOf(old), 1);
+      n--;
+    }
+  } catch (e) {
+    TR.bad[name] = Date.now() + 60000; // the chiptune plays; try again in a minute
+  }
+  delete TR.ask[name];
+}
+/** Fetch a district boss's theme while you fight towards them, so it starts the moment they do. */
+function trackAhead() {
+  if (/^boss/.test(TR.on.name)) return trackLoad('win');
+  const S = typeof G !== 'undefined' && /^d\d$/.test(M.cur || '') && G.mode === 'play' && !G.arena && curS(),
+    last = S && S.waves && S.waves.find(w => w.boss),
+    name = last && BOSS_TRACK[last.spawn[0]];
+  if (name && TRACKS[name] && !TR.ask[name] && !TR.buf[name] && !lowFx()) trackLoad(name);
+}
+function trackFade(secs) {
+  const o = TR.on;
+  if (!o) return;
+  TR.on = null;
+  const t = A.ac.currentTime;
+  o.g.gain.cancelScheduledValues(t);
+  o.g.gain.setTargetAtTime(0, t, secs / 3);
+  o.s.stop(t + secs * 2);
+}
+function trackStart(name) {
+  const ac = A.ac,
+    s = ac.createBufferSource(),
+    lp = ac.createBiquadFilter(),
+    g = ac.createGain(),
+    t = ac.currentTime,
+    was = TR.on;
+  trackFade(was ? 0.9 : 0.1);
+  s.buffer = TR.buf[name];
+  const [, secs, once] = TRACKS[name];
+  if (!once) {
+    // the file runs on a little past the end of the loop, so the join never lands on an encoder's gap
+    s.loop = true;
+    s.loopStart = 0.06;
+    s.loopEnd = 0.06 + secs;
+  }
+  lp.type = 'lowpass';
+  lp.frequency.value = 20000;
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.linearRampToValueAtTime(TRACK_VOL, t + (was ? 0.7 : 0.15));
+  s.connect(lp).connect(g).connect(A.mus);
+  s.start(t);
+  TR.on = { name, s, g, lp, once, end: t + secs };
+  TR.calm = false;
+}
+const TRACK_VOL = 0.4;
+/** Every tick of the sequencer: true if the recordings have the music in hand, false if it should play itself. */
+function trackTick() {
+  if (!recordedOn() || typeof TRACKS === 'undefined' || !A.ac) {
+    if (TR.on) trackFade(0.3);
+    return false;
+  }
+  const ac = A.ac,
+    now = ac.currentTime,
+    name = trackFor(M.cur);
+  // a fanfare is let finish, on into the Den
+  if (TR.on && TR.on.name === 'win' && now < TR.on.end && !/^(boss|d\d)/.test(M.cur || '')) return true;
+  if (!name || !TRACKS[name]) {
+    trackFade(0.8);
+    TR.song = null;
+    return !name; // silence is in hand; a song with no recording is the sequencer's
+  }
+  if (TR.song !== name) {
+    TR.song = name;
+    TR.since = now;
+  }
+  if (TR.on && TR.on.name === name) {
+    // between waves and under a scene the band moves next door
+    const calm = musicCalmNow();
+    if (calm !== TR.calm) {
+      TR.calm = calm;
+      TR.on.lp.frequency.setTargetAtTime(calm ? 850 : 20000, now, calm ? 0.5 : 0.12);
+      TR.on.g.gain.cancelScheduledValues(now);
+      TR.on.g.gain.setTargetAtTime(calm ? TRACK_VOL * 0.75 : TRACK_VOL, now, calm ? 0.5 : 0.12);
+    }
+    if (now > TR.ahead) {
+      TR.ahead = now + 6;
+      trackAhead();
+    }
+    return true;
+  }
+  if (TR.buf[name]) {
+    trackStart(name);
+    return true;
+  }
+  if (TR.bad[name] > Date.now()) {
+    trackFade(0.5);
+    return false;
+  }
+  trackLoad(name);
+  // it is on its way: what was playing carries on under it. After a few seconds the chiptune steps in
+  if (now - TR.since < 5) return true;
+  trackFade(0.5);
+  return false;
 }
 
 /* ===== src/js/core/input.js ===== */
@@ -6755,11 +7130,13 @@ function footsteps() {
     from(e);
     const big = ((e.d && e.d.scale) || 1) > 1.3 || e.kind === 'mech',
       p = vary(0.12);
-    if (big) {
+    if (big && !REC.sfx.step_heavy) {
       A.tone(64 * p, 0.16, 'sine', 0.13, -30);
       if (e.kind === 'mech') A.tone(300 * p, 0.09, 'triangle', 0.02, 120);
     }
-    STEPS[footing(e.x)](e.team === 0 ? 1 : 0.5, p);
+    const on = footing(e.x),
+      v = e.team === 0 ? 1 : 0.5;
+    if (!A.play(big ? 'step_heavy' : 'step_' + on, v * (big ? 1 : 0.5), p)) STEPS[on](v, p);
   }
   from(null);
 }
@@ -6804,7 +7181,7 @@ function cityBuild() {
     g.gain.value = 0;
     s.connect(f).connect(g).connect(A.amb);
     s.start(0, Math.random());
-    L[k] = { g: g.gain, f: f.frequency };
+    L[k] = { g: g.gain, f: f.frequency, src: [s] };
   };
   const voice = (k, waves, cut) => {
     const f = ac.createBiquadFilter(),
@@ -6813,7 +7190,7 @@ function cityBuild() {
     f.frequency.value = cut;
     g.gain.value = 0;
     f.connect(g).connect(A.amb);
-    L[k] = { g: g.gain, f: f.frequency, o: [] };
+    L[k] = { g: g.gain, f: f.frequency, o: [], src: [] };
     for (const [type, freq] of waves) {
       const o = ac.createOscillator();
       o.type = type;
@@ -6821,13 +7198,36 @@ function cityBuild() {
       o.connect(f);
       o.start();
       L[k].o.push([o.frequency, freq]);
+      L[k].src.push(o);
     }
   };
-  noise('rain', 'lowpass', 5200, 0, 1, rainBuffer(ac)); // drops on the road
+  // a recording of the real thing, if there is one: rate follows the speed of an engine
+  const rec = (k, name, vol) => {
+    const buf = recordedOn() && REC.loops[name];
+    if (!buf) return false;
+    const s = ac.createBufferSource(),
+      v = ac.createGain(),
+      g = ac.createGain();
+    s.buffer = buf;
+    s.loop = true;
+    s.loopStart = 0.06;
+    s.loopEnd = 0.06 + REC.loopAt[name];
+    v.gain.value = vol;
+    g.gain.value = 0;
+    s.connect(v).connect(g).connect(A.amb);
+    s.start(0, Math.random() * REC.loopAt[name]);
+    L[k] = { g: g.gain, rate: s.playbackRate, src: [s] };
+    return true;
+  };
+  if (!rec('rain', 'amb_rain', 5.5)) noise('rain', 'lowpass', 5200, 0, 1, rainBuffer(ac)); // drops on the road
   noise('roof', 'bandpass', 520, 0.6, 0.71); // and the weight of it on awnings and roofs
-  noise('wind', 'bandpass', 380, 1.1, 0.53);
-  noise('crowd', 'bandpass', 560, 1.6, 0.61);
-  noise('sea', 'lowpass', 260, 0, 0.37);
+  if (!rec('wind', 'amb_wind', 2.4)) noise('wind', 'bandpass', 380, 1.1, 0.53);
+  if (!rec('crowd', 'amb_crowd', 9)) noise('crowd', 'bandpass', 560, 1.6, 0.61);
+  if (!rec('sea', 'amb_sea', 2.6)) noise('sea', 'lowpass', 260, 0, 0.37);
+  rec('city', 'amb_city', 1.6);
+  rec('host', 'amb_host', 6);
+  rec('bike', 'amb_bike', 4.2);
+  rec('car', 'amb_car', 5);
   noise('road', 'bandpass', 900, 0.5, 0.83); // tyres
   voice(
     'hum',
@@ -6846,6 +7246,7 @@ function cityBuild() {
     ],
     500
   );
+  if (rec('rotor', 'amb_rotor', 9)) return;
   voice(
     'rotor',
     [
@@ -6854,6 +7255,16 @@ function cityBuild() {
     ],
     420
   );
+}
+/** Let the layers go, to be built again on the next tick: the recordings have arrived, or been turned off. */
+function cityDrop() {
+  const L = SC.layers;
+  if (!L) return;
+  SC.layers = null;
+  for (const k in L) {
+    L[k].g.setTargetAtTime(0, A.ac.currentTime, 0.15);
+    for (const s of L[k].src) s.stop(A.ac.currentTime + 1);
+  }
 }
 function cityLevels() {
   const S = curS() || {},
@@ -6895,6 +7306,11 @@ function cityLevels() {
     f.engine = 260 + 900 * v;
     f.pitch = (car ? 0.8 : 1.25) * (0.7 + v * (1.1 + 0.03 * Math.sin(t * 0.7)));
   }
+  // only heard as recordings: the traffic of a city beyond the street, the drone inside a computer, a real engine
+  out.city = place === 'street' || place === 'open' ? 0.05 : 0;
+  out.host = place === 'host' ? 0.06 : 0;
+  out.bike = bk && !driveJob().car ? out.engine * 1.2 : 0;
+  out.car = bk && driveJob().car ? out.engine * 1.2 : 0;
   if (G.flight && !G.flight.roof) out.rotor = 0.07 + 0.02 * Math.sin(t * 0.9);
   if (!live) for (const k in out) out[k] *= G.mode === 'title' ? 0.7 : 0.35;
   return [out, f];
@@ -6909,9 +7325,13 @@ function cityTick() {
   if (!SC.layers) cityBuild();
   const [out, f] = cityLevels(),
     now = A.ac.currentTime;
-  for (const k in out) SC.layers[k].g.setTargetAtTime(out[k], now, 0.35);
-  if (f.wind) SC.layers.wind.f.setTargetAtTime(f.wind, now, 0.4);
-  if (f.crowd) SC.layers.crowd.f.setTargetAtTime(f.crowd, now, 0.3);
+  const L = SC.layers;
+  if (L.bike && (out.bike || out.car)) out.engine *= 0.25; // the recording leads, the synthesizer growls under it
+  for (const k in out) if (L[k]) L[k].g.setTargetAtTime(out[k], now, 0.35);
+  for (const k of ['bike', 'car'])
+    if (L[k] && f.pitch) L[k].rate.setTargetAtTime(0.75 + f.pitch * 0.35, now, 0.12);
+  if (f.wind && L.wind.f) SC.layers.wind.f.setTargetAtTime(f.wind, now, 0.4);
+  if (f.crowd && L.crowd.f) SC.layers.crowd.f.setTargetAtTime(f.crowd, now, 0.3);
   if (f.engine) {
     SC.layers.engine.f.setTargetAtTime(f.engine, now, 0.12);
     for (const [o, base] of SC.layers.engine.o) o.setTargetAtTime(base * f.pitch, now, 0.1);
@@ -6986,7 +7406,8 @@ function farTick(place, steps) {
     if (!F.at(place) || (SC.next[k] -= steps) > 0) continue;
     SC.next[k] = rand(F.every[0], F.every[1]);
     A.at = G.camX + W / 2 + (Math.random() - 0.5) * W * 1.1;
-    F.go(VOLS[prefs.city] || 1);
+    const v = VOLS[prefs.city] || 1;
+    if (!A.play(k === 'drip' ? k : 'far_' + k, v * (F.v || 0.3), vary())) F.go(v);
   }
   A.at = null;
 }
@@ -7000,6 +7421,7 @@ function thunderTick() {
   SC.storm = n;
   if (first || G.t % 470 > 60) return;
   const near = Math.random();
+  if (A.play('thunder', 0.6 + near * 0.4, vary(0.12))) return;
   A.noise(0.3, 0.1 * near, 2600, false, 500);
   A.noise(1.9, 0.26, 420, false, 50, 0.08);
   A.noise(1.9, 0.14, 160, false, 40, 0.9);
@@ -7015,6 +7437,7 @@ function heartTick(steps) {
   beatT -= steps;
   if (beatT > 0) return;
   beatT = me.hp < me.maxHp * 0.12 ? 38 : 54;
+  if (A.play('heart')) return;
   A.tone(58, 0.14, 'sine', 0.2, -18);
   A.tone(52, 0.16, 'sine', 0.14, -18, 0.17);
 }
@@ -7113,6 +7536,7 @@ const CUES = {
   },
   boss: {
     s: 'A boss arrives',
+    rec: 'bossin',
     go() {
       for (const [f, w] of [
         [98, 0],
@@ -7130,7 +7554,12 @@ let CAPS = [];
 function cuePlay(name) {
   const C = Object.prototype.hasOwnProperty.call(CUES, name) && CUES[name];
   if (!C) return;
-  C.go();
+  // a boss has something to say as they arrive
+  if (!A.play(C.rec || name, C.v)) C.go();
+  if (name === 'boss') {
+    const b = G.ents.find(e => e.team === 1 && e.d && e.d.boss && e.state !== 'dead');
+    if (b && BOSS_TRACK[b.kind]) A.play(BOSS_TRACK[b.kind].replace('boss_', 'roar_'), 1.3, 1, 0.55);
+  }
   if (!prefs.captions) return;
   const x = A.at == null ? 0 : A.at - G.camX - W / 2,
     side = x < -W * 0.22 ? -1 : x > W * 0.22 ? 1 : 0;
@@ -10439,6 +10868,13 @@ function upRunner(p) {
       m = D.melee,
       R = D.reach;
     const C = p.club && CLUBS[p.club.kind];
+    if (
+      !C &&
+      !G.den &&
+      heavyLook(p) === 'blade' &&
+      t === (p.state === 'punch' ? 4 : p.state === 'upper' ? 6 : -1)
+    )
+      sfx.slash();
     if (p.state === 'punch' && t === 4 && !G.den) {
       if (C) {
         if (strike(p, 22 + R + C.reach, 4 + m * 0.65 + C.dmg, { kb: C.kb, club: true })) clubWear(p);
@@ -42215,7 +42651,17 @@ function settingsHtml() {
       .join('')}</div>`;
   return `<div class="card"><p class="eyebrow">Settings</p><h2>Tune your rig</h2><div>
   ${row('Sound effects', '', vol('vsfx', prefs.sound ? prefs.vsfx : 'off'))}
-  ${row('Music', 'Chiptune tracks for each district', vol('vmus', prefs.music ? prefs.vmus : 'off'))}
+  ${row('Music', '', vol('vmus', prefs.music ? prefs.vmus : 'off'))}
+  ${row(
+    'Soundtrack',
+    prefs.tracks === 'chip'
+      ? 'The original chiptunes and arcade effects'
+      : 'A track for every district and boss, and recorded effects',
+    seg('tracks', [
+      ['rec', 'Recorded'],
+      ['chip', 'Chiptune']
+    ])
+  )}
   ${row(
     'The city',
     prefs.sound ? 'Rain, crowds, engines, sirens a few blocks away' : 'Off while sound effects are off',
@@ -44137,6 +44583,10 @@ ov.addEventListener('click', e => {
         prefs.crew = clamp(+v || 2, 2, MAX_RUNNERS); // the co-op crew size picked before a run
         G.pendN = 0;
       } else prefs[k] = v;
+      if (k === 'tracks') {
+        cityDrop();
+        recordedLoad();
+      }
       savePrefs();
       applyPrefs();
       renderOv();
@@ -44981,6 +45431,7 @@ function pwaApplyUpdate() {
     if (G.world && G.wd) saveWorld();
   } catch (err) {}
   PWA.applying = true;
+  recordedStop();
   // a worker another tab already switched on won't fire controllerchange here: just reload into it
   if (PWA.waiting && PWA.waiting.state === 'installed') PWA.waiting.postMessage({ type: 'SKIP_WAITING' });
   else location.reload();

@@ -10,7 +10,7 @@
  */
 
 /* BUILD:MANIFEST */
-const VERSION = 'afbbae77b187';
+const VERSION = 'd26e62dc0dac';
 const PRECACHE = [
   './',
   'index.html',
@@ -25,6 +25,8 @@ const PRECACHE = [
   'src/js/core/utils.js',
   'src/js/core/audio.js',
   'src/js/core/music.js',
+  'src/js/data/tracks.js',
+  'src/js/core/recorded.js',
   'src/js/core/input.js',
   'src/js/data/content.js',
   'src/js/data/gear.js',
@@ -138,12 +140,16 @@ const PRECACHE = [
   'models/vesper.ccm',
   'models/vex.ccm',
   'models/voss.ccm',
-  'models/wen.ccm'
+  'models/wen.ccm',
+  'audio/sounds.ccs'
 ];
 /* /BUILD:MANIFEST */
 
 const SHELL = 'cct-shell-' + VERSION;
 const RUNTIME = 'cct-runtime-' + VERSION; // anything fetched later; per version, so nothing goes stale
+// The soundtrack: too big to download up front, so each track is kept the first time it plays. Its address carries
+// its own version (music/boss.mp3?v=...), so it survives updates of the game that leave it alone.
+const MUSIC = 'cct-music';
 // (the brand fonts ship with the game, so nothing is fetched from other sites)
 
 self.addEventListener('install', event => {
@@ -219,6 +225,22 @@ self.addEventListener('fetch', event => {
   // and caches.match() would search their caches too.
   const scope = new URL(self.registration.scope).pathname;
   if (url.origin === location.origin && url.pathname.startsWith(scope)) {
+    if (url.pathname.startsWith(scope + 'audio/music/')) {
+      event.respondWith(
+        (async () => {
+          const music = await caches.open(MUSIC),
+            hit = await music.match(req);
+          if (hit) return hit;
+          const res = await fetch(req);
+          if (res.ok) {
+            await music.delete(req, { ignoreSearch: true }); // an older version of the same track
+            music.put(req, res.clone()).catch(() => {}); // (a full disk: play it anyway)
+          }
+          return res;
+        })()
+      );
+      return;
+    }
     event.respondWith(
       (async () => {
         const hit =
