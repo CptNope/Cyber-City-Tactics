@@ -14,6 +14,7 @@
 
 **How it's built**
 - [[Architecture]]
+- [[3D Fighters]]
 - [[Saves and Data]]
 - [[Balancing]]
 - [[Testing and CI]]

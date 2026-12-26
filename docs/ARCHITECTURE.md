@@ -49,7 +49,7 @@ The `BUILD:SCRIPTS` block in `index.html` is the one place the order is defined;
 3. **systems/** (legend → story → skills → haggle)
 4. **game/** (state → flow → combat → props → runners → allies → enemies → update)
 5. **modes/** (sprawl → blackmarket → choices → dungeons → hacking → training → arena → jobs → drive → stealth → flight → net)
-6. **render/** (vendor/three.min.js → figures → atmos → looks → intro → vehicles → facility → air → world → sprawl → hud → r3d → r3figs → r3beasts → r3fx → r3world → r3street)
+6. **render/** (vendor/three.min.js → figures → atmos → looks → intro → vehicles → facility → air → world → sprawl → hud → r3d → r3model → r3figs → r3beasts → r3fx → r3world → r3street)
 7. **ui/** (attract → screens → overlay → actions)
 8. `pwa.js`, then `main.js`, which boots everything
 

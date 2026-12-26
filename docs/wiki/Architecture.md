@@ -30,7 +30,7 @@ flowchart LR
   DATA --> SYS["systems/<br/>legend → story → skills → haggle"]
   SYS --> GAME["game/<br/>state → flow → combat → props → runners → allies → crew → enemies → update"]
   GAME --> MODES["modes/<br/>sprawl → blackmarket → choices → dungeons → hacking → training → arena → gauntlet → jobs → drive → stealth → flight → heist → parkour → net"]
-  MODES --> REND["render/<br/>figures → atmos → looks → intro → vehicles → facility → air → world → sprawl → hud → r3d → r3figs → r3beasts → r3fx → r3world → r3street"]
+  MODES --> REND["render/<br/>figures → atmos → looks → intro → vehicles → facility → air → world → sprawl → hud → r3d → r3model → r3figs → r3beasts → r3fx → r3world → r3street"]
   REND --> UI["ui/<br/>attract → screens → overlay → actions"]
   UI --> PWA[pwa.js] --> SYNC[sync.js] --> MAIN[main.js: boots]
 ```
@@ -68,7 +68,7 @@ Nearly everything is drawn with three.js when the browser has WebGL 2 on a real 
 flowchart LR
   R["render()"] -->|r3On| R3["r3Render()"]
   R3 --> W["r3UpdateWorld: lights follow the fight, signs flicker, rain"]
-  R3 --> F["r3UpdateFigs: drawFig on a blank context → e._pose, e._rig → puppet"]
+  R3 --> F["r3UpdateFigs: drawFig on a blank context → e._pose, e._rig → painted model or puppet"]
   R3 --> GL["three.js draws, bloom, into #game3d"] --> C["the game canvas above it, cleared to transparent"]
   C --> O["2D overlays at each object's projected spot (r3Affine)"] --> H["renderHud(): the usual HUD"]
   R -->|otherwise| D2["the 2D street"] --> H
@@ -78,7 +78,7 @@ flowchart LR
 |---|---|
 | Mapping | X = x, Y = z (height), Z = (y − FY0) × DZ toward the camera |
 | Camera | looks down at atan(1/DZ), one unit = one logical pixel across at the middle lane, that lane where the 2D view puts it (`setViewOffset`) |
-| Fighters | low-poly puppets posed from the 2D figure's eased pose every frame; falls, rolls and throws turn the whole body as in 2D |
+| Fighters | painted models ([[3D Fighters]]), with low-poly puppets until they load, posed from the 2D figure's eased pose every frame; falls, rolls and throws turn the whole body as in 2D |
 | Creatures and machines | low-poly models (`r3beasts.js`): drones, hounds, mechs, the dragon, spirits, turrets, ICE, vending machines, chests, vaults, nodes, hostages, cars, the van, bikes, the VTOL and enemy air |
 | Places | the Sprawl's buildings and the Den's shops at their real spots, with the 2D doors and signs drawn on them; rooms built from the building's palette and decor; a flight's towers from the job |
 | Anything else | its 2D drawing on a camera-facing card, so nothing is missing |
@@ -86,7 +86,7 @@ flowchart LR
 | Overlays | foe bars, daze stars, numbers, sparks, pickups and shots drawn by their usual 2D functions over the 3D picture |
 | Finish (`r3fx.js`) | fighters turned three-quarters to the camera with follow-through (coat tails, hair, breathing, hit recoil); a rim of the district's neon on every figure; ribbons behind strikes; glowing shots, flashes, rings and zaps with two effect lights; camera push-ins for boss entrances, finishing blows and heavy hits; sky traffic, billboard screens, steam, snow and lightning |
 | Quality | bloom below tier 2; real moon shadows on tier 0; resolution 100/80/66% by tier, capped near 3.7 MP; tier 3 goes 2D |
-| Bosses | signature pieces on their puppets: horns and crown, ponytail and scarf, halo, orbiting gems, collar and cape, mantle and runes |
+| Bosses | painted models; on the puppets that stand in for them, signature pieces: horns and crown, ponytail and scarf, halo, orbiting gems, collar and cape, mantle and runes |
 | three.js | vendored as `vendor/three.min.js` (only the parts used); rebuild with `tools/vendor-three.mjs` |
 
 Online, the friend's browser calls `netGuestStep()` instead of `update()`: it applies the host's snapshots and eases everything toward them (see [[Online Co-op]]).

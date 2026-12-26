@@ -70,6 +70,7 @@ function r3InitFigs() {
   // one puppet and one card kept far below the street, so their shaders compile with each district
   const warm = r3Puppet();
   warm.root.position.y = warm.shadow.position.y = warm.ring.position.y = -5000;
+  r3ModelWarm();
   const wc = r3Card({ d: {} });
   wc.card.position.y = -5000;
 }
@@ -268,6 +269,13 @@ function r3Pose(P, e) {
     st = e.state,
     t = e.t;
   if (!p) return false;
+  if (r3ModelDress(P, e)) {
+    r3ModelPose(P, e);
+    const [h, el] = P.mdl.hand;
+    r3Held(P, e, rig, h, el, st, t);
+    for (const k of ['wpn', 'wpn2', 'orb']) P[k].position.z = h[2];
+    return true;
+  }
   const style = rig.style || 'runner';
   r3Paint(P, e, rig);
   const hip = [p[0], -p[1]],
@@ -584,12 +592,15 @@ function r3UpdateFigs() {
     seen = new Set();
   // the Den's shopkeepers stand outside the entity list; drawing them once keeps their figure current
   // (not in the campaign's ending, which brings its own cast)
-  const keepers = G.den && !G.ending;
-  if (keepers) {
+  const keepers = G.den && !G.ending,
+    cart = G.world && !G.dun && !G.den && G.wd ? traderOf(G.wd) : null, // Sable, by her cart on a Sprawl block
+    sable = cart && Math.abs(cart.x - G.camX - W / 2) < W * 0.75;
+  if (keepers || sable) {
     const keep = ctx;
     ctx = R3NULL;
     try {
-      for (const n of NPCS) drawNPC(n);
+      if (sable) drawSable(cart);
+      else for (const n of NPCS) drawNPC(n);
     } finally {
       ctx = keep;
     }
@@ -598,7 +609,9 @@ function r3UpdateFigs() {
     ? G.ents.concat(NPCS.map(n => npcEnt[n.id]).filter(Boolean))
     : G.drive && GHOST.e
       ? G.ents.concat(GHOST.e) // a driving job's ghost rides beside the runners, see-through
-      : G.ents;
+      : sable
+        ? G.ents.concat(sableEnt)
+        : G.ents;
   for (const e of list) {
     seen.add(e);
     let o = F.pool.get(e);
@@ -668,6 +681,7 @@ function r3Drop(o) {
     r3Dispose(o.root);
     o.ring.material.dispose();
   } else if (o.root) {
+    r3ModelDrop(o);
     R3.figs.remove(o.root, o.shadow, o.ring);
     for (const k in o.mats) o.mats[k].dispose();
     if (o.ex) for (const m of o.ex.own) m.dispose();
@@ -731,7 +745,7 @@ function r3Place(o, e) {
   o.root.position.set(X, e.z, Zw);
   o.root.scale.set(e.face * sc * b[0], sc * b[1], sc);
   // turned three-quarters toward the camera, so you see their chest and face, not a flat profile
-  o.root.rotation.y = RM ? 0 : -e.face * 0.42;
+  o.root.rotation.y = RM ? 0 : -e.face * (o.mdl ? 0.62 : 0.42);
   r3Body(o, e, e.state !== 'roll' && !big && rig.sq ? rig.sq : null);
   r3Follow(o, e, X);
   // elites keep a ground ring in their colour
@@ -743,6 +757,12 @@ function r3Place(o, e) {
   }
   // the ghostly look of a cloak someone can see through
   const ghost = e.spectral ? 0.34 : cloak ? (seen ? 0.55 : 0.12) : 1;
+  if (o.mdl && o.mdl.ghost !== ghost) {
+    o.mdl.ghost = ghost;
+    o.mdl.mt.transparent = ghost < 1;
+    o.mdl.mt.opacity = ghost;
+    o.mdl.mt.needsUpdate = true;
+  }
   if (o.ghost !== ghost) {
     o.ghost = ghost;
     for (const k of R3ROLES) {
