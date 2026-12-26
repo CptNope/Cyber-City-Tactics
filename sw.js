@@ -10,7 +10,7 @@
  */
 
 /* BUILD:MANIFEST */
-const VERSION = 'd26e62dc0dac';
+const VERSION = '8dae76f19e24';
 const PRECACHE = [
   './',
   'index.html',
@@ -87,6 +87,7 @@ const PRECACHE = [
   'src/js/render/hud.js',
   'src/js/render/r3d.js',
   'src/js/render/r3model.js',
+  'src/js/render/r3things.js',
   'src/js/render/r3figs.js',
   'src/js/render/r3beasts.js',
   'src/js/render/r3fx.js',
@@ -119,9 +120,11 @@ const PRECACHE = [
   'models/ganger.ccm',
   'models/ghoul.ccm',
   'models/gutterking.ccm',
+  'models/hound.ccm',
   'models/jinx.ccm',
   'models/juno.ccm',
   'models/kit.ccm',
+  'models/mech.ccm',
   'models/mei.ccm',
   'models/ninja.ccm',
   'models/nova.ccm',
@@ -140,6 +143,23 @@ const PRECACHE = [
   'models/vesper.ccm',
   'models/vex.ccm',
   'models/voss.ccm',
+  'models/w_axe.ccm',
+  'models/w_bat.ccm',
+  'models/w_baton.ccm',
+  'models/w_chain.ccm',
+  'models/w_hammer.ccm',
+  'models/w_heavy.ccm',
+  'models/w_katana.ccm',
+  'models/w_knucks.ccm',
+  'models/w_launcher.ccm',
+  'models/w_light.ccm',
+  'models/w_pipe.ccm',
+  'models/w_rail.ccm',
+  'models/w_rifle.ccm',
+  'models/w_shot.ccm',
+  'models/w_smart.ccm',
+  'models/w_smg.ccm',
+  'models/w_staff.ccm',
   'models/wen.ccm',
   'audio/sounds.ccs'
 ];

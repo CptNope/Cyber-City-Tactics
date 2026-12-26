@@ -70,7 +70,9 @@ function r3Kit() {
 function r3Beast(kind, e) {
   const K = r3Kit(),
     o = { beast: kind, root: K.root, body: K.body, mats: K.mats, P: {} };
-  (R3_BUILD[kind] || R3_BUILD.vend)(K, o, e);
+  const M = r3Thing(kind);
+  if (M) r3ThingBeast(K, o, M);
+  else (R3_BUILD[kind] || R3_BUILD.vend)(K, o, e);
   const shadow = new THREE.Mesh(R3.geo.disc, R3.shadowMat),
     ring = new THREE.Mesh(R3.geo.ring, new THREE.MeshBasicMaterial({ color: '#ff3d4a', toneMapped: false }));
   o.shadow = shadow;
@@ -762,7 +764,8 @@ function r3PlaceBeast(o, e) {
       m.emissive.set(fl ? '#ffffff' : '#000000');
       m.emissiveIntensity = fl ? 0.9 : 1;
     }
+    if (o.mdl) o.mdl.U.uFlash.value = fl ? 0.5 : 0;
   }
-  (R3_ANIM[o.beast] || (() => {}))(o, e);
+  ((o.mdl ? R3_MOVE : R3_ANIM)[o.beast] || (() => {}))(o, e);
   return true;
 }

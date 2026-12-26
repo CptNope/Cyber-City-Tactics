@@ -106,7 +106,7 @@ const sample = () => {
       );
       // painted models take over once they've loaded, and are posed by the same numbers as the puppets
       const painted = await page
-        .waitForFunction(() => r3ModelsReady(), null, { timeout: 60000 })
+        .waitForFunction(() => r3ModelsReady(), null, { timeout: 120000 })
         .then(() =>
           page.evaluate(() => {
             render();
@@ -185,6 +185,100 @@ const sample = () => {
       ok(
         s.kinds.some(k => k[0] === 'hound' && k[2] === 'hound'),
         'a hound is its own 3D model'
+      );
+      // the mech walker and the hellhound have their own bones: every move they make, checked the same way
+      const beasts = await page.evaluate(() => {
+        const bad = [],
+          v = new THREE.Vector3(),
+          moves = {
+            hound: [
+              { state: 'idle' },
+              { state: 'walk', walk: 3 },
+              { state: 'walk', walk: 9 },
+              { state: 'walk', walk: 14 },
+              { state: 'windup', t: 6 },
+              { state: 'lunge', t: 6, z: 12 },
+              { state: 'dead', t: 20 }
+            ],
+            mech: [
+              { state: 'idle' },
+              { state: 'walk', walk: 9 },
+              { state: 'walk', walk: 26 },
+              { state: 'aim', t: 21 },
+              { state: 'shoot', t: 3 },
+              { state: 'slam', t: 20 },
+              { state: 'dead', t: 30 }
+            ]
+          };
+        let worst = 0;
+        for (const kind in moves) {
+          const M = R3M.got[kind];
+          if (!M) {
+            bad.push(kind + ' is missing');
+            continue;
+          }
+          const o = { mdl: r3ModelMesh(M), body: new THREE.Group() },
+            g = M.geo,
+            n = g.attributes.position.count,
+            K = o.mdl.U.uK.value,
+            B = o.mdl.U.uB.value,
+            at = new Float32Array(n * 3),
+            rest = new Float32Array(n * 3);
+          for (const m of moves[kind]) {
+            R3_MOVE[kind](o, { kind, x: 0, z: 0, t: 0, walk: 0, ...m });
+            for (let i = 0; i < n; i++) {
+              const b = g.attributes.aBone,
+                w = b.getZ(i) / 255;
+              v.fromBufferAttribute(g.attributes.position, i)
+                .multiply(K)
+                .toArray(rest, i * 3);
+              const p = v
+                .clone()
+                .applyMatrix4(B[b.getX(i)])
+                .multiplyScalar(1 - w);
+              p.addScaledVector(v.applyMatrix4(B[b.getY(i)]), w).toArray(at, i * 3);
+            }
+            const len = (A, i, j) =>
+              Math.hypot(A[i * 3] - A[j * 3], A[i * 3 + 1] - A[j * 3 + 1], A[i * 3 + 2] - A[j * 3 + 2]);
+            let pull = 0;
+            for (let k = 0; k < g.index.count; k += 3) {
+              const [p, q] = [g.index.getX(k), g.index.getX(k + 1)];
+              pull = Math.max(pull, len(at, p, q) - len(rest, p, q));
+            }
+            worst = Math.max(worst, pull);
+            const low = Math.min(...at.filter((q, i) => i % 3 === 1));
+            if (!(pull < 9)) bad.push(`${kind} ${m.state} pulls ${pull}`);
+            if (!Number.isFinite(low) || low < -5 || low > 3 + (m.z ? 9 : 0))
+              bad.push(`${kind} ${m.state} feet ${low}`);
+          }
+          o.mdl.mt.dispose();
+          o.mdl.mesh.customDepthMaterial.dispose();
+        }
+        // and what a runner holds is a painted weapon with the old simple shape out of the way
+        const p = PL[0],
+          had = p.eq.weapon,
+          names = [];
+        for (const look of ['pipe', 'blade', 'hammer', 'whip']) {
+          p.eq.weapon = { ...(had || {}), look };
+          p.state = 'idle';
+          render();
+          const P = R3.pool.get(p);
+          names.push(
+            P.tool && P.tool.mesh.visible ? P.tool.M.name : P.whip && P.whip.g.visible ? 'whip' : '-'
+          );
+          if (P.wpn.layers.mask) names.push('box');
+        }
+        p.eq.weapon = had;
+        render();
+        return { bad, worst, names: names.join(' ') };
+      });
+      ok(
+        !beasts.bad.length,
+        `the hellhound and the mech make every move without tearing (${beasts.bad.join('; ') || 'longest pull ' + beasts.worst.toFixed(1)})`
+      );
+      ok(
+        beasts.names === 'w_pipe w_katana w_hammer whip',
+        `weapons in hand are the painted ones (${beasts.names})`
       );
       // elbows bend back, as the 2D figure draws them: seen from the side, each elbow sits on the back side of
       // the line from shoulder to hand (the 3D pose once flipped the bend and every elbow pointed forward)
@@ -527,6 +621,7 @@ const sample = () => {
         page.evaluate(() => {
           for (const M of Object.values(R3M.got))
             if (M) for (const k of ['geo', 'map', 'mask']) M[k].dispose();
+          for (const p of PL) p.inv = 0; // a runner blinks at first: mid-blink, she and what she holds aren't drawn
           render();
           return { ...R3.r.info.memory, ok: R3.ok };
         });

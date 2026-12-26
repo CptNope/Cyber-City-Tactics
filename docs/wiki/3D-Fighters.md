@@ -1,6 +1,6 @@
 # 3D fighters
 
-In the 3D view every person is a painted model: the four runners, everyone they fight, the bosses, and the Den's regulars. They were made from concept art with TRELLIS.2 on a home PC and shrunk by a script in this repo. Creatures and machines (mechs, hounds, drones, the dragon) are still built from code in `r3beasts.js`.
+In the 3D view every person is a painted model: the four runners, everyone they fight, the bosses, and the Den's regulars. They were made from concept art with TRELLIS.2 on a home PC and shrunk by a script in this repo. What they hold, the mech walker and the hellhound are made the same way (see [below](#weapons-machines-and-beasts)). Drones, turrets, the forklift, the dragon and the vehicles are still built from code in `r3beasts.js`.
 
 ## How one is drawn
 
@@ -20,3 +20,20 @@ In the 3D view every person is a painted model: the four runners, everyone they 
 5. **Add it** to `R3_CAST` and `R3_WEARS`, then `npm run build` and `npm test`.
 
 The result is `models/<name>.ccm`, about 130 KB (3,000 triangles; `tris` asks for more, as the Gutter King's 5,000 do for his close-up): a small JSON header, the mesh in whole numbers, and two WebP pictures. `tests/models.test.js` checks every file and that nobody has been left without one.
+
+## Weapons, machines and beasts
+
+`src/js/render/r3things.js` draws these. `R3_THINGS` lists them with their size in street units.
+
+- **Weapons** (`models/w_*.ccm`) are one solid piece with the grip at the hand. Every melee weapon, street club and gun a runner can carry has its own, so what you looted is what you see. `r3ToolName()` picks it: foes with guns carry the pistol, and shamans the staff. The monowhip has no model; `r3Whip()` draws it as a glowing line that curls at rest and snaps straight on a swing. An affix flickers its colour along whatever is lit on the weapon.
+- **The mech walker and the hellhound** have bones of their own, moved by `R3_MOVE` from the same numbers as before: `walk`, `state` and `t`. What is lit on them brightens when they wind up. The slats on the mech's back are its weak spot, so keep them lit and visible.
+- Until a model has arrived, the simple shape from `r3figs.js` or `r3beasts.js` is drawn, and is swapped the moment it does.
+
+To make one:
+
+1. **Concept art** on a plain background. Draw a weapon upright or pointing sideways, turned a little so its thickness shows. Draw a beast with its legs clearly apart.
+2. **TRELLIS.2**, as for a fighter.
+3. **Stand it up.** `python tools/models/things.py raw.glb name --look --sheet look.jpg` draws it from four sides on a grid. In `tools/models/things.json`, `turn`, `tilt` and `roll` must leave it facing +x with y up: a weapon points along +x with its cutting edge down. `grip` is where the hand closes; `"auto"` finds the middle of the handle there.
+4. **Colours.** TRELLIS often shifts them. `sat`, `gain` and `lift` adjust the whole thing, and `lit` rules mark (and can repaint) what glows.
+5. **Joints**, for something that moves: each entry in `bones` says which bone it hangs from, where it starts and ends, and the box its points are in. Run it without `--look`: the second row of the sheet is coloured by bone.
+6. **Add it** to `R3_THINGS`, then `npm run build` and `npm test`.
