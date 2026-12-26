@@ -22,7 +22,7 @@
 import { createRequire } from 'node:module';
 import { mkdirSync, rmSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
 
 const require = createRequire(import.meta.url);
@@ -176,6 +176,10 @@ const HELPERS = () => {
   };
 };
 
+// served, not opened from disk: a page on file:// may not read the fighters' models
+const { serve } = await import('./serve.mjs');
+const PORT = 8123,
+  server = await serve(PORT);
 // CHROME=/path/to/chrome uses an installed browser instead of Playwright's own
 const browser = await chromium.launch({
   executablePath: process.env.CHROME || undefined,
@@ -186,16 +190,17 @@ const ready3d = pg =>
   FLAT
     ? Promise.resolve()
     : pg
-        .waitForFunction(() => (render(), typeof R3 === 'undefined' || R3.ok === false || R3.on), null, {
-          timeout: 90000,
-          polling: 200
-        })
+        .waitForFunction(
+          () => (render(), typeof R3 === 'undefined' || R3.ok === false || (R3.on && r3ModelsReady())),
+          null,
+          { timeout: 180000, polling: 200 }
+        )
         .catch(() => console.log('  (3D not ready; captured in 2D)'));
 async function page(w, h, scale) {
   const pg = await browser.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: scale || 1 });
   pg.setDefaultTimeout(240000); // a page screenshot of a 3D scene is slow on software WebGL
   pg.on('pageerror', e => console.error('page error:', e.message));
-  await pg.goto(pathToFileURL(join(ROOT, 'index.html')).href);
+  await pg.goto(`http://localhost:${PORT}/`);
   await pg.waitForFunction(() => typeof G !== 'undefined');
   await pg.evaluate(() => document.fonts.ready);
   await pg.waitForTimeout(500);
@@ -294,7 +299,7 @@ async function stills() {
     hasTouch: true
   });
   narrow.setDefaultTimeout(240000);
-  await narrow.goto(pathToFileURL(join(ROOT, 'index.html')).href);
+  await narrow.goto(`http://localhost:${PORT}/`);
   await narrow.waitForFunction(() => typeof G !== 'undefined');
   await narrow.evaluate(() => document.fonts.ready);
   await narrow.evaluate(HELPERS);
@@ -324,25 +329,44 @@ async function stills() {
 
 // ---------- cover and social card: the wordmark over a live frame ----------
 async function cards() {
-  for (const [file, w, h, big] of [
-    ['cover-630x500.png', 630, 500, 64],
-    ['social-1200x630.png', 1200, 630, 96],
-    ['wide-cover-1260x540.png', 1260, 540, 112] // 21:9, itch.io's featured banner
+  // name, size, wordmark size, then the shot: height of the picture, how far right, how far apart they stand
+  for (const [file, w, h, big, tall, ox, apart] of [
+    ['cover-630x500.png', 630, 500, 64, 1.6, 0.06, 0.8],
+    ['social-1200x630.png', 1200, 630, 96, 1.4, 0.13, 1],
+    ['wide-cover-1260x540.png', 1260, 540, 112, 1.35, 0.2, 1] // 21:9, itch.io's featured banner
   ]) {
-    // key art: over the Gutter King's shoulder at four runners in the rain (his entrance, render/r3shots.js),
-    // from the 3D canvas alone, so there are no bars or HUD on it
+    // key art: the four runners in the rain with the Gutter King behind them, taken with the camera of his
+    // entrance (render/r3shots.js), from the 3D canvas alone, so there are no bars or HUD on it
     const pg = await page(w * 2, h * 2);
-    await pg.evaluate(() => {
-      __cap.freeze();
-      G.pendN = 4;
-      __cap.scene(0, [], { arch: ['samurai', 'mage', 'gunslinger', 'runner'], camX: 900 });
-      // on their marks before anything is drawn: moved later, a runner would leave a trail across the shot
-      const e = spawnEnemy('troll', 1);
-      Object.assign(e, { x: G.camX + W * 0.5 + 170, y: 222, face: -1 });
-      PL.forEach((p, i) =>
-        Object.assign(p, { x: e.x - 250 - i * 10, y: [212, 225, 238, 251][i], face: 1, inv: 0 })
-      );
-    });
+    await pg.evaluate(
+      ([tall, ox, apart]) => {
+        __cap.freeze();
+        G.pendN = 4;
+        __cap.scene(0, [], { arch: ['samurai', 'mage', 'gunslinger', 'runner'], camX: 820 });
+        G.props = [];
+        // on their marks before anything is drawn: moved later, a runner would leave a trail across the shot
+        const e = spawnEnemy('troll', 1);
+        Object.assign(e, { x: G.camX + W * 0.5 + 170, y: 222, face: -1 });
+        PL.forEach((p, i) =>
+          Object.assign(p, {
+            x: e.x - 90 - ([108, 88, 130, 56][i] - 90) * apart,
+            y: 234 + ([232, 246, 214, 252][i] - 234) * apart,
+            face: -1,
+            inv: 0
+          })
+        );
+        const hold = v => [v, v];
+        CINE.troll[1] = {
+          m: hold(0.5),
+          y: hold(0.42),
+          s: hold(tall),
+          yaw: hold(-50),
+          tilt: hold(3),
+          ox: hold(ox)
+        };
+      },
+      [tall, ox, apart]
+    );
     await ready3d(pg);
     const frame = Buffer.from(
       await pg.evaluate(() => {
@@ -350,6 +374,7 @@ async function cards() {
         G.run = { cuts: {} };
         cutBoss(cineBoss());
         for (let i = 0; i < CINE_REVEAL + 34; i++) update();
+        for (const p of PL) p.face = -1;
         G.fade = 0;
         for (let i = 0; i < 8; i++) {
           G.t++;
@@ -1434,3 +1459,4 @@ if (want('video')) await trailer();
 if (want('readme')) await readme();
 if (ONLY.includes('youtube')) await youtube();
 await browser.close();
+server.close();

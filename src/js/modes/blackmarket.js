@@ -90,6 +90,7 @@ function bmBuy() {
   return true;
 }
 // Drawn at the back of the street with the lamps: a battered cart under a violet holo-sign, Sable beside it
+// (the 3D view, r3, stands her there itself: render/r3figs.js)
 const sableEnt = {
   kind: 'npc',
   style: 'bob',
@@ -113,7 +114,7 @@ const sableEnt = {
   flash: 0,
   team: 2
 };
-function drawTrader(base) {
+function drawTrader(base, r3) {
   const t = traderOf(G.wd);
   if (!t) return;
   const x = t.x - G.camX;
@@ -151,6 +152,9 @@ function drawTrader(base) {
   ctx.fillStyle = '#b98cff';
   ctx.fillRect(hx - 1.5, hy - 3, 3, 6);
   ctx.globalAlpha = 1;
+  if (!r3) drawSable(t);
+}
+function drawSable(t) {
   sableEnt.x = t.x - 14;
   const near = alive().find(q => Math.abs(q.x - t.x) < 90);
   sableEnt.face = near ? (near.x > sableEnt.x ? 1 : -1) : 1;

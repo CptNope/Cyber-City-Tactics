@@ -4,6 +4,7 @@
  *   node tools/build.mjs                       update the generated files (run before every commit)
  *   node tools/build.mjs --check               exit 1 if any generated file is out of date (for CI)
  *   node tools/build.mjs --fragment <file>     also write a single-file fragment for the claude.ai preview
+ *   node tools/build.mjs --full <file>         also write the single file with the painted fighters inside (for itch.io)
  *
  * What it generates:
  *   src/js/version.js            APP_VERSION, shown in Settings
@@ -13,7 +14,7 @@
  * The source of truth for which scripts load, and in what order, is the BUILD:SCRIPTS block in index.html.
  */
 import { createHash } from 'node:crypto';
-import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, existsSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -22,6 +23,8 @@ const args = process.argv.slice(2);
 const CHECK = args.includes('--check');
 const fragIdx = args.indexOf('--fragment');
 const FRAGMENT = fragIdx >= 0 ? args[fragIdx + 1] : null;
+const fullIdx = args.indexOf('--full');
+const FULL = fullIdx >= 0 ? args[fullIdx + 1] : null;
 
 const read = p => readFileSync(join(ROOT, p), 'utf8');
 const pkg = JSON.parse(read('package.json'));
@@ -46,11 +49,25 @@ const fonts = [];
 for (const s of styles)
   for (const m of read(s).matchAll(/url\(\s*['"]?(\.\.\/fonts\/[^'")]+)['"]?\s*\)/g))
     fonts.push(join(dirname(s), m[1]).replace(/\\/g, '/'));
+// the painted fighters (tools/models/bake.py), so they are there offline
+const models = readdirSync(join(ROOT, 'models'))
+  .filter(f => f.endsWith('.ccm'))
+  .sort()
+  .map(f => 'models/' + f);
 for (const f of [...scripts, ...styles, ...icons, ...fonts])
   if (!existsSync(join(ROOT, f))) throw new Error('missing file: ' + f);
 
 // ---- version: a hash of everything the service worker precaches (except version.js, which holds it) ----
-const precache = ['./', 'index.html', 'manifest.webmanifest', ...styles, ...fonts, ...scripts, ...icons];
+const precache = [
+  './',
+  'index.html',
+  'manifest.webmanifest',
+  ...styles,
+  ...fonts,
+  ...scripts,
+  ...icons,
+  ...models
+];
 const h = createHash('sha256');
 for (const f of precache) {
   if (f === './' || f === 'src/js/version.js') continue;
@@ -103,16 +120,19 @@ const headStatic = head
   .replace(/<link rel="stylesheet" href="(?!https?:)[^"]+">\n?/g, '')
   .replace(/<link rel="(manifest|icon|apple-touch-icon)"[^>]*>\n?/g, '')
   .trim();
-const scriptBody = `\n(()=>{\n'use strict';\nconst BUNDLED = true;\n${js}\n})();\n`;
-const script = `<script>${scriptBody}</script>`;
-// The page's Content-Security-Policy allows only the site's own script files. The single file has one inline
-// script instead, so its policy names that exact script by hash: anything injected still can't run.
-const scriptHash = "'sha256-" + createHash('sha256').update(scriptBody).digest('base64') + "'";
-const headSingle = headStatic.replace(
-  /(<meta http-equiv="Content-Security-Policy" content="[^"]*script-src )'self'/,
-  `$1${scriptHash}`
-);
-outputs['dist/cyber-city-tactics.html'] = `<!doctype html>
+// The copy kept in dist/ leaves the painted fighters out (it draws the block ones, as any copy without them does);
+// --full puts them inside, as base64.
+const single = data => {
+  const scriptBody = `\n(()=>{\n'use strict';\nconst BUNDLED = true;\nconst MODEL_DATA = ${data};\n${js}\n})();\n`;
+  const script = `<script>${scriptBody}</script>`;
+  // The page's Content-Security-Policy allows only the site's own script files. The single file has one inline
+  // script instead, so its policy names that exact script by hash: anything injected still can't run.
+  const scriptHash = "'sha256-" + createHash('sha256').update(scriptBody).digest('base64') + "'";
+  const headSingle = headStatic.replace(
+    /(<meta http-equiv="Content-Security-Policy" content="[^"]*script-src )'self'/,
+    `$1${scriptHash}`
+  );
+  const page = `<!doctype html>
 <html lang="en">
 <head>
 ${headSingle}
@@ -124,7 +144,11 @@ ${markup}
 ${script}
 </body>
 </html>
-`;
+  `;
+  return { script, page };
+};
+const lean = single('{}');
+outputs['dist/cyber-city-tactics.html'] = lean.page;
 
 // ---- write or check ----
 let stale = [];
@@ -146,9 +170,18 @@ for (const [p, content] of Object.entries(outputs)) {
 if (FRAGMENT) {
   // The claude.ai artifact viewer supplies <html>, <head>, <body> and the viewport, so the preview gets a fragment.
   // (and no CSP: the viewer runs the page inside its own sandbox with its own policy)
-  const frag = `${headStatic.replace(/<meta (charset|name="viewport"|http-equiv="Content-Security-Policy")[^>]*>\n?/g, '')}\n<style>\n${css}</style>\n${markup}\n${script}\n`;
+  const frag = `${headStatic.replace(/<meta (charset|name="viewport"|http-equiv="Content-Security-Policy")[^>]*>\n?/g, '')}\n<style>\n${css}</style>\n${markup}\n${lean.script}\n`;
   writeFileSync(FRAGMENT, frag);
   console.log('fragment ->', FRAGMENT, frag.length, 'bytes');
+}
+if (FULL) {
+  const data = Object.fromEntries(
+    models.map(f => [f.slice(7, -4), readFileSync(join(ROOT, f)).toString('base64')])
+  );
+  const { page } = single(JSON.stringify(data));
+  mkdirSync(dirname(FULL), { recursive: true });
+  writeFileSync(FULL, page);
+  console.log('full single file ->', FULL, (page.length / 1e6).toFixed(1), 'MB');
 }
 if (CHECK) {
   if (stale.length) {

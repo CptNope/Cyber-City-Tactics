@@ -283,7 +283,7 @@ function r3Decals() {
       }
     const tr = traderOf(G.wd);
     // the cart's wheels and Sable's feet stand at about FY0 + 12, on the edge of the road
-    if (tr && near(tr.x)) r3Decal('trader', tr.x, FY0 + 12, 52, 72, 8, 0, () => drawTrader(FY0 - 6));
+    if (tr && near(tr.x)) r3Decal('trader', tr.x, FY0 + 12, 52, 72, 8, 0, () => drawTrader(FY0 - 6, true));
   }
   if (G.den)
     for (const n of NPCS)
