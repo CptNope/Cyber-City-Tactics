@@ -144,14 +144,16 @@ async function r3ModelLoad(name) {
     r3ModelImage(part('map', Uint8Array), true),
     r3ModelImage(part('mask', Uint8Array), false)
   ]);
-  // the model's shoulders are set at the height the 2D figure's are; everything else follows from its own build
   const B = {};
   head.bones.forEach((b, i) => {
     B[b[0]] = { i, a: b.slice(1, 4), b: b.slice(4, 7) };
   });
-  const k = (35.2 / B.chest.b[1]) * ((R3_CAST[name] && R3_CAST[name].size) || 1) * 1.07;
+  // a fighter's shoulders are set at the height the 2D figure's are, and everything else follows from its own build;
+  // a weapon, machine or beast has its size given (r3things.js)
+  const own = head.thing && R3_THINGS[name],
+    k = own ? own.size : (35.2 / B.chest.b[1]) * ((R3_CAST[name] && R3_CAST[name].size) || 1) * 1.07;
   // a little stouter than painted: at street distance a slim fighter disappears
-  const fat = k * ((R3_CAST[name] && R3_CAST[name].girth) || 1.2);
+  const fat = own ? k : k * ((R3_CAST[name] && R3_CAST[name].girth) || 1.2);
   for (const id in B) {
     const b = B[id];
     b.a = [b.a[0] * fat, b.a[1] * k, b.a[2] * fat];
@@ -174,6 +176,8 @@ async function r3ModelLoad(name) {
     B,
     k: new T.Vector3(fat, k, fat).multiplyScalar(head.span),
     coatL: head.coatL,
+    own: own ? 1 : 0,
+    reach: head.reach ? head.reach * k : 0,
     tris: head.tris
   };
 }
@@ -235,12 +239,22 @@ function r3ModelFor(e) {
   if (R3M.got[name] === undefined) r3ModelAsk(name);
   return R3M.got[name] || null;
 }
-// Everyone, one after another in the background from the moment the 3D view starts: the runners first, then the
+// Everyone, a few at a time in the background from the moment the 3D view starts: the runners first, then the
 // foes in the order the districts bring them, so a model is ready well before its fighter walks in.
+// What they hold comes right after the runners.
+const r3ModelNames = () => {
+  const cast = Object.keys(R3_CAST);
+  return [...cast.slice(0, 4), ...Object.keys(R3_THINGS), ...cast.slice(4)];
+};
 async function r3ModelWarm() {
-  for (const name of Object.keys(R3_CAST)) await r3ModelAsk(name);
+  // three at a time, still in order: one at a time spent most of it waiting for the network
+  const left = r3ModelNames();
+  const next = async () => {
+    while (left.length) await r3ModelAsk(left.shift());
+  };
+  await Promise.all([next(), next(), next()]);
 }
-const r3ModelsReady = () => Object.keys(R3_CAST).every(k => R3M.got[k] !== undefined);
+const r3ModelsReady = () => r3ModelNames().every(k => R3M.got[k] !== undefined);
 const R3_SKIN_GLSL =
   'attribute vec4 aBone; uniform mat4 uB[13]; uniform vec3 uK;\n' +
   'mat4 ccSkin() { float w = aBone.z / 255.0; return uB[int(aBone.x + 0.5)] * (1.0 - w) + uB[int(aBone.y + 0.5)] * w; }\n';
@@ -254,6 +268,8 @@ function r3ModelMesh(M) {
       uCoatK: { value: 0 }, // 0 keeps the painted coat, 1 dyes it
       uCoatL: { value: 1 / Math.max(0.08, M.coatL * M.coatL) },
       uLit: { value: new T.Color('#45d2ff') },
+      uOwn: { value: M.own }, // 1: what's lit keeps its painted colour
+      uGlow: { value: 1 },
       uFlash: { value: 0 },
       uChar: { value: 0 }
     };
@@ -281,7 +297,7 @@ function r3ModelMesh(M) {
     sh.fragmentShader = sh.fragmentShader
       .replace(
         '#include <common>',
-        '#include <common>\nuniform sampler2D uMask; uniform vec3 uCoat; uniform float uCoatK; uniform float uCoatL; uniform vec3 uLit; uniform float uFlash; uniform float uChar;'
+        '#include <common>\nuniform sampler2D uMask; uniform vec3 uCoat; uniform float uCoatK; uniform float uCoatL; uniform vec3 uLit; uniform float uOwn; uniform float uGlow; uniform float uFlash; uniform float uChar;'
       )
       .replace(
         '#include <map_fragment>',
@@ -290,13 +306,14 @@ function r3ModelMesh(M) {
         float ccLum = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722));
         diffuseColor.rgb = mix(diffuseColor.rgb, uCoat * clamp(ccLum * uCoatL, 0.25, 2.2), ccMask.r * uCoatK);
         diffuseColor.rgb = diffuseColor.rgb * 1.2 + 0.012; // black trousers on a black street
-        diffuseColor.rgb = mix(diffuseColor.rgb, uLit * 0.6, ccMask.g);
+        vec3 ccLit = mix(uLit, diffuseColor.rgb * 1.5, uOwn);
+        diffuseColor.rgb = mix(diffuseColor.rgb, ccLit * 0.6, ccMask.g);
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.012, 0.008, 0.01), uChar);`
       )
       .replace(
         '#include <emissivemap_fragment>',
         `#include <emissivemap_fragment>
-        totalEmissiveRadiance += uLit * ccMask.g * ccMask.g * 0.8 * (1.0 - uChar) + vec3(1.0, 0.5, 0.26) * uFlash;`
+        totalEmissiveRadiance += ccLit * ccMask.g * ccMask.g * 0.8 * uGlow * (1.0 - uChar) + vec3(1.0, 0.5, 0.26) * uFlash;`
       );
   };
   const mesh = new T.Mesh(M.geo, mt);

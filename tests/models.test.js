@@ -6,7 +6,7 @@ const fs = require('fs'),
   path = require('path');
 const A = __api;
 const ok = (c, m) => console.log((c ? 'PASS ' : 'FAIL ') + m);
-const { R3_CAST, R3_WEARS, DEF, NPCS, ALLIES } = A;
+const { R3_CAST, R3_WEARS, R3_THINGS, DEF, NPCS, ALLIES } = A;
 const dir = path.join(__dirname, '..', 'models');
 
 /* ---------- who wears what ---------- */
@@ -44,12 +44,39 @@ ok(
   'nobody is sent to a model that isn’t in the cast'
 );
 
+/* ---------- what they hold ---------- */
+const { BASES, CLUBS } = A,
+  gear = BASES,
+  looks = [...Object.values(gear.weapon || {}), ...Object.values(CLUBS)]
+    .map(w => w.look)
+    .filter(l => l !== 'whip'),
+  guns = Object.keys(gear.gun || {});
+const held = (rig, look, gun) =>
+  A.r3ToolName({ kind: 'player', eq: { gun: gun && { base: gun } } }, rig, look);
+ok(
+  looks.length > 6 && looks.every(l => R3_THINGS[held({}, l)]),
+  `every melee weapon and street club has a model: ${[...new Set(looks)].join(' ')}`
+);
+ok(
+  guns.length === 8 &&
+    new Set(guns.map(g => held({ gun: true }, null, g))).size === 8 &&
+    guns.every(g => R3_THINGS[held({ gun: true }, null, g)]),
+  'and every gun has its own'
+);
+ok(
+  held({ gun: true }, null, null) === 'w_light' &&
+    held({ staff: true }) === 'w_staff' &&
+    held({}, 'whip') === null,
+  'a bare gun hand gets the pistol, a shaman the staff, and the whip is drawn'
+);
+
 /* ---------- the files ---------- */
 const files = fs.readdirSync(dir).filter(f => f.endsWith('.ccm')),
-  names = Object.keys(R3_CAST);
+  things = Object.keys(R3_THINGS),
+  names = [...Object.keys(R3_CAST), ...things];
 ok(
   names.every(n => files.includes(n + '.ccm')) && files.length === names.length,
-  `${files.length} files for ${names.length} in the cast`
+  `${files.length} files for ${names.length - things.length} in the cast and ${things.length} things`
 );
 const BONES = 'hips chest head armUF armLF armUB armLB thighF shinF footF thighB shinB footB';
 let bad = [],
@@ -67,7 +94,8 @@ for (const f of files) {
   tris = Math.max(tris, h.tris);
   const why = [];
   if (b.toString('latin1', 0, 4) !== 'CCM1') why.push('magic');
-  if (h.bones.map(q => q[0]).join(' ') !== BONES) why.push('bones');
+  const thing = things.includes(f.slice(0, -4));
+  if (!!h.thing !== thing || (!thing && h.bones.map(q => q[0]).join(' ') !== BONES)) why.push('bones');
   if (
     part('pos').length !== h.verts * 8 ||
     part('bone').length !== h.verts * 4 ||
@@ -81,12 +109,21 @@ for (const f of files) {
   if (hi >= h.verts || idx.length !== h.tris * 6) why.push('index');
   const used = new Set();
   for (let i = 0; i < bone.length; i += 4) {
-    if (bone[i] > 12 || bone[i + 1] > 12) why.push('bone id');
+    if (bone[i] >= h.bones.length || bone[i + 1] >= h.bones.length) why.push('bone id');
     used.add(bone[i]);
     if (bone[i + 2]) used.add(bone[i + 1]);
   }
-  if (used.size !== 13) why.push('unused bones ' + used.size);
+  if (used.size !== h.bones.length || used.size > 13) why.push('unused bones ' + used.size);
   for (const k of ['map', 'mask']) if (part(k).toString('latin1', 8, 12) !== 'WEBP') why.push(k);
+  if (thing) {
+    // a weapon is held: its grip is at the hand and it reaches forward from there. The rest stand on the street
+    const w = f.startsWith('w_');
+    if (w ? !(h.reach > 0.3 && h.reach <= 1) || h.tris > 1500 : h.tris > 5000)
+      why.push('reach ' + h.reach + ' tris ' + h.tris);
+    if (w && b.length > 60 * 1024) why.push('heavy');
+    if (why.length) bad.push(f + ': ' + [...new Set(why)].join(' '));
+    continue;
+  }
   // a body with its joints in a sensible order, bottom to top
   const y = Object.fromEntries(h.bones.map(q => [q[0], q[2]]));
   if (!(
@@ -101,7 +138,7 @@ for (const f of files) {
 }
 ok(!bad.length, 'every file is whole, and every bone moves something ' + bad.join('; '));
 ok(
-  most < 240 * 1024 && total < 5 * 1024 * 1024,
+  most < 240 * 1024 && total < 6 * 1024 * 1024,
   `the biggest is ${(most / 1024) | 0} KB, all ${(total / 1048576).toFixed(1)} MB`
 );
 // the Gutter King has the most: his entrance is filmed from right behind his back

@@ -274,6 +274,8 @@ function r3Pose(P, e) {
     const [h, el] = P.mdl.hand;
     r3Held(P, e, rig, h, el, st, t);
     for (const k of ['wpn', 'wpn2', 'orb']) P[k].position.z = h[2];
+    if (P.tool) P.tool.mesh.position.z = h[2];
+    if (P.whip) P.whip.g.position.z = h[2];
     return true;
   }
   const style = rig.style || 'runner';
@@ -426,16 +428,28 @@ function r3Held(P, e, rig, fh, ef, st, t) {
     look = e.eq.weapon.look || 'pipe';
   else if (rig.style === 'blade') look = 'blade';
   P.wpn.visible = P.wpn2.visible = false;
+  if (P.tool) P.tool.mesh.visible = false;
   if (look || rig.gun || rig.staff) {
     // the blade points along the forearm when swinging, raised when at rest
     let ang = Math.atan2(fh[1] - ef[1], fh[0] - ef[0]);
     if (!rig.swing && !rig.gun) ang += 0.9;
-    const len = rig.gun
-        ? 9
-        : rig.staff
+    // the painted weapon, once it's here. The simple shape then only marks where the swing's streak of light goes
+    const reach = r3Tool(P, e, r3ToolName(e, rig, look), fh, ang),
+      whip = look === 'whip' && !rig.gun && !rig.staff;
+    r3Whip(P, whip, fh, ang, rig.swing);
+    P.wpn.layers.mask = reach || whip ? 0 : 1;
+    P.wpn2.layers.mask = reach ? 0 : 1;
+    const len = reach
+        ? reach - 1
+        : whip
           ? 26
-          : { knucks: 3, pipe: 12, bat: 14, chain: 13, katana: 20, blade: 13, axe: 13, hammer: 13 }[look] ||
-            12,
+          : rig.gun
+            ? 9
+            : rig.staff
+              ? 26
+              : { knucks: 3, pipe: 12, bat: 14, chain: 13, katana: 20, blade: 13, axe: 13, hammer: 13 }[
+                  look
+                ] || 12,
       w = rig.gun ? 3.2 : look === 'bat' ? 2.6 : look === 'knucks' ? 4 : 1.5;
     P.wpn.visible = true;
     const cx = fh[0] + Math.cos(ang) * (len / 2 + 1),
@@ -458,7 +472,7 @@ function r3Held(P, e, rig, fh, ef, st, t) {
     P.wpn2.position.set(fh[0] + Math.cos(ang) * 1.2, fh[1] + Math.sin(ang) * 1.2, 4.6);
     P.wpn2.rotation.set(0, 0, ang);
     P.wpn2.scale.set(4, rig.gun ? 4.5 : 2.6, 2.6);
-  }
+  } else r3Whip(P, false);
   // a spell gathering in the hand
   P.orb.visible = rig.glow > 0;
   if (P.orb.visible) {
@@ -617,7 +631,8 @@ function r3UpdateFigs() {
     let o = F.pool.get(e);
     // a puppet for fighters, a model for creatures and machines, the 2D drawing on a card for the rest
     const beast = r3Puppeted(e) ? null : r3BeastKind(e),
-      pup = r3Puppeted(e) ? 'pup' : beast || 'card';
+      // the painted one takes over from the simple one the moment it arrives
+      pup = r3Puppeted(e) ? 'pup' : beast ? (r3Thing(beast) ? beast + '+' : beast) : 'card';
     if (o && o.pup !== pup) {
       r3Drop(o);
       o = null;
@@ -677,11 +692,13 @@ function r3Drop(o) {
     r3Dispose(o.bike.root);
   }
   if (o.beast) {
+    r3ThingDrop(o);
     R3.figs.remove(o.root, o.shadow, o.ring);
     r3Dispose(o.root);
     o.ring.material.dispose();
   } else if (o.root) {
     r3ModelDrop(o);
+    r3ToolDrop(o);
     R3.figs.remove(o.root, o.shadow, o.ring);
     for (const k in o.mats) o.mats[k].dispose();
     if (o.ex) for (const m of o.ex.own) m.dispose();
@@ -762,6 +779,12 @@ function r3Place(o, e) {
     o.mdl.mt.transparent = ghost < 1;
     o.mdl.mt.opacity = ghost;
     o.mdl.mt.needsUpdate = true;
+  }
+  if (o.tool && o.tool.ghost !== ghost) {
+    o.tool.ghost = ghost;
+    o.tool.mt.transparent = ghost < 1;
+    o.tool.mt.opacity = ghost;
+    o.tool.mt.needsUpdate = true;
   }
   if (o.ghost !== ghost) {
     o.ghost = ghost;

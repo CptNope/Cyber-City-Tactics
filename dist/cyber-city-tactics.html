@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-MODPQVtbsWPij5CNmGRvP8wDnQw1WRKhWM34PQnlLjo='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self' https://cct-lobby.jca2016satx.workers.dev http://localhost:* http://127.0.0.1:*; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-zIB6s9s2EJjGvgl04IexsaU0UuqO0yp2ZURytfg+bUs='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self' https://cct-lobby.jca2016satx.workers.dev http://localhost:* http://127.0.0.1:*; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
 <title>Cyber City Tactics</title>
 <meta name="description" content="A vector brawler RPG for one to four players, couch or online: a six-district campaign, an open-world Sprawl, Arena waves, driving, drone and flight jobs, skill trees, legendaries and secrets. Plays offline.">
 <meta property="og:title" content="Cyber City Tactics">
@@ -1756,7 +1756,7 @@ const SOUND_DATA = {};
 /* ===== src/js/version.js ===== */
 /* Cyber City Tactics · src/js/version.js
  * Written by tools/build.mjs. Do not edit by hand. */
-const APP_VERSION = '2.0.0+d26e62d';
+const APP_VERSION = '2.0.0+8dae76f';
 
 /* ===== src/js/core/canvas.js ===== */
 /* Cyber City Tactics · src/js/core/canvas.js
@@ -35593,14 +35593,16 @@ async function r3ModelLoad(name) {
     r3ModelImage(part('map', Uint8Array), true),
     r3ModelImage(part('mask', Uint8Array), false)
   ]);
-  // the model's shoulders are set at the height the 2D figure's are; everything else follows from its own build
   const B = {};
   head.bones.forEach((b, i) => {
     B[b[0]] = { i, a: b.slice(1, 4), b: b.slice(4, 7) };
   });
-  const k = (35.2 / B.chest.b[1]) * ((R3_CAST[name] && R3_CAST[name].size) || 1) * 1.07;
+  // a fighter's shoulders are set at the height the 2D figure's are, and everything else follows from its own build;
+  // a weapon, machine or beast has its size given (r3things.js)
+  const own = head.thing && R3_THINGS[name],
+    k = own ? own.size : (35.2 / B.chest.b[1]) * ((R3_CAST[name] && R3_CAST[name].size) || 1) * 1.07;
   // a little stouter than painted: at street distance a slim fighter disappears
-  const fat = k * ((R3_CAST[name] && R3_CAST[name].girth) || 1.2);
+  const fat = own ? k : k * ((R3_CAST[name] && R3_CAST[name].girth) || 1.2);
   for (const id in B) {
     const b = B[id];
     b.a = [b.a[0] * fat, b.a[1] * k, b.a[2] * fat];
@@ -35623,6 +35625,8 @@ async function r3ModelLoad(name) {
     B,
     k: new T.Vector3(fat, k, fat).multiplyScalar(head.span),
     coatL: head.coatL,
+    own: own ? 1 : 0,
+    reach: head.reach ? head.reach * k : 0,
     tris: head.tris
   };
 }
@@ -35684,12 +35688,22 @@ function r3ModelFor(e) {
   if (R3M.got[name] === undefined) r3ModelAsk(name);
   return R3M.got[name] || null;
 }
-// Everyone, one after another in the background from the moment the 3D view starts: the runners first, then the
+// Everyone, a few at a time in the background from the moment the 3D view starts: the runners first, then the
 // foes in the order the districts bring them, so a model is ready well before its fighter walks in.
+// What they hold comes right after the runners.
+const r3ModelNames = () => {
+  const cast = Object.keys(R3_CAST);
+  return [...cast.slice(0, 4), ...Object.keys(R3_THINGS), ...cast.slice(4)];
+};
 async function r3ModelWarm() {
-  for (const name of Object.keys(R3_CAST)) await r3ModelAsk(name);
+  // three at a time, still in order: one at a time spent most of it waiting for the network
+  const left = r3ModelNames();
+  const next = async () => {
+    while (left.length) await r3ModelAsk(left.shift());
+  };
+  await Promise.all([next(), next(), next()]);
 }
-const r3ModelsReady = () => Object.keys(R3_CAST).every(k => R3M.got[k] !== undefined);
+const r3ModelsReady = () => r3ModelNames().every(k => R3M.got[k] !== undefined);
 const R3_SKIN_GLSL =
   'attribute vec4 aBone; uniform mat4 uB[13]; uniform vec3 uK;\n' +
   'mat4 ccSkin() { float w = aBone.z / 255.0; return uB[int(aBone.x + 0.5)] * (1.0 - w) + uB[int(aBone.y + 0.5)] * w; }\n';
@@ -35703,6 +35717,8 @@ function r3ModelMesh(M) {
       uCoatK: { value: 0 }, // 0 keeps the painted coat, 1 dyes it
       uCoatL: { value: 1 / Math.max(0.08, M.coatL * M.coatL) },
       uLit: { value: new T.Color('#45d2ff') },
+      uOwn: { value: M.own }, // 1: what's lit keeps its painted colour
+      uGlow: { value: 1 },
       uFlash: { value: 0 },
       uChar: { value: 0 }
     };
@@ -35730,7 +35746,7 @@ function r3ModelMesh(M) {
     sh.fragmentShader = sh.fragmentShader
       .replace(
         '#include <common>',
-        '#include <common>\nuniform sampler2D uMask; uniform vec3 uCoat; uniform float uCoatK; uniform float uCoatL; uniform vec3 uLit; uniform float uFlash; uniform float uChar;'
+        '#include <common>\nuniform sampler2D uMask; uniform vec3 uCoat; uniform float uCoatK; uniform float uCoatL; uniform vec3 uLit; uniform float uOwn; uniform float uGlow; uniform float uFlash; uniform float uChar;'
       )
       .replace(
         '#include <map_fragment>',
@@ -35739,13 +35755,14 @@ function r3ModelMesh(M) {
         float ccLum = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722));
         diffuseColor.rgb = mix(diffuseColor.rgb, uCoat * clamp(ccLum * uCoatL, 0.25, 2.2), ccMask.r * uCoatK);
         diffuseColor.rgb = diffuseColor.rgb * 1.2 + 0.012; // black trousers on a black street
-        diffuseColor.rgb = mix(diffuseColor.rgb, uLit * 0.6, ccMask.g);
+        vec3 ccLit = mix(uLit, diffuseColor.rgb * 1.5, uOwn);
+        diffuseColor.rgb = mix(diffuseColor.rgb, ccLit * 0.6, ccMask.g);
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.012, 0.008, 0.01), uChar);`
       )
       .replace(
         '#include <emissivemap_fragment>',
         `#include <emissivemap_fragment>
-        totalEmissiveRadiance += uLit * ccMask.g * ccMask.g * 0.8 * (1.0 - uChar) + vec3(1.0, 0.5, 0.26) * uFlash;`
+        totalEmissiveRadiance += ccLit * ccMask.g * ccMask.g * 0.8 * uGlow * (1.0 - uChar) + vec3(1.0, 0.5, 0.26) * uFlash;`
       );
   };
   const mesh = new T.Mesh(M.geo, mt);
@@ -35927,6 +35944,261 @@ function r3ModelPose(P, e) {
     ]);
   }
 }
+
+/* ===== src/js/render/r3things.js ===== */
+/* Cyber City Tactics · src/js/render/r3things.js
+ * Painted weapons, machines and beasts for the 3D view, made the same way as the fighters in r3model.js: TRELLIS.2
+ * from concept art, shrunk by tools/models/things.py. A weapon is one solid piece held at its grip. The mech walker
+ * and the hellhound have bones, moved here from the same numbers that move the block models in r3beasts.js, so how
+ * they walk, wind up and hit is unchanged. Until a model has arrived the old simple shape is drawn.
+ * Loaded as a classic script: every file shares one global scope, in the order listed in index.html. */
+// size: how long a weapon is, or how tall a machine or beast stands, in street units (a runner is about 45).
+// hold: how the thing sits in the fist: [turn about its own length, lean], in radians
+const R3_THINGS = {
+  w_katana: { size: 27 },
+  w_light: { size: 16 },
+  w_pipe: { size: 19 },
+  w_bat: { size: 22 },
+  w_chain: { size: 21 },
+  w_baton: { size: 18 },
+  w_knucks: { size: 5.6 },
+  w_axe: { size: 21 },
+  w_hammer: { size: 21 },
+  w_staff: { size: 38 },
+  w_heavy: { size: 19 },
+  w_smg: { size: 19 },
+  w_shot: { size: 23 },
+  w_rifle: { size: 28 },
+  w_smart: { size: 28 },
+  w_rail: { size: 31 },
+  w_launcher: { size: 25 },
+  hound: { size: 27 },
+  mech: { size: 50 }
+};
+const R3_LOOK = { blade: 'w_katana' }; // what the gear tables call a katana's look
+const R3_GUNS = ['light', 'heavy', 'smg', 'shot', 'rifle', 'smart', 'rail', 'launcher'];
+/** Which weapon model goes with what a fighter is holding, or null for none (the whip is drawn, not modelled). */
+function r3ToolName(e, rig, look) {
+  if (rig.gun) {
+    const g = e.kind === 'player' && e.eq && e.eq.gun && e.eq.gun.base;
+    return 'w_' + (R3_GUNS.includes(g) ? g : 'light');
+  }
+  if (rig.staff) return 'w_staff';
+  const n = look && (R3_LOOK[look] || 'w_' + look);
+  return n && R3_THINGS[n] ? n : null;
+}
+/** The model for a weapon, machine or beast, or null until it's here. */
+function r3Thing(name) {
+  if (!R3_THINGS[name]) return null;
+  if (R3M.got[name] === undefined) r3ModelAsk(name);
+  return R3M.got[name] || null;
+}
+/* ---------- weapons in hand ---------- */
+// Puts the weapon in the fist at fh, along ang. Returns how far it reaches past the hand, or 0 when there's no model.
+function r3Tool(P, e, name, fh, ang) {
+  const M = name && r3Thing(name),
+    old = P.tool;
+  if (old && old.M !== M) {
+    P.body.remove(old.mesh);
+    old.mt.dispose();
+    old.mesh.customDepthMaterial.dispose();
+    P.tool = null;
+  }
+  if (!M) return 0;
+  if (!P.tool) {
+    P.tool = r3ModelMesh(M);
+    P.tool.mt.userData.rim = P.rim;
+    P.body.add(P.tool.mesh);
+  }
+  const o = P.tool,
+    w =
+      e.kind === 'player' &&
+      e.eq &&
+      (e.state === 'shoot' || name.slice(2) === 'light' ? e.eq.gun : e.eq.weapon),
+    fx = w && w.mod && AFX_COL[w.mod];
+  o.mesh.visible = true;
+  o.mesh.position.set(fh[0], fh[1], 4.6);
+  o.mesh.rotation.set(0, 0, ang);
+  o.U.uFlash.value = e.flash > 0 && e.flash % 2 ? 0.3 : 0;
+  // an affix flickers its colour along whatever is lit on the weapon
+  o.U.uOwn.value = fx && (G.t >> 3) % 3 === 0 ? 0 : 1;
+  if (fx) o.U.uLit.value.set(afxCol(w.mod));
+  return M.reach;
+}
+// A monowhip: a glowing line that curls off the handle and lashes straight out on a swing, as in 2D
+function r3Whip(P, on, fh, ang, swing) {
+  if (!on) {
+    if (P.whip) P.whip.g.visible = false;
+    return;
+  }
+  const T = THREE;
+  if (!P.whip) {
+    const g = new T.Group(),
+      m = new T.MeshBasicMaterial({ color: new T.Color('#ff3d8b').multiplyScalar(2.4), toneMapped: false }),
+      seg = [];
+    for (let i = 0; i < 10; i++) {
+      seg.push(new T.Mesh(R3.geo.cyl, m));
+      g.add(seg[i]);
+    }
+    P.body.add(g);
+    P.whip = { g, m, seg };
+  }
+  const reach = swing ? 26 : 16,
+    wave = swing ? 0.6 : 3.5,
+    c = Math.cos(ang),
+    s = Math.sin(ang);
+  P.whip.g.visible = true;
+  P.whip.g.position.set(fh[0], fh[1], 4.6);
+  let ax = c * 4,
+    ay = s * 4;
+  P.whip.seg.forEach((q, i) => {
+    const u = (i + 1) / 10,
+      x = 4 + u * reach,
+      y = -Math.sin(u * 5 + G.t * 0.25) * wave * u - (swing ? 0 : u * u * 14),
+      bx = x * c - y * s,
+      by = x * s + y * c;
+    r3Seg(q, ax, ay, 0, bx, by, 0, 0.55 - u * 0.25);
+    ax = bx;
+    ay = by;
+  });
+}
+function r3ToolDrop(P) {
+  if (P.tool) {
+    P.body.remove(P.tool.mesh);
+    P.tool.mt.dispose();
+    P.tool.mesh.customDepthMaterial.dispose();
+    P.tool = null;
+  }
+  if (P.whip) P.whip.m.dispose();
+}
+/* ---------- machines and beasts ---------- */
+// Builds one from its model: the same shape of object r3Beast() makes, with a skinned mesh in place of the parts
+function r3ThingBeast(K, o, M) {
+  const q = r3ModelMesh(M);
+  o.mdl = q;
+  o.parts = {};
+  K.body.add(q.mesh);
+  for (const id in M.B) r3ModelBone(o, id, M.B[id].a, M.B[id].b); // standing as it was painted
+}
+function r3ThingDrop(o) {
+  if (!o.mdl) return;
+  o.mdl.mesh.parent.remove(o.mdl.mesh); // before r3Dispose(): its geometry and pictures belong to every one of its kind
+  o.mdl.mt.dispose();
+  o.mdl.mesh.customDepthMaterial.dispose();
+}
+const r3Off = (p, dx, dy) => [p[0] + dx, p[1] + dy, p[2]];
+// swing the segment from a to b about a by an angle in the plane of the picture
+function r3Swing(a, b, t) {
+  const x = b[0] - a[0],
+    y = b[1] - a[1],
+    c = Math.cos(t),
+    s = Math.sin(t);
+  return [a[0] + x * c - y * s, a[1] + x * s + y * c, b[2]];
+}
+const R3_MOVE = {
+  // four legs that gallop, a head that leads, jaws that open for the bite, a tail that wags
+  hound(o, e) {
+    const B = o.mdl.M.B,
+      st = e.state,
+      run = st === 'walk' || st === 'lunge',
+      leap = st === 'lunge' && e.z > 0,
+      wind = st === 'windup',
+      ph = e.walk * 0.35,
+      lying = st === 'down' || st === 'dead';
+    // knocked down it rolls onto its side, legs out
+    const fell = lying && !(e.z > 0) ? Math.min(1, (e.t + 1) / 9) : 0;
+    o.body.rotation.x = -1.35 * fell;
+    o.body.rotation.z = lying && !fell ? 0.6 : run && !leap ? -Math.sin(ph) * 0.07 : wind ? 0.1 : 0;
+    o.body.position.y = 8 * fell;
+    o.body.position.z = 14 * fell;
+    const dip = wind ? -2.2 : run && !leap ? Math.sin(ph * 2) * 0.7 : Math.sin(G.t * 0.06 + e.x) * 0.25;
+    r3ModelBone(o, 'body', r3Off(B.body.a, 0, dip), r3Off(B.body.b, 0, dip));
+    const ha = r3Off(B.head.a, 0, dip),
+      nod = leap
+        ? 0.22
+        : wind
+          ? -0.22
+          : run
+            ? Math.sin(ph * 2 + 0.6) * 0.07
+            : Math.sin(G.t * 0.045 + e.x) * 0.05,
+      hb = r3Swing(ha, r3Off(B.head.b, 0, dip), nod);
+    r3ModelBone(o, 'head', ha, hb);
+    if (B.jaw) {
+      // the jaw hangs from the head: turn its rest place with the nod, then let it drop open
+      const rest = r3Off(B.jaw.a, 0, dip),
+        ja = r3Swing(ha, rest, nod),
+        jb = r3Swing(ha, r3Off(B.jaw.b, 0, dip), nod),
+        open = leap ? 0.5 : wind ? 0.3 : lying ? 0.1 : 0.06 + 0.06 * Math.sin(G.t * 0.3 + e.x);
+      r3ModelBone(o, 'jaw', ja, r3Swing(ja, jb, -open));
+    }
+    const ta = r3Off(B.tail.a, 0, dip);
+    r3ModelBone(
+      o,
+      'tail',
+      ta,
+      r3Swing(ta, r3Off(B.tail.b, 0, dip), Math.sin(G.t * 0.4 + e.x) * 0.25 + (run ? -0.25 : 0))
+    );
+    for (const [id, off] of [
+      ['fl', 0],
+      ['fr', Math.PI * 0.85],
+      ['bl', Math.PI],
+      ['br', Math.PI * 1.85]
+    ]) {
+      const U = B[id + 'U'],
+        L = B[id + 'L'],
+        back = id[0] === 'b',
+        a = r3Off(U.a, 0, dip),
+        sw = leap ? (back ? -8 : 8) : run ? Math.sin(ph + off) * 6.5 : lying ? (back ? -4 : 4) : 0,
+        up = leap ? 5 : run ? Math.max(0, Math.cos(ph + off)) * 4 : 0,
+        f = r3Off(L.b, sw, up),
+        // the way each knee is painted decides the way it bends
+        side = (U.b[0] - U.a[0]) * (L.b[1] - U.a[1]) - (U.b[1] - U.a[1]) * (L.b[0] - U.a[0]) > 0 ? 1 : -1,
+        k = r3Joint(a, f, U.L, L.L, side);
+      r3ModelBone(o, id + 'U', a, k);
+      r3ModelBone(o, id + 'L', k, f);
+    }
+    o.mdl.U.uGlow.value = wind || leap ? 2 : 1.1 + 0.35 * Math.sin(G.t * 0.21 + e.x);
+  },
+  // a hull that rides on two legs, rocks back when it fires and sinks for the stomp
+  mech(o, e) {
+    const B = o.mdl.M.B,
+      st = e.state,
+      ph = e.walk * 0.18,
+      bob = st === 'walk' ? -Math.abs(Math.cos(ph)) * 1.6 : Math.sin(G.t * 0.05 + e.x) * 0.3,
+      sink = (st === 'slam' && e.t < 24 ? -Math.min(6, e.t * 0.5) : 0) + bob,
+      kick = st === 'shoot' || (st === 'aim' && e.t % 10 < 2) ? -2 : 0;
+    o.body.rotation.z = st === 'dead' ? -Math.min(0.5, e.t * 0.02) : 0;
+    const ha = r3Off(B.hull.a, kick, sink),
+      hb = r3Off(B.hull.b, kick, sink);
+    r3ModelBone(o, 'hull', ha, r3Swing(ha, hb, st === 'walk' ? Math.sin(ph) * 0.03 : kick ? 0.05 : 0));
+    for (const [id, a0] of [
+      ['F', 0],
+      ['B', Math.PI]
+    ]) {
+      const TH = B['thigh' + id],
+        SH = B['shin' + id],
+        FT = B['foot' + id],
+        sw = st === 'walk' ? Math.sin(ph + a0) * 6 : 0,
+        up = st === 'walk' ? Math.max(0, Math.cos(ph + a0)) * 4 : 0,
+        a = r3Off(TH.a, 0, sink),
+        an = r3Off(SH.b, sw, up),
+        side =
+          (TH.b[0] - TH.a[0]) * (SH.b[1] - TH.a[1]) - (TH.b[1] - TH.a[1]) * (SH.b[0] - TH.a[0]) > 0 ? 1 : -1,
+        k = r3Joint(a, an, TH.L, SH.L, side);
+      r3ModelBone(o, 'thigh' + id, a, k);
+      r3ModelBone(o, 'shin' + id, k, an);
+      r3ModelBone(
+        o,
+        'foot' + id,
+        r3Off(FT.a, sw, up),
+        r3Swing(r3Off(FT.a, sw, up), r3Off(FT.b, sw, up), up * 0.05)
+      );
+    }
+    const turning = (e.turnT || 0) > 0;
+    o.mdl.U.uGlow.value =
+      st === 'aim' ? ((e.t >> 1) % 2 ? 3 : 1) : 1.15 + 0.25 * Math.sin(G.t * 0.2) + (turning ? 0.6 : 0);
+  }
+};
 
 /* ===== src/js/render/r3figs.js ===== */
 /* Cyber City Tactics · src/js/render/r3figs.js
@@ -36204,6 +36476,8 @@ function r3Pose(P, e) {
     const [h, el] = P.mdl.hand;
     r3Held(P, e, rig, h, el, st, t);
     for (const k of ['wpn', 'wpn2', 'orb']) P[k].position.z = h[2];
+    if (P.tool) P.tool.mesh.position.z = h[2];
+    if (P.whip) P.whip.g.position.z = h[2];
     return true;
   }
   const style = rig.style || 'runner';
@@ -36356,16 +36630,28 @@ function r3Held(P, e, rig, fh, ef, st, t) {
     look = e.eq.weapon.look || 'pipe';
   else if (rig.style === 'blade') look = 'blade';
   P.wpn.visible = P.wpn2.visible = false;
+  if (P.tool) P.tool.mesh.visible = false;
   if (look || rig.gun || rig.staff) {
     // the blade points along the forearm when swinging, raised when at rest
     let ang = Math.atan2(fh[1] - ef[1], fh[0] - ef[0]);
     if (!rig.swing && !rig.gun) ang += 0.9;
-    const len = rig.gun
-        ? 9
-        : rig.staff
+    // the painted weapon, once it's here. The simple shape then only marks where the swing's streak of light goes
+    const reach = r3Tool(P, e, r3ToolName(e, rig, look), fh, ang),
+      whip = look === 'whip' && !rig.gun && !rig.staff;
+    r3Whip(P, whip, fh, ang, rig.swing);
+    P.wpn.layers.mask = reach || whip ? 0 : 1;
+    P.wpn2.layers.mask = reach ? 0 : 1;
+    const len = reach
+        ? reach - 1
+        : whip
           ? 26
-          : { knucks: 3, pipe: 12, bat: 14, chain: 13, katana: 20, blade: 13, axe: 13, hammer: 13 }[look] ||
-            12,
+          : rig.gun
+            ? 9
+            : rig.staff
+              ? 26
+              : { knucks: 3, pipe: 12, bat: 14, chain: 13, katana: 20, blade: 13, axe: 13, hammer: 13 }[
+                  look
+                ] || 12,
       w = rig.gun ? 3.2 : look === 'bat' ? 2.6 : look === 'knucks' ? 4 : 1.5;
     P.wpn.visible = true;
     const cx = fh[0] + Math.cos(ang) * (len / 2 + 1),
@@ -36388,7 +36674,7 @@ function r3Held(P, e, rig, fh, ef, st, t) {
     P.wpn2.position.set(fh[0] + Math.cos(ang) * 1.2, fh[1] + Math.sin(ang) * 1.2, 4.6);
     P.wpn2.rotation.set(0, 0, ang);
     P.wpn2.scale.set(4, rig.gun ? 4.5 : 2.6, 2.6);
-  }
+  } else r3Whip(P, false);
   // a spell gathering in the hand
   P.orb.visible = rig.glow > 0;
   if (P.orb.visible) {
@@ -36547,7 +36833,8 @@ function r3UpdateFigs() {
     let o = F.pool.get(e);
     // a puppet for fighters, a model for creatures and machines, the 2D drawing on a card for the rest
     const beast = r3Puppeted(e) ? null : r3BeastKind(e),
-      pup = r3Puppeted(e) ? 'pup' : beast || 'card';
+      // the painted one takes over from the simple one the moment it arrives
+      pup = r3Puppeted(e) ? 'pup' : beast ? (r3Thing(beast) ? beast + '+' : beast) : 'card';
     if (o && o.pup !== pup) {
       r3Drop(o);
       o = null;
@@ -36607,11 +36894,13 @@ function r3Drop(o) {
     r3Dispose(o.bike.root);
   }
   if (o.beast) {
+    r3ThingDrop(o);
     R3.figs.remove(o.root, o.shadow, o.ring);
     r3Dispose(o.root);
     o.ring.material.dispose();
   } else if (o.root) {
     r3ModelDrop(o);
+    r3ToolDrop(o);
     R3.figs.remove(o.root, o.shadow, o.ring);
     for (const k in o.mats) o.mats[k].dispose();
     if (o.ex) for (const m of o.ex.own) m.dispose();
@@ -36692,6 +36981,12 @@ function r3Place(o, e) {
     o.mdl.mt.transparent = ghost < 1;
     o.mdl.mt.opacity = ghost;
     o.mdl.mt.needsUpdate = true;
+  }
+  if (o.tool && o.tool.ghost !== ghost) {
+    o.tool.ghost = ghost;
+    o.tool.mt.transparent = ghost < 1;
+    o.tool.mt.opacity = ghost;
+    o.tool.mt.needsUpdate = true;
   }
   if (o.ghost !== ghost) {
     o.ghost = ghost;
@@ -37065,7 +37360,9 @@ function r3Kit() {
 function r3Beast(kind, e) {
   const K = r3Kit(),
     o = { beast: kind, root: K.root, body: K.body, mats: K.mats, P: {} };
-  (R3_BUILD[kind] || R3_BUILD.vend)(K, o, e);
+  const M = r3Thing(kind);
+  if (M) r3ThingBeast(K, o, M);
+  else (R3_BUILD[kind] || R3_BUILD.vend)(K, o, e);
   const shadow = new THREE.Mesh(R3.geo.disc, R3.shadowMat),
     ring = new THREE.Mesh(R3.geo.ring, new THREE.MeshBasicMaterial({ color: '#ff3d4a', toneMapped: false }));
   o.shadow = shadow;
@@ -37757,8 +38054,9 @@ function r3PlaceBeast(o, e) {
       m.emissive.set(fl ? '#ffffff' : '#000000');
       m.emissiveIntensity = fl ? 0.9 : 1;
     }
+    if (o.mdl) o.mdl.U.uFlash.value = fl ? 0.5 : 0;
   }
-  (R3_ANIM[o.beast] || (() => {}))(o, e);
+  ((o.mdl ? R3_MOVE : R3_ANIM)[o.beast] || (() => {}))(o, e);
   return true;
 }
 
