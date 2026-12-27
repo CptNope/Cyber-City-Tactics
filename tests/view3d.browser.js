@@ -182,8 +182,9 @@ const sample = () => {
         !painted.bad.length && painted.far < 90,
         `every model takes seven poses without tearing (${painted.bad.join('; ') || `longest pull ${painted.worst}`})`
       );
+      // 'hound+' is the painted one, when it has arrived by now
       ok(
-        s.kinds.some(k => k[0] === 'hound' && k[2] === 'hound'),
+        s.kinds.some(k => k[0] === 'hound' && ['hound', 'hound+'].includes(k[2])),
         'a hound is its own 3D model'
       );
       // the mech walker and the hellhound have their own bones: every move they make, checked the same way
