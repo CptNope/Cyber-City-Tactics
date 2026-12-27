@@ -607,7 +607,7 @@ const R3_ANIM = {
       st = e.state,
       air = e.ph === 'air' || e.ph === 'takeoff' || e.ph === 'dive',
       flap = air ? Math.sin(G.t * 0.22) : Math.sin(G.t * 0.04) * 0.25,
-      breath = st === 'breath' || (e.br && e.br.t > 0),
+      breath = st === 'breath' || !!(e.br && e.br.t > 0),
       swipe = st === 'swipe' && e.t >= 12 && e.t <= 22,
       walk = st === 'walk' ? e.walk * 0.15 : 0;
     o.body.rotation.z = st === 'dead' ? -Math.min(0.4, e.t * 0.01) : 0;
