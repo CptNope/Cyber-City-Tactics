@@ -90,11 +90,13 @@ for (const f of files) {
     at = 8 + n,
     part = k => b.subarray(at + h.parts[k][0], at + h.parts[k][0] + h.parts[k][1]);
   total += b.length;
-  most = Math.max(most, b.length);
-  tris = Math.max(tris, h.tris);
   const why = [];
   if (b.toString('latin1', 0, 4) !== 'CCM1') why.push('magic');
   const thing = things.includes(f.slice(0, -4));
+  if (!thing) {
+    most = Math.max(most, b.length);
+    tris = Math.max(tris, h.tris);
+  }
   if (!!h.thing !== thing || (!thing && h.bones.map(q => q[0]).join(' ') !== BONES)) why.push('bones');
   if (
     part('pos').length !== h.verts * 8 ||
@@ -118,9 +120,10 @@ for (const f of files) {
   if (thing) {
     // a weapon is held: its grip is at the hand and it reaches forward from there. The rest stand on the street
     const w = f.startsWith('w_');
-    if (w ? !(h.reach > 0.3 && h.reach <= 1) || h.tris > 1500 : h.tris > 5000)
+    if (w ? !(h.reach > 0.3 && h.reach <= 1) || h.tris > 1500 : h.tris > 6000)
       why.push('reach ' + h.reach + ' tris ' + h.tris);
-    if (w && b.length > 60 * 1024) why.push('heavy');
+    // the dragon is the biggest thing in the game; the rest are no heavier than a fighter
+    if (b.length > (w ? 60 : f === 'dragon.ccm' ? 300 : 200) * 1024) why.push('heavy');
     if (why.length) bad.push(f + ': ' + [...new Set(why)].join(' '));
     continue;
   }
@@ -139,7 +142,7 @@ for (const f of files) {
 ok(!bad.length, 'every file is whole, and every bone moves something ' + bad.join('; '));
 ok(
   most < 240 * 1024 && total < 6 * 1024 * 1024,
-  `the biggest is ${(most / 1024) | 0} KB, all ${(total / 1048576).toFixed(1)} MB`
+  `the biggest fighter is ${(most / 1024) | 0} KB, all ${(total / 1048576).toFixed(1)} MB`
 );
 // the Gutter King has the most: his entrance is filmed from right behind his back
 ok(tris <= 5000, `no fighter is over ${tris} triangles`);

@@ -187,7 +187,7 @@ const sample = () => {
         s.kinds.some(k => k[0] === 'hound' && ['hound', 'hound+'].includes(k[2])),
         'a hound is its own 3D model'
       );
-      // the mech walker and the hellhound have their own bones: every move they make, checked the same way
+      // machines and beasts have their own bones: every move they make, checked the same way
       const beasts = await page.evaluate(() => {
         const bad = [],
           v = new THREE.Vector3(),
@@ -209,7 +209,22 @@ const sample = () => {
               { state: 'shoot', t: 3 },
               { state: 'slam', t: 20 },
               { state: 'dead', t: 30 }
-            ]
+            ],
+            dragon: [
+              { state: 'idle' },
+              { state: 'walk', walk: 9 },
+              { state: 'breath', t: 20 },
+              { state: 'swipe', t: 17 },
+              { state: 'tail', t: 23 },
+              { state: 'idle', ph: 'air', z: 40 },
+              { state: 'dead', t: 30 }
+            ],
+            bike: [{ state: 'ride' }, { state: 'ride', walk: 5 }],
+            car: [{ state: 'idle' }, { state: 'idle', walk: 7, col: '#8a3a3a' }],
+            van: [{ state: 'idle' }, { state: 'idle', walk: 7, ramT: 9, ramY: 4 }],
+            drone: [{ state: 'idle' }, { state: 'aim', t: 1 }, { state: 'dead', t: 8 }],
+            turret: [{ state: 'idle' }, { state: 'idle', stunT: 9 }, { state: 'dead', t: 20 }],
+            forklift: [{ state: 'idle' }, { state: 'idle', fs: 'line', walk: 6 }, { state: 'dead', t: 9 }]
           };
         let worst = 0;
         for (const kind in moves) {
@@ -218,15 +233,18 @@ const sample = () => {
             bad.push(kind + ' is missing');
             continue;
           }
-          const o = { mdl: r3ModelMesh(M), body: new THREE.Group() },
-            g = M.geo,
+          const kit = r3Kit(),
+            o = { beast: kind, root: kit.root, body: kit.body, P: {} };
+          r3ThingBeast(kit, o, M);
+          const g = M.geo,
             n = g.attributes.position.count,
             K = o.mdl.U.uK.value,
             B = o.mdl.U.uB.value,
             at = new Float32Array(n * 3),
             rest = new Float32Array(n * 3);
           for (const m of moves[kind]) {
-            R3_MOVE[kind](o, { kind, x: 0, z: 0, t: 0, walk: 0, ...m });
+            // moves that ease in get time to arrive
+            for (let i = 0; i < 30; i++) R3_MOVE[kind](o, { kind, x: 0, y: 0, z: 0, t: 0, walk: 0, ...m });
             for (let i = 0; i < n; i++) {
               const b = g.attributes.aBone,
                 w = b.getZ(i) / 255;
@@ -248,12 +266,12 @@ const sample = () => {
             }
             worst = Math.max(worst, pull);
             const low = Math.min(...at.filter((q, i) => i % 3 === 1));
-            if (!(pull < 9)) bad.push(`${kind} ${m.state} pulls ${pull}`);
-            if (!Number.isFinite(low) || low < -5 || low > 3 + (m.z ? 9 : 0))
+            // the dragon is twice the size of the rest, and her wings are few and long triangles
+            if (!(pull < (kind === 'dragon' ? 18 : 9))) bad.push(`${kind} ${m.state} pulls ${pull}`);
+            if (!Number.isFinite(low) || low < (kind === 'dragon' ? -12 : -5) || low > 3 + (m.z ? 12 : 0))
               bad.push(`${kind} ${m.state} feet ${low}`);
           }
-          o.mdl.mt.dispose();
-          o.mdl.mesh.customDepthMaterial.dispose();
+          r3ThingDrop(o);
         }
         // and what a runner holds is a painted weapon with the old simple shape out of the way
         const p = PL[0],
@@ -270,17 +288,30 @@ const sample = () => {
           if (P.wpn.layers.mask) names.push('box');
         }
         p.eq.weapon = had;
+        // a rider sits on a painted bike, and in a painted car
+        const was = [p.bk, p.ride];
+        p.ride = true;
+        const rides = [false, true].map(car => {
+          p.bk = { v: 2, car };
+          render();
+          const P = R3.pool.get(p),
+            n = P.bike && P.bike.mdl && P.bike.mdl.M.name;
+          r3RideDrop(P);
+          return n;
+        });
+        [p.bk, p.ride] = was;
         render();
-        return { bad, worst, names: names.join(' ') };
+        return { bad, worst, names: names.join(' '), rides: rides.join(' ') };
       });
       ok(
         !beasts.bad.length,
-        `the hellhound and the mech make every move without tearing (${beasts.bad.join('; ') || 'longest pull ' + beasts.worst.toFixed(1)})`
+        `the dragon, the hellhound and the machines make every move without tearing (${beasts.bad.join('; ') || 'longest pull ' + beasts.worst.toFixed(1)})`
       );
       ok(
         beasts.names === 'w_pipe w_katana w_hammer whip',
         `weapons in hand are the painted ones (${beasts.names})`
       );
+      ok(beasts.rides === 'bike car', `and so are the bike and the car a runner rides (${beasts.rides})`);
       // elbows bend back, as the 2D figure draws them: seen from the side, each elbow sits on the back side of
       // the line from shoulder to hand (the 3D pose once flipped the bend and every elbow pointed forward)
       const elbows = await page.evaluate(() => {

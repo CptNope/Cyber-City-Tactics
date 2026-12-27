@@ -10,7 +10,7 @@
  */
 
 /* BUILD:MANIFEST */
-const VERSION = '8dae76f19e24';
+const VERSION = 'a56126bf6378';
 const PRECACHE = [
   './',
   'index.html',
@@ -115,8 +115,13 @@ const PRECACHE = [
   'icons/shortcut-arena.png',
   'icons/shortcut-codex.png',
   'models/avatar.ccm',
+  'models/bike.ccm',
+  'models/car.ccm',
   'models/doc.ccm',
   'models/docker.ccm',
+  'models/dragon.ccm',
+  'models/drone.ccm',
+  'models/forklift.ccm',
   'models/ganger.ccm',
   'models/ghoul.ccm',
   'models/gutterking.ccm',
@@ -139,6 +144,8 @@ const PRECACHE = [
   'models/shaman.ccm',
   'models/suit.ccm',
   'models/thrall.ccm',
+  'models/turret.ccm',
+  'models/van.ccm',
   'models/vane.ccm',
   'models/vesper.ccm',
   'models/vex.ccm',

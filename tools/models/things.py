@@ -7,11 +7,14 @@ faces the same way. What differs is how the thing is stood up and what moves:
 
   turn, tilt, roll   degrees about the upright, the sideways and the toward-you line, in that order, applied to the raw
                      model so that it faces +x with y up. A weapon points along +x with its back edge up
-  size               'height': 1 unit is its height, its lowest point at y = 0. 'length': 1 unit is its length along x
+  size               'height': 1 unit is its height, its lowest point at y = 0. 'long': the same, but 1 unit is
+                     its length along x (vehicles). 'length', for a weapon: its length along x, measured from the butt end
   grip               for a weapon: the point (x, y, z, in those units, from its butt end) the hand closes on, moved to 0
   sat, gain, lift    less or more colour, brighter or darker, for one that TRELLIS painted off its concept art
   bones              what moves: a list of {id, of, a, b, box (or several), soft}. A point starts on the first bone. Each later bone
-                     takes, from the bone it hangs 'of', the points inside its box, blending in over 'soft' along a -> b
+                     takes, from the bone it hangs 'of', the points inside its box, blending in over 'soft' along a -> b.
+                     With "cut": 1 it is cut free instead, for a part that turns or slides (a box may be a 'disc': x, y, radius).
+                     A triangle comes along when all three corners are inside
   lit, coat          colour rules as in fighters.json: what glows (k: how much; paint or dye: in what colour), and what the
                      game may recolour
 
@@ -39,11 +42,12 @@ if C.get('straighten'):  # lay its long axis exactly along x
         V = V @ rot(2, -np.degrees(np.arctan2(d[1], d[0]))).T; V = V @ rot(1, np.degrees(np.arctan2(d[2], np.hypot(d[0], d[1])))).T
 lo, up = V.min(0), V.max(0)
 if C['size'] == 'height': V = (V - [(lo[0] + up[0]) / 2, lo[1], (lo[2] + up[2]) / 2]) / (up[1] - lo[1])
+elif C['size'] == 'long': V = (V - [(lo[0] + up[0]) / 2, lo[1], (lo[2] + up[2]) / 2]) / (up[0] - lo[0])
 else: V = (V - [lo[0], (lo[1] + up[1]) / 2, (lo[2] + up[2]) / 2]) / (up[0] - lo[0])
 G = list(C['grip'])
 for i in (1, 2):  # 'auto': the middle of the handle where the fist closes, however far off the middle a blade puts it
     if G[i] == 'auto': q = V[abs(V[:, 0] - G[0]) < .03][:, i]; G[i] = float(q.min() + q.max()) / 2
-V = (V - np.array(G, float)) * [1, C['thick'], C['thick']]
+V = (V - np.array(G, float)) * ([1, 1, C['thick']] if C['size'] == 'long' else [1, C['thick'], C['thick']])
 
 # ---- colour samples all over it
 tri = V[F]; fn = np.cross(tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0]); ar = np.linalg.norm(fn, axis=1); fn /= ar[:, None] + 1e-12
@@ -80,11 +84,27 @@ low = trimesh.Trimesh(lv, lf, process=True); parts = low.split(only_watertight=F
 if len(parts) > 1: tot = sum(p.area for p in parts); low = trimesh.util.concatenate([p for p in parts if p.area >= tot * C['keep']])
 lv, lf = np.asarray(low.vertices, float), np.asarray(low.faces); vn = np.asarray(trimesh.Trimesh(lv, lf, process=False).vertex_normals)
 
+# ---- parts that are cut free ("cut": 1): wheels, forks, a turret's head. Each triangle goes wholly to one part, so nothing
+# stretches however far the part turns or slides
+def inside(p, bx):
+    k = np.ones(len(p), bool)
+    for ax, key in enumerate('xyz'):
+        if key in bx: k &= (p[:, ax] >= bx[key][0]) & (p[:, ax] <= bx[key][1])
+    if 'disc' in bx: k &= np.hypot(p[:, 0] - bx['disc'][0], p[:, 1] - bx['disc'][1]) <= bx['disc'][2]
+    return k
+anywhere = lambda p, b: np.any([inside(p, bx) for bx in (b['box'] if isinstance(b['box'], list) else [b['box']])], 0)
+cut_of = np.zeros(len(lv), int)
+for i, b in enumerate(C['bones']):
+    if not b.get('cut'): continue
+    mine = anywhere(lv, b)[lf].all(1) & (cut_of[lf].max(1) == 0); vs = np.unique(lf[mine]); new = np.full(len(lv), -1); new[vs] = len(lv) + np.arange(len(vs))
+    lf = lf.copy(); lf[mine] = new[lf[mine]]; lv, vn, cut_of = np.concatenate([lv, lv[vs]]), np.concatenate([vn, vn[vs]]), np.concatenate([cut_of, np.full(len(vs), i)])
+if cut_of.any(): used, inv = np.unique(lf, return_inverse=True); lf = inv.reshape(lf.shape); lv, vn, cut_of = lv[used], vn[used], cut_of[used]
+
 # ---- new atlas, repainted
 T = C['tex']; atlas = xatlas.Atlas(); atlas.add_mesh(lv.astype(np.float32), lf.astype(np.uint32)); co = xatlas.ChartOptions(); co.max_iterations = 2
 po = xatlas.PackOptions(); po.resolution = T; po.padding = 3 if T > 256 else 2; po.bilinear = True; atlas.generate(chart_options=co, pack_options=po); vmap, nf, nuv = atlas[0]; nv, nn = lv[vmap], vn[vmap]
 out = np.zeros((T, T, 3), np.float32); pos = np.zeros((T, T, 3), np.float32); done = np.zeros((T, T), bool)
-lt = nv[nf]; ln = np.cross(lt[:, 1] - lt[:, 0], lt[:, 2] - lt[:, 0]); ln /= np.linalg.norm(ln, axis=1, keepdims=True) + 1e-12; P, N, XY = [], [], []
+lt = nv[nf]; ln = np.cross(lt[:, 1] - lt[:, 0], lt[:, 2] - lt[:, 0]); ln /= np.linalg.norm(ln, axis=1, keepdims=True) + 1e-12; P, N, XY, IN = [], [], [], []
 for f in range(len(nf)):
     u = nuv[nf[f]] * T; mn = np.clip(np.floor(u.min(0)).astype(int) - 1, 0, T - 1); mx = np.clip(np.ceil(u.max(0)).astype(int) + 1, 0, T - 1)
     xs, ys = np.meshgrid(np.arange(mn[0], mx[0] + 1), np.arange(mn[1], mx[1] + 1)); q = np.stack([xs.ravel() + .5, ys.ravel() + .5], 1)
@@ -93,8 +113,9 @@ for f in range(len(nf)):
     w0 = ((u[1, 1] - u[2, 1]) * (q[:, 0] - u[2, 0]) + (u[2, 0] - u[1, 0]) * (q[:, 1] - u[2, 1])) / d; w1_ = ((u[2, 1] - u[0, 1]) * (q[:, 0] - u[2, 0]) + (u[0, 0] - u[2, 0]) * (q[:, 1] - u[2, 1])) / d
     w = np.stack([w0, w1_, 1 - w0 - w1_], 1); ok = (w >= -0.35).all(1)
     if not ok.any(): continue
-    w = np.clip(w[ok], 0, 1); w /= w.sum(1, keepdims=True); P.append((lt[f][None] * w[:, :, None]).sum(1)); N.append(np.repeat(ln[f][None], len(w), 0)); XY.append(q[ok].astype(int))
-P, N, XY = np.concatenate(P), np.concatenate(N), np.concatenate(XY); dist, idx = tree.query(P, k=6, workers=-1); agree = (sn[idx] * N[:, None]).sum(2)
+    IN.append((w[ok] >= -1e-6).all(1)); w = np.clip(w[ok], 0, 1); w /= w.sum(1, keepdims=True); P.append((lt[f][None] * w[:, :, None]).sum(1)); N.append(np.repeat(ln[f][None], len(w), 0)); XY.append(q[ok].astype(int))
+late = np.argsort(np.concatenate(IN), kind='stable')  # the spill past a triangle's edge goes down first, so it never covers its neighbour
+P, N, XY = np.concatenate(P)[late], np.concatenate(N)[late], np.concatenate(XY)[late]; dist, idx = tree.query(P, k=6, workers=-1); agree = (sn[idx] * N[:, None]).sum(2)
 best = idx[np.arange(len(P)), (dist / (dist[:, :1] + 1e-6) - 1 + np.where(agree > .1, 0, 4)).argmin(1)]
 iy, ix = T - 1 - XY[:, 1], XY[:, 0]; out[iy, ix] = scol[best]; pos[iy, ix] = P; done[iy, ix] = True
 near = ndimage.distance_transform_edt(~done, return_distances=False, return_indices=True); out, pos = out[near[0], near[1]], pos[near[0], near[1]]
@@ -126,14 +147,9 @@ B = [(b['id'], np.array(b['a'], float), np.array(b['b'], float)) for b in C['bon
 smooth = lambda x: (lambda q: q * q * (3 - 2 * q))(np.clip(x, 0, 1))
 for i, b in enumerate(C['bones']):
     if not i: continue
+    if b.get('cut'): b0[cut_of == i], b1[cut_of == i], w1[cut_of == i] = i, i, 0; continue
     of = ID[b['of']]; d = B[i][2] - B[i][1]; d /= np.linalg.norm(d); s = b.get('soft', .03); al = (lv - B[i][1]) @ np.array(b.get('along', d), float); on = np.ones(m, bool)
-    inside = np.zeros(m, bool)
-    for bx in b['box'] if isinstance(b['box'], list) else [b['box']]:
-        k = np.ones(m, bool)
-        for ax, key in enumerate('xyz'):
-            if key in bx: k &= (lv[:, ax] >= bx[key][0]) & (lv[:, ax] <= bx[key][1])
-        inside |= k
-    on &= inside
+    on &= anywhere(lv, b) & (cut_of == 0)
     full = np.where(w1 > .5, b1, b0); on &= (full == of) & (al > -s); w = smooth((al + s) / (2 * s))
     on &= w > w1 * (b1 != of)  # never undo a blend already made nearer the joint
     b0[on], b1[on], w1[on] = of, i, w[on]

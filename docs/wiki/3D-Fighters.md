@@ -1,6 +1,6 @@
 # 3D fighters
 
-In the 3D view every person is a painted model: the four runners, everyone they fight, the bosses, and the Den's regulars. They were made from concept art with TRELLIS.2 on a home PC and shrunk by a script in this repo. What they hold, the mech walker and the hellhound are made the same way (see [below](#weapons-machines-and-beasts)). Drones, turrets, the forklift, the dragon and the vehicles are still built from code in `r3beasts.js`.
+In the 3D view every person is a painted model: the four runners, everyone they fight, the bosses, and the Den's regulars. They were made from concept art with TRELLIS.2 on a home PC and shrunk by a script in this repo. What they hold, what they ride and drive, and the machines and beasts they fight are made the same way (see [below](#weapons-machines-and-beasts)). Fire spirits, ICE, the VTOL and enemy aircraft are still built from code in `r3beasts.js`.
 
 ## How one is drawn
 
@@ -27,6 +27,9 @@ The result is `models/<name>.ccm`, about 130 KB (3,000 triangles; `tris` asks fo
 
 - **Weapons** (`models/w_*.ccm`) are one solid piece with the grip at the hand. Every melee weapon, street club and gun a runner can carry has its own, so what you looted is what you see. `r3ToolName()` picks it: foes with guns carry the pistol, and shamans the staff. The monowhip has no model; `r3Whip()` draws it as a glowing line that curls at rest and snaps straight on a swing. An affix flickers its colour along whatever is lit on the weapon.
 - **The mech walker and the hellhound** have bones of their own, moved by `R3_MOVE` from the same numbers as before: `walk`, `state` and `t`. What is lit on them brightens when they wind up. The slats on the mech's back are its weak spot, so keep them lit and visible.
+- **Ssareth the dragon** has 13 bones: neck, head and jaw, a tail, two-part wings and four legs. `r3Turn()` turns each about its own joint on top of the part it hangs from. Her wings beat in the air and fold on the ground, and `R3_EXTRA` adds the fire in her throat.
+- **The bike, the car and the van** have two axles that turn with `walk`. A bike is dyed in its rider's accent, and traffic in `e.col`. In the car job the runner stands up through the roof hatch. The van's light bar is drawn by code so it can flash red and blue.
+- **The drone, the turret and the forklift:** the drone's fan blur is code; the turret's eyes show whose side it's on, and it hangs its gun when it dies; the forklift's forks slide up while it lines up, and its driver is the painted docker, sat down by `r3Driver()`.
 - Until a model has arrived, the simple shape from `r3figs.js` or `r3beasts.js` is drawn, and is swapped the moment it does.
 
 To make one:
@@ -35,5 +38,5 @@ To make one:
 2. **TRELLIS.2**, as for a fighter.
 3. **Stand it up.** `python tools/models/things.py raw.glb name --look --sheet look.jpg` draws it from four sides on a grid. In `tools/models/things.json`, `turn`, `tilt` and `roll` must leave it facing +x with y up: a weapon points along +x with its cutting edge down. `grip` is where the hand closes; `"auto"` finds the middle of the handle there.
 4. **Colours.** TRELLIS often shifts them. `sat`, `gain` and `lift` adjust the whole thing, and `lit` rules mark (and can repaint) what glows.
-5. **Joints**, for something that moves: each entry in `bones` says which bone it hangs from, where it starts and ends, and the box its points are in. Run it without `--look`: the second row of the sheet is coloured by bone.
+5. **Joints**, for something that moves: each entry in `bones` says which bone it hangs from, where it starts and ends, and the box its points are in. A part that spins or slides, such as a wheel or a fork, gets `"cut": 1`, which cuts it free so nothing stretches (a `disc` box fits a wheel). Run it without `--look`: the second row of the sheet is coloured by bone.
 6. **Add it** to `R3_THINGS`, then `npm run build` and `npm test`.

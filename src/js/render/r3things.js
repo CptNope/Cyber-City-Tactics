@@ -1,7 +1,7 @@
 /* Cyber City Tactics · src/js/render/r3things.js
  * Painted weapons, machines and beasts for the 3D view, made the same way as the fighters in r3model.js: TRELLIS.2
  * from concept art, shrunk by tools/models/things.py. A weapon is one solid piece held at its grip. The mech walker
- * and the hellhound have bones, moved here from the same numbers that move the block models in r3beasts.js, so how
+ * and the hellhound, the dragon and everything on wheels have bones, moved here from the same numbers that move the block models in r3beasts.js, so how
  * they walk, wind up and hit is unchanged. Until a model has arrived the old simple shape is drawn.
  * Loaded as a classic script: every file shares one global scope, in the order listed in index.html. */
 'use strict';
@@ -26,7 +26,15 @@ const R3_THINGS = {
   w_rail: { size: 31 },
   w_launcher: { size: 25 },
   hound: { size: 27 },
-  mech: { size: 50 }
+  mech: { size: 50 },
+  // a car, a van or a bike: how long it is
+  dragon: { size: 58 },
+  bike: { size: 48 },
+  car: { size: 70 },
+  van: { size: 80 },
+  drone: { size: 36 },
+  turret: { size: 40 },
+  forklift: { size: 84 }
 };
 const R3_LOOK = { blade: 'w_katana' }; // what the gear tables call a katana's look
 const R3_GUNS = ['light', 'heavy', 'smg', 'shot', 'rifle', 'smart', 'rail', 'launcher'];
@@ -132,12 +140,15 @@ function r3ThingBeast(K, o, M) {
   o.parts = {};
   K.body.add(q.mesh);
   for (const id in M.B) r3ModelBone(o, id, M.B[id].a, M.B[id].b); // standing as it was painted
+  if (R3_EXTRA[o.beast]) R3_EXTRA[o.beast](K, o);
 }
 function r3ThingDrop(o) {
-  if (!o.mdl) return;
-  o.mdl.mesh.parent.remove(o.mdl.mesh); // before r3Dispose(): its geometry and pictures belong to every one of its kind
-  o.mdl.mt.dispose();
-  o.mdl.mesh.customDepthMaterial.dispose();
+  for (const q of [o.mdl, o.man]) {
+    if (!q) continue;
+    q.mesh.parent.remove(q.mesh); // before r3Dispose(): its geometry and pictures belong to every one of its kind
+    q.mt.dispose();
+    q.mesh.customDepthMaterial.dispose();
+  }
 }
 const r3Off = (p, dx, dy) => [p[0] + dx, p[1] + dy, p[2]];
 // swing the segment from a to b about a by an angle in the plane of the picture
@@ -148,7 +159,228 @@ function r3Swing(a, b, t) {
     s = Math.sin(t);
   return [a[0] + x * c - y * s, a[1] + x * s + y * c, b[2]];
 }
+// Turn a part about its own joint, from how it was painted, on top of whatever the part it hangs from is doing
+function r3Turn(o, id, of, rx, ry, rz, dx, dy) {
+  const B = o.mdl.M.B,
+    uB = o.mdl.U.uB.value,
+    m = uB[B[id].i],
+    p = B[id].a,
+    a = Math.cos(rx),
+    b = Math.sin(rx),
+    c = Math.cos(ry),
+    d = Math.sin(ry),
+    e = Math.cos(rz),
+    f = Math.sin(rz),
+    r = [
+      c * e,
+      -c * f,
+      d,
+      a * f + b * e * d,
+      a * e - b * f * d,
+      -b * c,
+      b * f - a * e * d,
+      b * e + a * f * d,
+      a * c
+    ],
+    t = [dx || 0, dy || 0, 0].map(
+      (v, k) => v + p[k] - r[k * 3] * p[0] - r[k * 3 + 1] * p[1] - r[k * 3 + 2] * p[2]
+    );
+  m.set(r[0], r[1], r[2], t[0], r[3], r[4], r[5], t[1], r[6], r[7], r[8], t[2], 0, 0, 0, 1);
+  if (of) m.premultiply(uB[B[of].i]);
+}
+// a vehicle's two axles, and the colour it left the factory in
+function r3Drive(o, e, k, col, dye) {
+  const a = -(((e.walk || 0) * k) % (Math.PI * 2));
+  r3Turn(o, 'wheelF', 'body', 0, 0, a);
+  r3Turn(o, 'wheelB', 'body', 0, 0, a);
+  if (o.dye !== col) {
+    o.dye = col;
+    o.mdl.U.uCoatK.value = col ? 1 : 0;
+    if (col) o.mdl.U.uCoat.value.set(col).multiplyScalar(dye);
+  }
+}
+// what's still drawn by code on top of a model
+const R3_EXTRA = {
+  forklift(K, o) {
+    o.P.eyes = [-10.5, 10.5].map(z => K.part(K.G3.box, K.glow('#ffe28a', 2.6), 1.6, 3, 3, 2.4, 37, z));
+    o.P.lamp = K.part(K.G3.gem, K.glow('#ff8a3d', 3), 2.4, 2.6, 2.4, -7.9, 43.6, 0);
+  },
+  turret(K, o) {
+    o.body.position.x = 4; // its post stands behind the middle of the model
+    o.P.flash = K.part(K.G3.gem, K.glow('#ffe28a', 3), 3.4, 3.4, 3.4, 22, 31.6, 0);
+  },
+  // the blur over a drone's four fans
+  drone(K, o) {
+    const m = new THREE.MeshBasicMaterial({
+      color: '#c8dcff',
+      transparent: true,
+      opacity: 0.4,
+      depthWrite: false,
+      toneMapped: false
+    });
+    o.P.rotors = [];
+    for (const x of [-12.4, 12.4])
+      for (const z of [-13.5, 13.5]) o.P.rotors.push(K.part(K.G3.box, m, 7.6, 0.3, 1.5, x, 7.1, z));
+  },
+  // the fire gathering in Ssareth's throat
+  dragon(K, o) {
+    o.P.fire = K.part(K.G3.head, K.glow('#ff8a3d', 3), 3, 3, 3);
+    o.P.fire.visible = false;
+  },
+  van(K, o) {
+    o.P.bar = [5.5, -5.5].map(z => K.part(K.G3.box, K.glow('#ff3d4a'), 4.4, 4.2, 10.8, 8.4, 45.7, z));
+  }
+};
+// one of the painted dockers, sat at the wheel
+function r3Driver(o) {
+  const M = R3M.got.docker;
+  if (!M) return R3M.got.docker === undefined && r3ModelAsk('docker');
+  const q = (o.man = r3ModelMesh(M)),
+    at = { mdl: q },
+    sit = (id, of, a, x, y) => r3Turn(at, id, of, 0, 0, a, x, y);
+  sit('hips', null, 0);
+  sit('chest', 'hips', -0.08);
+  sit('head', 'chest', 0.05);
+  for (const t of ['F', 'B']) {
+    sit('armU' + t, 'chest', 0.75);
+    sit('armL' + t, 'armU' + t, 0.75);
+    sit('thigh' + t, 'hips', 1.35);
+    sit('shin' + t, 'thigh' + t, -1.15);
+    sit('foot' + t, 'shin' + t, -0.2);
+  }
+  q.mesh.scale.setScalar(0.62);
+  q.mesh.position.set(-11, 23.5 - M.B.hips.a[1] * 0.62, 0);
+  o.body.add(q.mesh);
+}
 const R3_MOVE = {
+  // the docks' forklift: the forks lift while it lines up, the lamp turns, it shudders as it sounds its horn
+  forklift(o, e) {
+    const P = o.P,
+      dead = e.state === 'dead',
+      hot = e.fs === 'horn' || e.fs === 'ram';
+    if (!o.man) r3Driver(o);
+    if (o.man) o.man.mesh.visible = !dead;
+    r3Drive(o, e, 0.13);
+    o.lift = o.lift === undefined ? 0 : o.lift + ((e.fs === 'line' ? 13 : 0) - o.lift) * 0.15;
+    r3Turn(o, 'forks', 'body', 0, 0, 0, 0, o.lift);
+    P.lamp.visible = !dead && (G.t >> 3) % 2 === 0;
+    for (const m of P.eyes) {
+      m.visible = !dead;
+      m.scale.set(1.6, hot ? 5 : 3, hot ? 5 : 3);
+    }
+    o.body.position.x = e.fs === 'horn' && !RM ? Math.sin(G.t * 1.6) * 1.2 : 0;
+    o.body.position.y = dead ? 9 : 0;
+    o.body.rotation.z = dead ? 0.3 : e.fs === 'ram' ? 0.05 : 0;
+    o.mdl.U.uGlow.value = dead ? 0.2 : 1.3;
+  },
+  // a sentry turret: its eyes say whose side it's on, and a dead one hangs its gun
+  turret(o, e) {
+    const dead = e.state === 'dead',
+      off = dead || (e.stunT > 0 && !((G.t >> 2) % 2)),
+      U = o.mdl.U;
+    U.uOwn.value = 0;
+    U.uLit.value.set(off ? '#1c1626' : e.stunT > 0 ? '#45d2ff' : e.team === 0 ? '#7dffb0' : '#ff3d4a');
+    U.uGlow.value = off ? 1 : 1.7;
+    o.P.flash.visible = e.flash > 0 && !dead;
+    o.drop = o.drop === undefined ? 0 : o.drop + ((dead ? -0.42 : 0) - o.drop) * 0.15;
+    r3Turn(o, 'head', 'base', 0, 0, o.drop, e.flash > 0 && !dead ? -1.2 : 0);
+  },
+  drone(o, e) {
+    const dead = e.state === 'dead';
+    o.P.rotors.forEach((r, i) => {
+      r.visible = !dead;
+      r.rotation.y = (i % 2 ? -1 : 1) * G.t * 0.9 + i;
+    });
+    o.body.rotation.z = dead ? -e.t * 0.2 : e.state === 'walk' ? -0.12 : 0;
+    o.body.position.y = -5.5 + Math.sin(G.t * 0.12 + e.x) * 1.2;
+    o.mdl.U.uGlow.value = dead ? 0.3 : e.state === 'aim' && e.t % 6 < 3 ? 4 : 1.6;
+  },
+  car(o, e) {
+    r3Drive(o, e, 0.22, e.col, 0.9);
+  },
+  bike(o, e) {
+    r3Drive(o, e, 0.28, e.pal && e.pal.acc, 0.6);
+  },
+  van(o, e) {
+    r3Drive(o, e, 0.22);
+    o.body.rotation.x = e.ramT > 0 ? Math.sign(e.ramY - e.y) * 0.04 : 0;
+    // the light bar: one side, then the other
+    o.P.bar.forEach((q, i) => {
+      const on = e.state !== 'dead' && (G.t >> 3) % 2 === i;
+      q.material.color.set(i ? '#45d2ff' : '#ff3d4a').multiplyScalar(on ? 3.4 : 0.25);
+    });
+  },
+  // Ssareth: wings that beat in the air and fold on the ground, a neck that rears back to breathe and strikes to bite
+  dragon(o, e) {
+    const st = e.state,
+      dead = st === 'dead',
+      air = e.ph === 'air' || e.ph === 'takeoff' || e.ph === 'dive',
+      flap = air ? Math.sin(G.t * 0.22) : Math.sin(G.t * 0.04) * 0.12,
+      lag = air ? Math.sin(G.t * 0.22 - 0.9) : flap,
+      breath = st === 'breath' || !!(e.br && e.br.t > 0),
+      swipe = st === 'swipe' && e.t >= 12 && e.t <= 22,
+      walk = st === 'walk' ? e.walk * 0.15 : 0,
+      to = (k, v) => (o.ease[k] = o.ease[k] === undefined ? v : o.ease[k] + (v - o.ease[k]) * 0.22);
+    if (!o.ease) o.ease = {};
+    o.body.rotation.z = dead ? -Math.min(0.12, e.t * 0.01) : 0;
+    const dip = dead
+      ? -Math.min(9, e.t * 0.4)
+      : air
+        ? -flap * 1.6
+        : st === 'walk'
+          ? -Math.abs(Math.sin(walk)) * 1.5
+          : Math.sin(G.t * 0.05) * 0.5;
+    r3Turn(o, 'body', null, 0, 0, 0, 0, dip);
+    const nod = Math.sin(G.t * 0.05 + 1) * 0.03,
+      neck = to('neck', dead ? -0.75 : breath ? 0.16 : swipe ? -0.5 : nod),
+      head = to('head', dead ? 0.3 : breath ? 0.12 : swipe ? 0.25 : -nod),
+      jaw = to('jaw', dead ? 0.1 : breath ? -0.12 : swipe ? 0 : 0.42);
+    r3Turn(o, 'neck', 'body', 0, 0, neck);
+    r3Turn(o, 'head', 'neck', 0, 0, head);
+    r3Turn(o, 'jaw', 'head', 0, 0, jaw);
+    const fire = o.P.fire,
+      F = o.mdl.M.B.jaw;
+    fire.visible = breath;
+    if (breath) {
+      fire.position.set(F.a[0] + 5, F.a[1] - 1.5, 0).applyMatrix4(o.mdl.U.uB.value[F.i]);
+      fire.scale.setScalar(2.6 + Math.sin(G.t * 0.5) * 0.7);
+    }
+    const lash = st === 'tail' && e.t > 16 && e.t < 30;
+    r3Turn(
+      o,
+      'tail',
+      'body',
+      0,
+      to('sweep', lash ? Math.sin((e.t - 16) * 0.45) * 1.1 : Math.sin(G.t * 0.05) * 0.22),
+      to('tail', lash ? 0.3 : dead ? 0.25 : Math.sin(G.t * 0.07) * 0.06)
+    );
+    for (const [id, ph] of [
+      ['hindF', 0],
+      ['foreF', Math.PI],
+      ['hindB', Math.PI],
+      ['foreB', 0]
+    ])
+      r3Turn(
+        o,
+        id,
+        'body',
+        0,
+        0,
+        to(id, dead ? (id[0] === 'h' ? 0.5 : -0.5) : air ? -0.55 : 0) +
+          (walk ? Math.sin(walk + ph) * 0.32 : 0)
+      );
+    // out wide to fly, swept back along its flanks to walk
+    const back = to('back', air ? 0 : dead ? 0.9 : 0.5),
+      drop = to('drop', air ? 0.15 : dead ? 0.8 : 0.1);
+    for (const [id, s] of [
+      ['F', 1],
+      ['B', -1]
+    ]) {
+      r3Turn(o, 'wing' + id, 'body', s * (drop - flap * 0.62), -s * back, 0);
+      r3Turn(o, 'wtip' + id, 'wing' + id, s * (-lag * 0.45 + (air ? 0 : 0.25)), -s * back * 0.5, 0);
+    }
+    o.mdl.U.uGlow.value = dead ? 0.2 : breath ? 3 + Math.sin(G.t * 0.5) : swipe ? 1.8 : 0.9;
+  },
   // four legs that gallop, a head that leads, jaws that open for the bite, a tail that wags
   hound(o, e) {
     const B = o.mdl.M.B,

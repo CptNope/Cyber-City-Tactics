@@ -1000,7 +1000,7 @@ privacy.html, _headers the privacy policy, and security headers for hosts that r
 src/fonts/             Teko and Chakra Petch, self-hosted (SIL OFL)
 vendor/three.min.js    the parts of three.js (MIT) the 3D view uses; rebuild with tools/vendor-three.mjs
 audio/                 the recorded soundtrack and effects (tools/audio, docs/wiki/Sound-and-Music.md)
-models/                the painted fighters, weapons, mech and hellhound, made from concept art with TRELLIS.2 (tools/models, docs/wiki/3D-Fighters.md)
+models/                the painted fighters, weapons, vehicles, machines and beasts, made from concept art with TRELLIS.2 (tools/models, docs/wiki/3D-Fighters.md)
 dist/                  generated single-file build
 tools/                 build, local server, screenshot generator
 tests/                 headless tests and browser tests

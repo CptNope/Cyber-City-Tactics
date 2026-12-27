@@ -658,39 +658,53 @@ function r3Ride(o, e, X, Zw) {
     if (o.bike) o.bike.root.visible = false;
     return;
   }
-  if (!o.bike) o.bike = bk.car ? r3BeastOf('car', e) : r3Bike((e.pal && e.pal.acc) || '#ff3d8b');
+  const kind = bk.car ? 'car' : 'bike';
+  if (o.bike && !o.bike.mdl && r3Thing(kind)) r3RideDrop(o); // its model has just arrived
+  if (!o.bike)
+    o.bike = bk.car || r3Thing(kind) ? r3BeastOf(kind, e) : r3Bike((e.pal && e.pal.acc) || '#ff3d8b');
   const b = o.bike,
     down = e.state === 'dead' || e.state === 'down';
   b.root.visible = o.root.visible || down;
   b.root.position.set(X, down ? 0 : e.z, Zw);
   b.root.scale.set(e.face || 1, down ? 0.45 : 1, 1);
-  if (b.beast) b.root.scale.multiplyScalar(VEH_SCALE * 0.8);
+  if (b.beast === 'car') {
+    b.root.scale.multiplyScalar(VEH_SCALE * (b.mdl ? 0.92 : 0.8));
+    if (b.mdl) o.root.position.x -= 12 * (e.face || 1); // the runner stands up through the roof hatch
+  }
   if (e.spectral && !b.faint) {
     b.faint = true;
     b.root.traverse(m => {
       for (const x of [].concat(m.material || [])) {
         x.transparent = true;
         x.opacity = 0.34;
-        x.depthWrite = false;
+        x.depthWrite = !!b.mdl; // a model is one skin: without depth its far side would show through
         x.needsUpdate = true;
       }
     });
   }
-  for (const w of b.P.wheels) w.rotation.z = -(e.walk || 0) * 0.28;
+  if (b.mdl) R3_MOVE[kind](b, e);
+  else for (const w of b.P.wheels) w.rotation.z = -(e.walk || 0) * 0.28;
 }
 // a vehicle model used as something to sit on, not an entity of its own
 function r3BeastOf(kind, e) {
   const K = r3Kit(),
     o = { beast: kind, root: K.root, body: K.body, mats: K.mats, P: {} };
-  R3_BUILD[kind](K, o, e);
+  const M = r3Thing(kind);
+  if (M) {
+    r3ThingBeast(K, o, M);
+    if (kind === 'car') K.part(K.G3.box, K.glow('#0a0810', 1), 14, 0.8, 12, -6, 22.7, 0); // the hatch
+  } else R3_BUILD[kind](K, o, e);
   R3.figs.add(K.root);
   return o;
 }
+function r3RideDrop(o) {
+  r3ThingDrop(o.bike);
+  R3.figs.remove(o.bike.root);
+  r3Dispose(o.bike.root);
+  o.bike = null;
+}
 function r3Drop(o) {
-  if (o.bike) {
-    R3.figs.remove(o.bike.root);
-    r3Dispose(o.bike.root);
-  }
+  if (o.bike) r3RideDrop(o);
   if (o.beast) {
     r3ThingDrop(o);
     R3.figs.remove(o.root, o.shadow, o.ring);
