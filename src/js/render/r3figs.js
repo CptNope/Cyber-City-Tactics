@@ -848,6 +848,27 @@ function r3PropMesh(kind) {
   R3.figs.add(g);
   return g;
 }
+// the painted model over the prop's shadow, or the simple shape until it's here
+function r3PropDraw(m, kind, x, y, z, roll) {
+  // the middle of a rolling thing stays where it was: turn it about its waist, not its foot
+  const h = 8,
+    on = r3Put(
+      kind,
+      x + h * Math.sin(roll),
+      y + h - h * Math.cos(roll),
+      z,
+      (x * 0.7) % 0.5,
+      1,
+      null,
+      null,
+      roll
+    );
+  m.rotation.z = on ? 0 : roll;
+  if (m.userData.on !== on) {
+    m.userData.on = on;
+    m.children.forEach((c, i) => (c.visible = !on || i === m.children.length - 1));
+  }
+}
 function r3UpdateProps() {
   const F = R3,
     seen = new Set();
@@ -858,7 +879,8 @@ function r3UpdateProps() {
     if (!m) F.propPool.set(o, (m = r3PropMesh(o.kind)));
     m.position.set(o.x, o.z || 0, zOf(o.y));
     // a thrown or kicked prop tumbles
-    m.rotation.z = o.vx ? -(o.x * 0.06) : 0;
+    const roll = o.vx ? -(o.x * 0.06) : 0;
+    r3PropDraw(m, o.kind, o.x, o.z || 0, zOf(o.y), roll);
   }
   if (F.held) F.held.visible = false;
   for (const [o, m] of F.propPool)
@@ -874,9 +896,10 @@ function r3HeldProp(e, X, Zw, sc) {
   if (!F.heldBy) F.heldBy = {};
   const m = F.heldBy[kind] || (F.heldBy[kind] = r3PropMesh(kind));
   m.visible = true;
-  m.children[m.children.length - 1].visible = false; // no shadow up there
   const lift = e.state === 'lift' ? Math.max(0, 10 - e.t) * 3 : 0;
   m.position.set(X, e.z + 46 * sc - lift, Zw);
+  r3PropDraw(m, kind, X, e.z + 46 * sc - lift, Zw, 0);
+  m.children[m.children.length - 1].visible = false; // no shadow up there
   F.held = m;
 }
 /* ---------- particles: glowing points ---------- */

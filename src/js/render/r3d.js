@@ -267,11 +267,13 @@ function r3Render(shx, shy) {
   r3Camera(shx, shy);
   r3UpdateWorld(S);
   shotLight();
+  r3HerdStart();
   r3UpdateFigs();
   r3UpdateFx();
   r3Decals();
   r3UpdateCrowd();
   r3UpdateChunks();
+  r3HerdEnd();
   r3Mirror();
   // the 2D street's reflection list is filled by the drawers above and only read by the 2D view: empty it
   // every frame, or it grows without end while the Sprawl is drawn in 3D

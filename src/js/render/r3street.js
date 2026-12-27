@@ -283,7 +283,13 @@ function r3Dress(W3, S, front, len, r, fixed) {
   const boxes = [],
     tubes = [],
     glows = [],
-    body = [];
+    olds = {},
+    // a painted model stands here (r3herd.js). Returns lists for the simple shape shown until that model has loaded
+    stand = (name, x, y, z, turn, size, col) => {
+      F.still.push({ name, x, y, z, turn, size, col });
+      const none = { boxes: [], tubes: [], glows: [], body: [] };
+      return R3M.got[name] ? none : olds[name] || (olds[name] = none);
+    };
   const cableY = [];
   for (const b of front) {
     if (b.fixed) continue;
@@ -333,9 +339,18 @@ function r3Dress(W3, S, front, len, r, fixed) {
           1
         ),
         z = -17,
-        van = r() < 0.3,
+        van = r() < 0.14,
         L = van ? 62 : 56,
-        tail = r() < 0.5 ? 1 : -1;
+        tail = r() < 0.5 ? 1 : -1,
+        { body, tubes, glows } = stand(
+          van ? 'van' : 'car',
+          x,
+          1.5,
+          z,
+          tail > 0 ? Math.PI : 0,
+          1,
+          van ? null : c
+        );
       body.push([x, 9.5, z, L, 8, 24, c], [x, 7, z, L + 3, 3, 22, dark]);
       if (van) body.push([x - tail * 5, 21, z, L - 16, 15, 22, c]);
       else
@@ -352,25 +367,42 @@ function r3Dress(W3, S, front, len, r, fixed) {
     for (let x = rr(0, 60); x < len; x += rr(60, 170)) {
       const z = fixed ? rr(-29, -26) : rr(-27, -20),
         k = r();
+      if (F.still.some(o => (o.name === 'car' || o.name === 'van') && Math.abs(o.x - x) < 64)) continue;
       if (k < 0.35) {
+        const { boxes } = stand('dumpster', x, 3, z, rr(-0.1, 0.1));
         boxes.push(
           [x, 9, z, 13, 12, 9, r3Tint('#3a4a42', 0.9)],
           [x, 15.6, z, 14, 1.4, 10, r3Tint('#2a362f', 0.9)]
         );
       } else if (k < 0.6) {
-        for (let i = 0; i < 3; i++)
+        // crates: two side by side and one on top
+        for (let i = 0; i < 3; i++) {
+          const dx = i < 2 ? (i ? 7 : -7) : rr(-3, 3),
+            { boxes } = stand('crate', x + dx, i < 2 ? 3 : 14, z + rr(-1, 1), rr(-0.3, 0.3), 0.78);
           boxes.push([x + rr(-7, 7), 5.5 + i * 3, z + rr(-2, 2), 9, 5, 7, r3Tint('#5a4630', rr(0.7, 1.1))]);
+        }
       } else if (k < 0.75) {
+        const { tubes } = stand('hydrant', x, 3, z, 0);
         tubes.push([x, 6.5, z, 2.2, 8, 2.2, '#8a2a24'], [x, 11.4, z, 2.8, 1.6, 2.8, '#a8382f']);
       } else if (k < 0.88 && !S.tunnel) {
         // a payphone or a news terminal
+        const { boxes, glows } = stand('kiosk', x, 3, z, rr(-0.35, 0.35));
         boxes.push([x, 14, z, 10, 23, 8, metal]);
         glows.push([x, 18, z + 4.2, 7, 7, 0.5, r3Tint(cols[Math.floor(r() * cols.length)], 1.2)]);
       }
     }
+  for (const name in olds) {
+    const g = new T.Group(),
+      o = olds[name];
+    W3.add(g);
+    F.olds.push({ name, g });
+    r3Many(g, box, solid, o.boxes, false);
+    r3Many(g, tube, solid, o.tubes, false);
+    r3Many(g, box, paint, o.body, true);
+    r3Many(g, box, lit, o.glows, false);
+  }
   r3Many(W3, box, solid, boxes, false);
   r3Many(W3, tube, solid, tubes, false);
-  r3Many(W3, box, paint, body, true);
   r3Many(W3, box, lit, glows, false);
   // cables sagging from building to building
   if (cableY.length > 3) {
@@ -397,7 +429,10 @@ function r3Dress(W3, S, front, len, r, fixed) {
   if (!fixed && !S.tunnel && !S.matrix) r3Crowd(W3, len, r);
 }
 /* ---------- onlookers ---------- */
-const R3_COATS = ['#4a4458', '#3d4a5c', '#5a4a44', '#46523f', '#54405a', '#5c5648'];
+// how much pavement a thing takes up, either side of its middle
+const R3_GIRTH = { car: 45, van: 50, dumpster: 25, crate: 15, kiosk: 13, hydrant: 11 },
+  R3_DYES = ['#b8443c', '#3f7fb0', '#4f9a6a', '#8a5ab0', '#c98a3a', '#c9c4d6', '#d0588a'],
+  R3_COATS = ['#4a4458', '#3d4a5c', '#5a4a44', '#46523f', '#54405a', '#5c5648'];
 function r3Crowd(W3, len, r) {
   const T = THREE,
     F = R3,
@@ -411,9 +446,23 @@ function r3Crowd(W3, len, r) {
       ph: r() * 100,
       film: r() < 0.4,
       face: r() < 0.5 ? -1 : 1,
+      who: R3_LOOKERS[Math.floor(r() * 4)],
+      col: r() < 0.55 ? R3_DYES[Math.floor(r() * R3_DYES.length)] : null,
+      walk: 0,
       v: 0,
       fear: 0
     });
+  // no two of a kind side by side
+  list.forEach((o, i) => {
+    if (i && o.who === list[i - 1].who) o.who = R3_LOOKERS[(R3_LOOKERS.indexOf(o.who) + 1) % 4];
+  });
+  // nobody stands inside a parked car or a dumpster
+  for (const o of list)
+    for (let k = 0; k < 3; k++)
+      for (const q of F.still) {
+        const gap = R3_GIRTH[q.name] - Math.abs(o.x - q.x);
+        if (gap > 0) o.x0 = o.x += o.x < q.x ? -gap : gap;
+      }
   const n = list.length,
     mat = new T.MeshStandardMaterial({ color: '#ffffff', roughness: 0.85, flatShading: true }),
     mk = (geo, m) => {
@@ -430,8 +479,8 @@ function r3Crowd(W3, len, r) {
     head: mk(new T.IcosahedronGeometry(4.3, 1).translate(0, 38, 0)),
     // a phone held up, its screen lit
     phone: mk(
-      new T.BoxGeometry(2.6, 4.4, 0.8).translate(5, 33, 5),
-      new T.MeshBasicMaterial({ color: new T.Color(1.3, 1.7, 2.2), toneMapped: false })
+      new T.BoxGeometry(2.6, 4.4, 0.8),
+      new T.MeshBasicMaterial({ color: new T.Color(1, 1.35, 1.75), toneMapped: false })
     )
   };
   const c = new T.Color();
@@ -441,10 +490,11 @@ function r3Crowd(W3, len, r) {
     F.crowd.head.setColorAt(i, c.set(['#8a6250', '#b58a6c', '#5e4234', '#c79f85'][(i * 7) % 4]));
   });
 }
+const R3HP = {}; // where the simple shape holds its phone
 function r3UpdateCrowd() {
   const C = R3.crowd;
-  if (!C || C.t === G.t) return;
-  const steps = Math.min(4, Math.max(1, G.t - C.t));
+  if (!C) return;
+  const steps = C.t < 0 ? 1 : clamp(G.t - C.t, 0, 4); // drawn again without a step passing: nobody moves
   C.t = G.t;
   const T = THREE,
     F = R3,
@@ -453,7 +503,9 @@ function r3UpdateCrowd() {
     p = F.a,
     s = F.b,
     boom = G.shake > 7.5 || G.flash > 0.25,
-    near = G.ents.filter(e => e.state !== 'dead' && e.y < FY0 + 34);
+    near = G.ents.filter(e => e.state !== 'dead' && e.y < FY0 + 34),
+    painted = r3LookersIn();
+  for (const k of ['leg', 'body', 'head']) C[k].visible = !painted;
   C.list.forEach((o, i) => {
     const seen = Math.abs(o.x - G.camX - W / 2) < W * 0.75;
     if (seen) {
@@ -479,12 +531,43 @@ function r3UpdateCrowd() {
           ? Math.abs(Math.sin(G.t * 0.24 + o.ph)) * 1.8
           : Math.sin(G.t * 0.05 + o.ph) * 0.35,
       crouch = o.fear > 0 && !moving ? 0.88 : 1;
+    const film = o.film && !moving && o.fear <= 0;
+    if (painted) {
+      o.walk += Math.abs(o.v) * steps * 0.13;
+      if (Math.abs(o.x - G.camX - W / 2) > W * 1.1) return;
+      // they face the street, half turned toward whatever is going on
+      const turn = moving ? (dir > 0 ? -0.3 : 0.3 - Math.PI) : dir * 0.45 - Math.PI / 2,
+        run = Math.abs(o.v) > 1.2,
+        up = film ? 1.6 : 0,
+        hands = run ? 0.5 : crouch < 1 ? 1.5 : Math.sin(G.t * 0.04 + o.ph) * 0.06;
+      r3Put(
+        o.who,
+        o.x,
+        3 + bob * 0.6,
+        o.z,
+        turn,
+        o.h,
+        o.col,
+        [moving ? Math.sin(o.walk * 2.2) * (run ? 0.75 : 0.45) : 0, up || hands, 0, hands],
+        0,
+        crouch,
+        true
+      );
+      if (film) {
+        r3LookerHand(o.who, o.x, 3 + bob * 0.6, o.z, turn, o.h, up, p);
+        p.y += 2.4;
+        M.compose(p, q.setFromAxisAngle(F.up, turn + Math.PI / 2), s.set(1, 1, 1));
+      } else M.makeScale(0, 0, 0);
+      C.phone.setMatrixAt(i, M);
+      return;
+    }
     q.setFromAxisAngle(F.up, moving ? (dir > 0 ? 1.2 : -1.2) : dir * 0.45);
     M.compose(p.set(o.x, 3 + bob, o.z), q, s.set(o.h, o.h * crouch, o.h));
     C.leg.setMatrixAt(i, M);
     C.body.setMatrixAt(i, M);
     C.head.setMatrixAt(i, M);
-    if (!(o.film && !moving && o.fear <= 0)) M.makeScale(0, 0, 0);
+    if (film) M.multiply(R3HP.m || (R3HP.m = new T.Matrix4().makeTranslation(5, 33, 5)));
+    else M.makeScale(0, 0, 0);
     C.phone.setMatrixAt(i, M);
   });
   for (const k of ['leg', 'body', 'head', 'phone']) C[k].instanceMatrix.needsUpdate = true;

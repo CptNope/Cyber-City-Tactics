@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-H17DGlSrSROhdE7cwE/P1dUO4W3qUWCC6ySRZ59DmTg='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self' https://cct-lobby.jca2016satx.workers.dev http://localhost:* http://127.0.0.1:*; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-W70Olphy+hO58gxjXs0jOvuRWKoWII+/t4G75LrVns8='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self' https://cct-lobby.jca2016satx.workers.dev http://localhost:* http://127.0.0.1:*; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
 <title>Cyber City Tactics</title>
 <meta name="description" content="A vector brawler RPG for one to four players, couch or online: a six-district campaign, an open-world Sprawl, Arena waves, driving, drone and flight jobs, skill trees, legendaries and secrets. Plays offline.">
 <meta property="og:title" content="Cyber City Tactics">
@@ -1756,7 +1756,7 @@ const SOUND_DATA = {};
 /* ===== src/js/version.js ===== */
 /* Cyber City Tactics · src/js/version.js
  * Written by tools/build.mjs. Do not edit by hand. */
-const APP_VERSION = '2.0.0+a56126b';
+const APP_VERSION = '2.0.0+1a8bfde';
 
 /* ===== src/js/core/canvas.js ===== */
 /* Cyber City Tactics · src/js/core/canvas.js
@@ -35313,11 +35313,13 @@ function r3Render(shx, shy) {
   r3Camera(shx, shy);
   r3UpdateWorld(S);
   shotLight();
+  r3HerdStart();
   r3UpdateFigs();
   r3UpdateFx();
   r3Decals();
   r3UpdateCrowd();
   r3UpdateChunks();
+  r3HerdEnd();
   r3Mirror();
   // the 2D street's reflection list is filled by the drawers above and only read by the 2D view: empty it
   // every frame, or it grows without end while the Sprawl is drawn in 3D
@@ -35707,6 +35709,27 @@ const r3ModelsReady = () => r3ModelNames().every(k => R3M.got[k] !== undefined);
 const R3_SKIN_GLSL =
   'attribute vec4 aBone; uniform mat4 uB[13]; uniform vec3 uK;\n' +
   'mat4 ccSkin() { float w = aBone.z / 255.0; return uB[int(aBone.x + 0.5)] * (1.0 - w) + uB[int(aBone.y + 0.5)] * w; }\n';
+// what the painted skin does with its second picture: red may be dyed, green is lit. `inputs` declares the rest
+function r3PaintShader(sh, inputs) {
+  sh.fragmentShader = sh.fragmentShader
+    .replace('#include <common>', '#include <common>\n' + inputs)
+    .replace(
+      '#include <map_fragment>',
+      `#include <map_fragment>
+      vec3 ccMask = texture2D(uMask, vMapUv).rgb;
+      float ccLum = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722));
+      diffuseColor.rgb = mix(diffuseColor.rgb, uCoat * clamp(ccLum * uCoatL, 0.25, 2.2), ccMask.r * uCoatK);
+      diffuseColor.rgb = diffuseColor.rgb * 1.2 + 0.012; // black trousers on a black street
+      vec3 ccLit = mix(uLit, diffuseColor.rgb * 1.5, uOwn);
+      diffuseColor.rgb = mix(diffuseColor.rgb, ccLit * 0.6, ccMask.g);
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.012, 0.008, 0.01), uChar);`
+    )
+    .replace(
+      '#include <emissivemap_fragment>',
+      `#include <emissivemap_fragment>
+      totalEmissiveRadiance += ccLit * ccMask.g * ccMask.g * 0.8 * uGlow * (1.0 - uChar) + vec3(1.0, 0.5, 0.26) * uFlash;`
+    );
+}
 function r3ModelMesh(M) {
   const T = THREE,
     U = {
@@ -35743,27 +35766,10 @@ function r3ModelMesh(M) {
         'mat4 ccM = ccSkin(); vec3 objectNormal = normalize(mat3(ccM) * normal);'
       )
       .replace('#include <begin_vertex>', 'vec3 transformed = (ccM * vec4(position * uK, 1.0)).xyz;');
-    sh.fragmentShader = sh.fragmentShader
-      .replace(
-        '#include <common>',
-        '#include <common>\nuniform sampler2D uMask; uniform vec3 uCoat; uniform float uCoatK; uniform float uCoatL; uniform vec3 uLit; uniform float uOwn; uniform float uGlow; uniform float uFlash; uniform float uChar;'
-      )
-      .replace(
-        '#include <map_fragment>',
-        `#include <map_fragment>
-        vec3 ccMask = texture2D(uMask, vMapUv).rgb;
-        float ccLum = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722));
-        diffuseColor.rgb = mix(diffuseColor.rgb, uCoat * clamp(ccLum * uCoatL, 0.25, 2.2), ccMask.r * uCoatK);
-        diffuseColor.rgb = diffuseColor.rgb * 1.2 + 0.012; // black trousers on a black street
-        vec3 ccLit = mix(uLit, diffuseColor.rgb * 1.5, uOwn);
-        diffuseColor.rgb = mix(diffuseColor.rgb, ccLit * 0.6, ccMask.g);
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.012, 0.008, 0.01), uChar);`
-      )
-      .replace(
-        '#include <emissivemap_fragment>',
-        `#include <emissivemap_fragment>
-        totalEmissiveRadiance += ccLit * ccMask.g * ccMask.g * 0.8 * uGlow * (1.0 - uChar) + vec3(1.0, 0.5, 0.26) * uFlash;`
-      );
+    r3PaintShader(
+      sh,
+      'uniform sampler2D uMask; uniform vec3 uCoat; uniform float uCoatK; uniform float uCoatL; uniform vec3 uLit; uniform float uOwn; uniform float uGlow; uniform float uFlash; uniform float uChar;'
+    );
   };
   const mesh = new T.Mesh(M.geo, mt);
   mesh.frustumCulled = false; // the box of a skinned mesh is wherever its bones are
@@ -35981,7 +35987,20 @@ const R3_THINGS = {
   van: { size: 80 },
   drone: { size: 36 },
   turret: { size: 40 },
-  forklift: { size: 84 }
+  forklift: { size: 84 },
+  // drawn in numbers, or standing about on the pavement: see r3herd.js
+  onlook1: { size: 44 },
+  onlook2: { size: 43 },
+  onlook3: { size: 44 },
+  onlook4: { size: 40 },
+  crate: { size: 16 },
+  drum: { size: 18 },
+  can: { size: 17 },
+  vend: { size: 41 },
+  chest: { size: 26 },
+  dumpster: { size: 34 },
+  kiosk: { size: 36 },
+  hydrant: { size: 13 }
 };
 const R3_LOOK = { blade: 'w_katana' }; // what the gear tables call a katana's look
 const R3_GUNS = ['light', 'heavy', 'smg', 'shot', 'rifle', 'smart', 'rail', 'launcher'];
@@ -36148,6 +36167,12 @@ function r3Drive(o, e, k, col, dye) {
 }
 // what's still drawn by code on top of a model
 const R3_EXTRA = {
+  // the light inside a loot chest
+  chest(K, o) {
+    o.P.gold = K.part(K.G3.box, K.glow('#ffc63d', 2.4), 21, 0.6, 16, 0, 14.2, 0);
+    o.P.gold.visible = false;
+    o.mdl.mt.side = THREE.DoubleSide; // an open lid is seen from inside
+  },
   forklift(K, o) {
     o.P.eyes = [-10.5, 10.5].map(z => K.part(K.G3.box, K.glow('#ffe28a', 2.6), 1.6, 3, 3, 2.4, 37, z));
     o.P.lamp = K.part(K.G3.gem, K.glow('#ff8a3d', 3), 2.4, 2.6, 2.4, -7.9, 43.6, 0);
@@ -36200,6 +36225,20 @@ function r3Driver(o) {
   o.body.add(q.mesh);
 }
 const R3_MOVE = {
+  vend(o, e) {
+    o.mdl.U.uGlow.value = e.state === 'dead' ? 0.1 : 1.3 + 0.25 * Math.sin(G.t * 0.1 + e.x);
+  },
+  // a loot chest: lit in its tier's colour, and its lid falls back when it's opened
+  chest(o, e) {
+    const open = e.state === 'dead' ? Math.min(1.7, e.t * 0.12) : 0,
+      U = o.mdl.U;
+    r3Turn(o, 'lid', 'base', -open, 0, 0);
+    U.uOwn.value = 0;
+    U.uLit.value.set(G.dun ? ['#efe9ff', '#efe9ff', '#45d2ff', '#ffc63d'][G.dun.b.tier] : '#ffc63d');
+    o.P.gold.visible = open > 0;
+    o.P.gold.material.color.copy(U.uLit.value).multiplyScalar(2.4);
+    U.uGlow.value = open ? 2.4 : 1.5 + 0.3 * Math.sin(G.t * 0.08 + e.x);
+  },
   // the docks' forklift: the forks lift while it lines up, the lamp turns, it shudders as it sounds its horn
   forklift(o, e) {
     const P = o.P,
@@ -36431,6 +36470,171 @@ const R3_MOVE = {
       st === 'aim' ? ((e.t >> 1) % 2 ? 3 : 1) : 1.15 + 0.25 * Math.sin(G.t * 0.2) + (turning ? 0.6 : 0);
   }
 };
+
+/* ===== src/js/render/r3herd.js ===== */
+/* Cyber City Tactics · src/js/render/r3herd.js
+ * Many copies of one painted model for the price of one: the onlookers, the parked cars and the clutter on the
+ * pavement, and the crates, drums and cans in the fight. Every kind in view is a single draw call, however many
+ * there are. Each frame starts empty: whoever wants a copy asks for it with r3Put(), and r3HerdEnd() sends the lot
+ * to the graphics card. A copy can be dyed, and an onlooker's arms and legs are swung in the shader, so a street
+ * full of people costs no more than a street full of boxes did.
+ * Loaded as a classic script: every file shares one global scope, in the order listed in index.html. */
+const R3_HERD = 64, // the most copies of one model in view at once
+  R3_LOOKERS = ['onlook1', 'onlook2', 'onlook3', 'onlook4'];
+// Bones, in the order an onlooker has them: body, two arms, two legs. aPose: stride, one arm raised, sitting, the
+// other arm raised (in radians). Everything else stands still with all four at nought.
+const R3_HERD_GLSL = `attribute vec4 aBone; attribute vec4 aDye; attribute vec4 aPose;
+  uniform vec3 uK; uniform vec3 uP[5]; varying vec4 vDye;
+  float ccA(float b) {
+    return b < 0.5 ? 0.0 : b < 1.5 ? aPose.y - aPose.x * 0.6 : b < 2.5 ? aPose.w + aPose.x * 0.6
+      : b < 3.5 ? aPose.z + aPose.x : aPose.z - aPose.x;
+  }
+  vec3 ccR(vec3 p, float a) { float c = cos(a), s = sin(a); return vec3(c * p.x - s * p.y, s * p.x + c * p.y, p.z); }
+  vec3 ccB(vec3 p, float b) { vec3 o = uP[int(min(b, 4.0) + 0.5)]; return ccR(p - o, ccA(b)) + o; }
+  vec3 ccPos(vec3 p) { return mix(ccB(p, aBone.x), ccB(p, aBone.y), aBone.z / 255.0); }
+  vec3 ccNor(vec3 n) { return normalize(mix(ccR(n, ccA(aBone.x)), ccR(n, ccA(aBone.y)), aBone.z / 255.0)); }
+`;
+function r3HerdMake(M) {
+  const T = THREE,
+    g = new T.BufferGeometry(), // the model's own numbers, plus a dye and a pose for every copy. Never disposed
+    P = Object.values(M.B).map(b => new T.Vector3(...b.a));
+  for (const k in M.geo.attributes) g.setAttribute(k, M.geo.attributes[k]);
+  g.setIndex(M.geo.index);
+  while (P.length < 5) P.push(new T.Vector3());
+  const U = {
+    uK: { value: M.k },
+    uP: { value: P.slice(0, 5) },
+    uMask: { value: M.mask },
+    uCoatL: { value: 1 / Math.max(0.08, M.coatL * M.coatL) },
+    uGlow: { value: 1.2 }
+  };
+  const mt = new T.MeshStandardMaterial({
+    map: M.map,
+    roughness: 0.62,
+    metalness: 0.06,
+    envMapIntensity: 0.7
+  });
+  mt.onBeforeCompile = function r3HerdShader(sh) {
+    r3Rim.call(this, sh);
+    sh.fragmentShader = sh.fragmentShader
+      .replace('), 2.4);', '), 4.6);')
+      .replace('rimF * uRimK', 'rimF * uRimK * 0.45');
+    Object.assign(sh.uniforms, U);
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\n' + R3_HERD_GLSL)
+      .replace('#include <beginnormal_vertex>', 'vec3 objectNormal = ccNor(normal); vDye = aDye;')
+      .replace('#include <begin_vertex>', 'vec3 transformed = ccPos(position * uK);');
+    r3PaintShader(
+      sh,
+      `uniform sampler2D uMask; uniform float uCoatL; uniform float uGlow; varying vec4 vDye;
+      #define uCoat vDye.rgb
+      #define uCoatK (vDye.a > 3.0 ? vDye.a - 4.0 : vDye.a)
+      #define uLit vec3(1.0)
+      #define uOwn 1.0
+      #define uFlash 0.0
+      #define uChar 0.0`
+    );
+    // people in the background are a shade darker than the fight, so nobody mistakes them for it
+    sh.fragmentShader = sh.fragmentShader.replace(
+      '#include <color_fragment>',
+      '#include <color_fragment>\n  if (vDye.a > 3.0) diffuseColor.rgb *= 0.6;'
+    );
+  };
+  const mesh = new T.InstancedMesh(g, mt, R3_HERD);
+  mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
+  // this copy of three.js doesn't hand out its per-copy attribute class, so borrow it from the mesh's own matrices
+  const each = () =>
+      new mesh.instanceMatrix.constructor(new Float32Array(R3_HERD * 4), 4).setUsage(T.DynamicDrawUsage),
+    dye = each(),
+    pose = each();
+  g.setAttribute('aDye', dye);
+  g.setAttribute('aPose', pose);
+  mesh.frustumCulled = false;
+  mesh.castShadow = true;
+  mesh.customDepthMaterial = new T.ShaderMaterial({
+    uniforms: { uK: U.uK, uP: U.uP },
+    vertexShader:
+      R3_HERD_GLSL +
+      'void main() { gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(ccPos(position * uK), 1.0); }',
+    fragmentShader: 'void main() { gl_FragColor = vec4(1.0); }'
+  });
+  mesh.count = 0;
+  R3.figs.add(mesh);
+  return { M, mesh, dye, pose, n: 0 };
+}
+/** Draw one more copy of a model this frame. Returns false when it hasn't loaded, so the caller can draw the simple shape. */
+const R3HT = {};
+function r3Put(name, x, y, z, turn, size, col, pose, roll, squash, dim) {
+  const M = r3Thing(name);
+  if (!M) return false;
+  const F = R3,
+    H = F.herds || (F.herds = {}),
+    h = H[name] || (H[name] = r3HerdMake(M));
+  if (h.n >= R3_HERD) return true;
+  if (!R3HT.m) {
+    const T = THREE;
+    Object.assign(R3HT, {
+      m: new T.Matrix4(),
+      p: new T.Vector3(),
+      s: new T.Vector3(),
+      q: new T.Quaternion(),
+      r: new T.Quaternion(),
+      Z: new T.Vector3(0, 0, 1),
+      c: new T.Color()
+    });
+  }
+  const { m, p, s, q, r, Z, c } = R3HT,
+    i = h.n++;
+  q.setFromAxisAngle(F.up, turn || 0);
+  if (roll) q.premultiply(r.setFromAxisAngle(Z, roll));
+  h.mesh.setMatrixAt(
+    i,
+    m.compose(p.set(x, y, z), q, s.set(size || 1, (size || 1) * (squash || 1), size || 1))
+  );
+  if (col) {
+    c.set(col);
+    h.dye.setXYZW(i, c.r, c.g, c.b, dim ? 5 : 1);
+  } else h.dye.setXYZW(i, 0, 0, 0, dim ? 4 : 0);
+  if (pose) h.pose.setXYZW(i, pose[0], pose[1], pose[2], pose[3]);
+  else h.pose.setXYZW(i, 0, 0, 0, 0);
+  return true;
+}
+function r3HerdStart() {
+  const F = R3;
+  for (const k in F.herds) F.herds[k].n = 0;
+  // what stands about on this street and never moves
+  for (const o of F.still || [])
+    if (Math.abs(o.x - G.camX - W / 2) < W * 1.1) r3Put(o.name, o.x, o.y, o.z, o.turn, o.size, o.col);
+  // and the simple shapes that stood there until the models came
+  for (const o of F.olds || []) o.g.visible = !R3M.got[o.name];
+}
+function r3HerdEnd() {
+  const F = R3;
+  let first = true;
+  for (const k in F.herds) {
+    const h = F.herds[k];
+    // one copy is kept far below the street, so the shader is ready before it's needed
+    if (first && !h.n) {
+      h.mesh.setMatrixAt(0, R3HT.m.makeTranslation(0, -5000, 0));
+      h.n = 1;
+    }
+    first = false;
+    h.mesh.count = h.n;
+    h.mesh.visible = h.n > 0;
+    if (!h.n) continue;
+    h.mesh.instanceMatrix.needsUpdate = h.dye.needsUpdate = h.pose.needsUpdate = true;
+  }
+}
+/* ---------- the people ---------- */
+const r3LookersIn = () => R3_LOOKERS.every(k => r3Thing(k));
+// Where an onlooker's raised hand is, in the street
+function r3LookerHand(name, x, y, z, turn, size, up, out) {
+  const b = R3M.got[name].B.armF,
+    h = r3Swing(b.a, b.b, up),
+    c = Math.cos(turn),
+    s = Math.sin(turn);
+  return out.set(x + (h[0] * c + h[2] * s) * size, y + h[1] * size, z + (h[2] * c - h[0] * s) * size);
+}
 
 /* ===== src/js/render/r3figs.js ===== */
 /* Cyber City Tactics · src/js/render/r3figs.js
@@ -37282,6 +37486,27 @@ function r3PropMesh(kind) {
   R3.figs.add(g);
   return g;
 }
+// the painted model over the prop's shadow, or the simple shape until it's here
+function r3PropDraw(m, kind, x, y, z, roll) {
+  // the middle of a rolling thing stays where it was: turn it about its waist, not its foot
+  const h = 8,
+    on = r3Put(
+      kind,
+      x + h * Math.sin(roll),
+      y + h - h * Math.cos(roll),
+      z,
+      (x * 0.7) % 0.5,
+      1,
+      null,
+      null,
+      roll
+    );
+  m.rotation.z = on ? 0 : roll;
+  if (m.userData.on !== on) {
+    m.userData.on = on;
+    m.children.forEach((c, i) => (c.visible = !on || i === m.children.length - 1));
+  }
+}
 function r3UpdateProps() {
   const F = R3,
     seen = new Set();
@@ -37292,7 +37517,8 @@ function r3UpdateProps() {
     if (!m) F.propPool.set(o, (m = r3PropMesh(o.kind)));
     m.position.set(o.x, o.z || 0, zOf(o.y));
     // a thrown or kicked prop tumbles
-    m.rotation.z = o.vx ? -(o.x * 0.06) : 0;
+    const roll = o.vx ? -(o.x * 0.06) : 0;
+    r3PropDraw(m, o.kind, o.x, o.z || 0, zOf(o.y), roll);
   }
   if (F.held) F.held.visible = false;
   for (const [o, m] of F.propPool)
@@ -37308,9 +37534,10 @@ function r3HeldProp(e, X, Zw, sc) {
   if (!F.heldBy) F.heldBy = {};
   const m = F.heldBy[kind] || (F.heldBy[kind] = r3PropMesh(kind));
   m.visible = true;
-  m.children[m.children.length - 1].visible = false; // no shadow up there
   const lift = e.state === 'lift' ? Math.max(0, 10 - e.t) * 3 : 0;
   m.position.set(X, e.z + 46 * sc - lift, Zw);
+  r3PropDraw(m, kind, X, e.z + 46 * sc - lift, Zw, 0);
+  m.children[m.children.length - 1].visible = false; // no shadow up there
   F.held = m;
 }
 /* ---------- particles: glowing points ---------- */
@@ -38227,6 +38454,24 @@ const R3_ANIM = {
     const P = o.P,
       up = e.freed,
       bob = up ? Math.sin(G.t * 0.3) * 2 : Math.sin(G.t * 0.08) * 0.6;
+    // one of the painted onlookers, sat on the floor with hands behind their back, or up and waving
+    if (!o.who) o.who = R3_LOOKERS[G.ents.filter(q => q.kind === 'hostage').indexOf(e) & 3];
+    const M = r3Thing(o.who),
+      sat = M && !up ? 4 - M.B.legF.a[1] : 0,
+      at = o.root.position;
+    P.fig.visible = !(
+      M &&
+      r3Put(
+        o.who,
+        at.x,
+        at.y + sat + (up ? Math.abs(bob) * 0.5 : 0),
+        at.z,
+        -Math.PI / 2 + 0.25,
+        1,
+        e.pal && e.pal.coat,
+        up ? [0, 2.7 + bob * 0.14, 0, 0.1] : [0, -0.45, 1.42, -0.45]
+      )
+    );
     P.legs.scale.y = up ? 16 : 6;
     P.legs.position.y = up ? 8 : 3;
     P.coat.position.y = (up ? 25 : 15) + bob * 0.3;
@@ -39204,6 +39449,8 @@ function r3BuildWorld(S) {
   F.signBack = F.signBack || new T.MeshStandardMaterial({ color: '#0b0812', roughness: 0.6 });
   F.moon = F.rain = F.refl = F.dance = F.exitDoor = F.ceil = null;
   F.road = F.dashes = F.crowd = F.shafts = F.pools = null;
+  F.still = []; // models that stand about here (r3herd.js), and the simple shapes that stand in for them
+  F.olds = [];
   F.signs = [];
   F.decals = new Map(); // their planes live in W3, so they are freed with it
   F.decalT = 0;
@@ -40718,7 +40965,13 @@ function r3Dress(W3, S, front, len, r, fixed) {
   const boxes = [],
     tubes = [],
     glows = [],
-    body = [];
+    olds = {},
+    // a painted model stands here (r3herd.js). Returns lists for the simple shape shown until that model has loaded
+    stand = (name, x, y, z, turn, size, col) => {
+      F.still.push({ name, x, y, z, turn, size, col });
+      const none = { boxes: [], tubes: [], glows: [], body: [] };
+      return R3M.got[name] ? none : olds[name] || (olds[name] = none);
+    };
   const cableY = [];
   for (const b of front) {
     if (b.fixed) continue;
@@ -40768,9 +41021,18 @@ function r3Dress(W3, S, front, len, r, fixed) {
           1
         ),
         z = -17,
-        van = r() < 0.3,
+        van = r() < 0.14,
         L = van ? 62 : 56,
-        tail = r() < 0.5 ? 1 : -1;
+        tail = r() < 0.5 ? 1 : -1,
+        { body, tubes, glows } = stand(
+          van ? 'van' : 'car',
+          x,
+          1.5,
+          z,
+          tail > 0 ? Math.PI : 0,
+          1,
+          van ? null : c
+        );
       body.push([x, 9.5, z, L, 8, 24, c], [x, 7, z, L + 3, 3, 22, dark]);
       if (van) body.push([x - tail * 5, 21, z, L - 16, 15, 22, c]);
       else
@@ -40787,25 +41049,42 @@ function r3Dress(W3, S, front, len, r, fixed) {
     for (let x = rr(0, 60); x < len; x += rr(60, 170)) {
       const z = fixed ? rr(-29, -26) : rr(-27, -20),
         k = r();
+      if (F.still.some(o => (o.name === 'car' || o.name === 'van') && Math.abs(o.x - x) < 64)) continue;
       if (k < 0.35) {
+        const { boxes } = stand('dumpster', x, 3, z, rr(-0.1, 0.1));
         boxes.push(
           [x, 9, z, 13, 12, 9, r3Tint('#3a4a42', 0.9)],
           [x, 15.6, z, 14, 1.4, 10, r3Tint('#2a362f', 0.9)]
         );
       } else if (k < 0.6) {
-        for (let i = 0; i < 3; i++)
+        // crates: two side by side and one on top
+        for (let i = 0; i < 3; i++) {
+          const dx = i < 2 ? (i ? 7 : -7) : rr(-3, 3),
+            { boxes } = stand('crate', x + dx, i < 2 ? 3 : 14, z + rr(-1, 1), rr(-0.3, 0.3), 0.78);
           boxes.push([x + rr(-7, 7), 5.5 + i * 3, z + rr(-2, 2), 9, 5, 7, r3Tint('#5a4630', rr(0.7, 1.1))]);
+        }
       } else if (k < 0.75) {
+        const { tubes } = stand('hydrant', x, 3, z, 0);
         tubes.push([x, 6.5, z, 2.2, 8, 2.2, '#8a2a24'], [x, 11.4, z, 2.8, 1.6, 2.8, '#a8382f']);
       } else if (k < 0.88 && !S.tunnel) {
         // a payphone or a news terminal
+        const { boxes, glows } = stand('kiosk', x, 3, z, rr(-0.35, 0.35));
         boxes.push([x, 14, z, 10, 23, 8, metal]);
         glows.push([x, 18, z + 4.2, 7, 7, 0.5, r3Tint(cols[Math.floor(r() * cols.length)], 1.2)]);
       }
     }
+  for (const name in olds) {
+    const g = new T.Group(),
+      o = olds[name];
+    W3.add(g);
+    F.olds.push({ name, g });
+    r3Many(g, box, solid, o.boxes, false);
+    r3Many(g, tube, solid, o.tubes, false);
+    r3Many(g, box, paint, o.body, true);
+    r3Many(g, box, lit, o.glows, false);
+  }
   r3Many(W3, box, solid, boxes, false);
   r3Many(W3, tube, solid, tubes, false);
-  r3Many(W3, box, paint, body, true);
   r3Many(W3, box, lit, glows, false);
   // cables sagging from building to building
   if (cableY.length > 3) {
@@ -40832,7 +41111,10 @@ function r3Dress(W3, S, front, len, r, fixed) {
   if (!fixed && !S.tunnel && !S.matrix) r3Crowd(W3, len, r);
 }
 /* ---------- onlookers ---------- */
-const R3_COATS = ['#4a4458', '#3d4a5c', '#5a4a44', '#46523f', '#54405a', '#5c5648'];
+// how much pavement a thing takes up, either side of its middle
+const R3_GIRTH = { car: 45, van: 50, dumpster: 25, crate: 15, kiosk: 13, hydrant: 11 },
+  R3_DYES = ['#b8443c', '#3f7fb0', '#4f9a6a', '#8a5ab0', '#c98a3a', '#c9c4d6', '#d0588a'],
+  R3_COATS = ['#4a4458', '#3d4a5c', '#5a4a44', '#46523f', '#54405a', '#5c5648'];
 function r3Crowd(W3, len, r) {
   const T = THREE,
     F = R3,
@@ -40846,9 +41128,23 @@ function r3Crowd(W3, len, r) {
       ph: r() * 100,
       film: r() < 0.4,
       face: r() < 0.5 ? -1 : 1,
+      who: R3_LOOKERS[Math.floor(r() * 4)],
+      col: r() < 0.55 ? R3_DYES[Math.floor(r() * R3_DYES.length)] : null,
+      walk: 0,
       v: 0,
       fear: 0
     });
+  // no two of a kind side by side
+  list.forEach((o, i) => {
+    if (i && o.who === list[i - 1].who) o.who = R3_LOOKERS[(R3_LOOKERS.indexOf(o.who) + 1) % 4];
+  });
+  // nobody stands inside a parked car or a dumpster
+  for (const o of list)
+    for (let k = 0; k < 3; k++)
+      for (const q of F.still) {
+        const gap = R3_GIRTH[q.name] - Math.abs(o.x - q.x);
+        if (gap > 0) o.x0 = o.x += o.x < q.x ? -gap : gap;
+      }
   const n = list.length,
     mat = new T.MeshStandardMaterial({ color: '#ffffff', roughness: 0.85, flatShading: true }),
     mk = (geo, m) => {
@@ -40865,8 +41161,8 @@ function r3Crowd(W3, len, r) {
     head: mk(new T.IcosahedronGeometry(4.3, 1).translate(0, 38, 0)),
     // a phone held up, its screen lit
     phone: mk(
-      new T.BoxGeometry(2.6, 4.4, 0.8).translate(5, 33, 5),
-      new T.MeshBasicMaterial({ color: new T.Color(1.3, 1.7, 2.2), toneMapped: false })
+      new T.BoxGeometry(2.6, 4.4, 0.8),
+      new T.MeshBasicMaterial({ color: new T.Color(1, 1.35, 1.75), toneMapped: false })
     )
   };
   const c = new T.Color();
@@ -40876,10 +41172,11 @@ function r3Crowd(W3, len, r) {
     F.crowd.head.setColorAt(i, c.set(['#8a6250', '#b58a6c', '#5e4234', '#c79f85'][(i * 7) % 4]));
   });
 }
+const R3HP = {}; // where the simple shape holds its phone
 function r3UpdateCrowd() {
   const C = R3.crowd;
-  if (!C || C.t === G.t) return;
-  const steps = Math.min(4, Math.max(1, G.t - C.t));
+  if (!C) return;
+  const steps = C.t < 0 ? 1 : clamp(G.t - C.t, 0, 4); // drawn again without a step passing: nobody moves
   C.t = G.t;
   const T = THREE,
     F = R3,
@@ -40888,7 +41185,9 @@ function r3UpdateCrowd() {
     p = F.a,
     s = F.b,
     boom = G.shake > 7.5 || G.flash > 0.25,
-    near = G.ents.filter(e => e.state !== 'dead' && e.y < FY0 + 34);
+    near = G.ents.filter(e => e.state !== 'dead' && e.y < FY0 + 34),
+    painted = r3LookersIn();
+  for (const k of ['leg', 'body', 'head']) C[k].visible = !painted;
   C.list.forEach((o, i) => {
     const seen = Math.abs(o.x - G.camX - W / 2) < W * 0.75;
     if (seen) {
@@ -40914,12 +41213,43 @@ function r3UpdateCrowd() {
           ? Math.abs(Math.sin(G.t * 0.24 + o.ph)) * 1.8
           : Math.sin(G.t * 0.05 + o.ph) * 0.35,
       crouch = o.fear > 0 && !moving ? 0.88 : 1;
+    const film = o.film && !moving && o.fear <= 0;
+    if (painted) {
+      o.walk += Math.abs(o.v) * steps * 0.13;
+      if (Math.abs(o.x - G.camX - W / 2) > W * 1.1) return;
+      // they face the street, half turned toward whatever is going on
+      const turn = moving ? (dir > 0 ? -0.3 : 0.3 - Math.PI) : dir * 0.45 - Math.PI / 2,
+        run = Math.abs(o.v) > 1.2,
+        up = film ? 1.6 : 0,
+        hands = run ? 0.5 : crouch < 1 ? 1.5 : Math.sin(G.t * 0.04 + o.ph) * 0.06;
+      r3Put(
+        o.who,
+        o.x,
+        3 + bob * 0.6,
+        o.z,
+        turn,
+        o.h,
+        o.col,
+        [moving ? Math.sin(o.walk * 2.2) * (run ? 0.75 : 0.45) : 0, up || hands, 0, hands],
+        0,
+        crouch,
+        true
+      );
+      if (film) {
+        r3LookerHand(o.who, o.x, 3 + bob * 0.6, o.z, turn, o.h, up, p);
+        p.y += 2.4;
+        M.compose(p, q.setFromAxisAngle(F.up, turn + Math.PI / 2), s.set(1, 1, 1));
+      } else M.makeScale(0, 0, 0);
+      C.phone.setMatrixAt(i, M);
+      return;
+    }
     q.setFromAxisAngle(F.up, moving ? (dir > 0 ? 1.2 : -1.2) : dir * 0.45);
     M.compose(p.set(o.x, 3 + bob, o.z), q, s.set(o.h, o.h * crouch, o.h));
     C.leg.setMatrixAt(i, M);
     C.body.setMatrixAt(i, M);
     C.head.setMatrixAt(i, M);
-    if (!(o.film && !moving && o.fear <= 0)) M.makeScale(0, 0, 0);
+    if (film) M.multiply(R3HP.m || (R3HP.m = new T.Matrix4().makeTranslation(5, 33, 5)));
+    else M.makeScale(0, 0, 0);
     C.phone.setMatrixAt(i, M);
   });
   for (const k of ['leg', 'body', 'head', 'phone']) C[k].instanceMatrix.needsUpdate = true;

@@ -141,7 +141,7 @@ for (const f of files) {
 }
 ok(!bad.length, 'every file is whole, and every bone moves something ' + bad.join('; '));
 ok(
-  most < 240 * 1024 && total < 6 * 1024 * 1024,
+  most < 240 * 1024 && total < 7 * 1024 * 1024,
   `the biggest fighter is ${(most / 1024) | 0} KB, all ${(total / 1048576).toFixed(1)} MB`
 );
 // the Gutter King has the most: his entrance is filmed from right behind his back

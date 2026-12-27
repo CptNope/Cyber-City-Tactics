@@ -340,6 +340,8 @@ function r3BuildWorld(S) {
   F.signBack = F.signBack || new T.MeshStandardMaterial({ color: '#0b0812', roughness: 0.6 });
   F.moon = F.rain = F.refl = F.dance = F.exitDoor = F.ceil = null;
   F.road = F.dashes = F.crowd = F.shafts = F.pools = null;
+  F.still = []; // models that stand about here (r3herd.js), and the simple shapes that stand in for them
+  F.olds = [];
   F.signs = [];
   F.decals = new Map(); // their planes live in W3, so they are freed with it
   F.decalT = 0;
