@@ -691,6 +691,24 @@ const R3_ANIM = {
     const P = o.P,
       up = e.freed,
       bob = up ? Math.sin(G.t * 0.3) * 2 : Math.sin(G.t * 0.08) * 0.6;
+    // one of the painted onlookers, sat on the floor with hands behind their back, or up and waving
+    if (!o.who) o.who = R3_LOOKERS[G.ents.filter(q => q.kind === 'hostage').indexOf(e) & 3];
+    const M = r3Thing(o.who),
+      sat = M && !up ? 4 - M.B.legF.a[1] : 0,
+      at = o.root.position;
+    P.fig.visible = !(
+      M &&
+      r3Put(
+        o.who,
+        at.x,
+        at.y + sat + (up ? Math.abs(bob) * 0.5 : 0),
+        at.z,
+        -Math.PI / 2 + 0.25,
+        1,
+        e.pal && e.pal.coat,
+        up ? [0, 2.7 + bob * 0.14, 0, 0.1] : [0, -0.45, 1.42, -0.45]
+      )
+    );
     P.legs.scale.y = up ? 16 : 6;
     P.legs.position.y = up ? 8 : 3;
     P.coat.position.y = (up ? 25 : 15) + bob * 0.3;

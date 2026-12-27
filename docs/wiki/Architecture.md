@@ -79,7 +79,7 @@ flowchart LR
 | Mapping | X = x, Y = z (height), Z = (y − FY0) × DZ toward the camera |
 | Camera | looks down at atan(1/DZ), one unit = one logical pixel across at the middle lane, that lane where the 2D view puts it (`setViewOffset`) |
 | Fighters | painted models ([[3D Fighters]]), with low-poly puppets until they load, posed from the 2D figure's eased pose every frame; falls, rolls and throws turn the whole body as in 2D |
-| Creatures and machines | painted models (`r3things.js`, see [3D fighters](3D-Fighters.md#weapons-machines-and-beasts)): the dragon, hounds, mechs, drones, turrets, the forklift, bikes, cars and the van. Low-poly ones (`r3beasts.js`): spirits, ICE, vending machines, chests, vaults, nodes, hostages, the VTOL and enemy air |
+| Creatures and machines | painted models (`r3things.js`, see [3D fighters](3D-Fighters.md#weapons-machines-and-beasts)): the dragon, hounds, mechs, drones, turrets, the forklift, bikes, cars, the van, chests and vending machines. Onlookers, hostages, parked cars, crates, drums and street clutter are drawn many at a time (`r3herd.js`). Low-poly ones (`r3beasts.js`): spirits, ICE, vaults, nodes, the VTOL and enemy air |
 | Places | the Sprawl's buildings and the Den's shops at their real spots, with the 2D doors and signs drawn on them; rooms built from the building's palette and decor; a flight's towers from the job |
 | Anything else | its 2D drawing on a camera-facing card, so nothing is missing |
 | The street | built once per district: wet road with glossy puddles, three instanced rows of buildings lit in the shader, neon signs and their reflections, lamps, rain in the vertex shader, district touches |

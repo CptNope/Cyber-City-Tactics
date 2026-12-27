@@ -34,7 +34,20 @@ const R3_THINGS = {
   van: { size: 80 },
   drone: { size: 36 },
   turret: { size: 40 },
-  forklift: { size: 84 }
+  forklift: { size: 84 },
+  // drawn in numbers, or standing about on the pavement: see r3herd.js
+  onlook1: { size: 44 },
+  onlook2: { size: 43 },
+  onlook3: { size: 44 },
+  onlook4: { size: 40 },
+  crate: { size: 16 },
+  drum: { size: 18 },
+  can: { size: 17 },
+  vend: { size: 41 },
+  chest: { size: 26 },
+  dumpster: { size: 34 },
+  kiosk: { size: 36 },
+  hydrant: { size: 13 }
 };
 const R3_LOOK = { blade: 'w_katana' }; // what the gear tables call a katana's look
 const R3_GUNS = ['light', 'heavy', 'smg', 'shot', 'rifle', 'smart', 'rail', 'launcher'];
@@ -201,6 +214,12 @@ function r3Drive(o, e, k, col, dye) {
 }
 // what's still drawn by code on top of a model
 const R3_EXTRA = {
+  // the light inside a loot chest
+  chest(K, o) {
+    o.P.gold = K.part(K.G3.box, K.glow('#ffc63d', 2.4), 21, 0.6, 16, 0, 14.2, 0);
+    o.P.gold.visible = false;
+    o.mdl.mt.side = THREE.DoubleSide; // an open lid is seen from inside
+  },
   forklift(K, o) {
     o.P.eyes = [-10.5, 10.5].map(z => K.part(K.G3.box, K.glow('#ffe28a', 2.6), 1.6, 3, 3, 2.4, 37, z));
     o.P.lamp = K.part(K.G3.gem, K.glow('#ff8a3d', 3), 2.4, 2.6, 2.4, -7.9, 43.6, 0);
@@ -253,6 +272,20 @@ function r3Driver(o) {
   o.body.add(q.mesh);
 }
 const R3_MOVE = {
+  vend(o, e) {
+    o.mdl.U.uGlow.value = e.state === 'dead' ? 0.1 : 1.3 + 0.25 * Math.sin(G.t * 0.1 + e.x);
+  },
+  // a loot chest: lit in its tier's colour, and its lid falls back when it's opened
+  chest(o, e) {
+    const open = e.state === 'dead' ? Math.min(1.7, e.t * 0.12) : 0,
+      U = o.mdl.U;
+    r3Turn(o, 'lid', 'base', -open, 0, 0);
+    U.uOwn.value = 0;
+    U.uLit.value.set(G.dun ? ['#efe9ff', '#efe9ff', '#45d2ff', '#ffc63d'][G.dun.b.tier] : '#ffc63d');
+    o.P.gold.visible = open > 0;
+    o.P.gold.material.color.copy(U.uLit.value).multiplyScalar(2.4);
+    U.uGlow.value = open ? 2.4 : 1.5 + 0.3 * Math.sin(G.t * 0.08 + e.x);
+  },
   // the docks' forklift: the forks lift while it lines up, the lamp turns, it shudders as it sounds its horn
   forklift(o, e) {
     const P = o.P,

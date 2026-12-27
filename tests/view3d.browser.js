@@ -224,7 +224,9 @@ const sample = () => {
             van: [{ state: 'idle' }, { state: 'idle', walk: 7, ramT: 9, ramY: 4 }],
             drone: [{ state: 'idle' }, { state: 'aim', t: 1 }, { state: 'dead', t: 8 }],
             turret: [{ state: 'idle' }, { state: 'idle', stunT: 9 }, { state: 'dead', t: 20 }],
-            forklift: [{ state: 'idle' }, { state: 'idle', fs: 'line', walk: 6 }, { state: 'dead', t: 9 }]
+            forklift: [{ state: 'idle' }, { state: 'idle', fs: 'line', walk: 6 }, { state: 'dead', t: 9 }],
+            vend: [{ state: 'idle' }, { state: 'dead', t: 9 }],
+            chest: [{ state: 'idle' }, { state: 'dead', t: 20 }]
           };
         let worst = 0;
         for (const kind in moves) {
@@ -312,6 +314,40 @@ const sample = () => {
         `weapons in hand are the painted ones (${beasts.names})`
       );
       ok(beasts.rides === 'bike car', `and so are the bike and the car a runner rides (${beasts.rides})`);
+      // the street's people and clutter are drawn in numbers: one draw call a kind, however many there are
+      const herd = await page.evaluate(() => {
+        const props = G.props;
+        G.props = ['crate', 'crate', 'drum', 'can'].map((kind, i) => ({
+          kind,
+          x: G.camX + W / 2 + i * 30,
+          y: 215,
+          z: 0,
+          hp: 3
+        }));
+        render();
+        const n = Object.fromEntries(Object.entries(R3.herds || {}).map(([k, h]) => [k, h.mesh.count])),
+          near = R3.crowd.list.filter(o => Math.abs(o.x - G.camX - W / 2) < W).length,
+          people = R3_LOOKERS.reduce((a, k) => a + (n[k] || 0), 0),
+          boxes = R3.crowd.body.visible || R3.olds.some(o => o.g.visible);
+        // and before a model has arrived, the simple shapes stand in
+        const had = {};
+        for (const k of [...R3_LOOKERS, 'crate']) {
+          had[k] = R3M.got[k];
+          R3M.got[k] = null;
+        }
+        render();
+        const back = R3.crowd.body.visible && [...R3.propPool.values()][0].children[0].visible;
+        Object.assign(R3M.got, had);
+        G.props = props;
+        render();
+        return { n, near, people, boxes, back };
+      });
+      ok(
+        herd.people >= herd.near && herd.near > 0 && !herd.boxes,
+        `onlookers are painted people, and nothing on the street is a plain box (${herd.people} drawn)`
+      );
+      ok(herd.n.crate >= 2 && herd.n.drum >= 1 && herd.n.can >= 1, 'and so are crates, drums and cans');
+      ok(herd.back, 'and the simple shapes stand in until a model has arrived');
       // elbows bend back, as the 2D figure draws them: seen from the side, each elbow sits on the back side of
       // the line from shoulder to hand (the 3D pose once flipped the bend and every elbow pointed forward)
       const elbows = await page.evaluate(() => {

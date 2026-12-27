@@ -258,6 +258,27 @@ const r3ModelsReady = () => r3ModelNames().every(k => R3M.got[k] !== undefined);
 const R3_SKIN_GLSL =
   'attribute vec4 aBone; uniform mat4 uB[13]; uniform vec3 uK;\n' +
   'mat4 ccSkin() { float w = aBone.z / 255.0; return uB[int(aBone.x + 0.5)] * (1.0 - w) + uB[int(aBone.y + 0.5)] * w; }\n';
+// what the painted skin does with its second picture: red may be dyed, green is lit. `inputs` declares the rest
+function r3PaintShader(sh, inputs) {
+  sh.fragmentShader = sh.fragmentShader
+    .replace('#include <common>', '#include <common>\n' + inputs)
+    .replace(
+      '#include <map_fragment>',
+      `#include <map_fragment>
+      vec3 ccMask = texture2D(uMask, vMapUv).rgb;
+      float ccLum = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722));
+      diffuseColor.rgb = mix(diffuseColor.rgb, uCoat * clamp(ccLum * uCoatL, 0.25, 2.2), ccMask.r * uCoatK);
+      diffuseColor.rgb = diffuseColor.rgb * 1.2 + 0.012; // black trousers on a black street
+      vec3 ccLit = mix(uLit, diffuseColor.rgb * 1.5, uOwn);
+      diffuseColor.rgb = mix(diffuseColor.rgb, ccLit * 0.6, ccMask.g);
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.012, 0.008, 0.01), uChar);`
+    )
+    .replace(
+      '#include <emissivemap_fragment>',
+      `#include <emissivemap_fragment>
+      totalEmissiveRadiance += ccLit * ccMask.g * ccMask.g * 0.8 * uGlow * (1.0 - uChar) + vec3(1.0, 0.5, 0.26) * uFlash;`
+    );
+}
 function r3ModelMesh(M) {
   const T = THREE,
     U = {
@@ -294,27 +315,10 @@ function r3ModelMesh(M) {
         'mat4 ccM = ccSkin(); vec3 objectNormal = normalize(mat3(ccM) * normal);'
       )
       .replace('#include <begin_vertex>', 'vec3 transformed = (ccM * vec4(position * uK, 1.0)).xyz;');
-    sh.fragmentShader = sh.fragmentShader
-      .replace(
-        '#include <common>',
-        '#include <common>\nuniform sampler2D uMask; uniform vec3 uCoat; uniform float uCoatK; uniform float uCoatL; uniform vec3 uLit; uniform float uOwn; uniform float uGlow; uniform float uFlash; uniform float uChar;'
-      )
-      .replace(
-        '#include <map_fragment>',
-        `#include <map_fragment>
-        vec3 ccMask = texture2D(uMask, vMapUv).rgb;
-        float ccLum = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722));
-        diffuseColor.rgb = mix(diffuseColor.rgb, uCoat * clamp(ccLum * uCoatL, 0.25, 2.2), ccMask.r * uCoatK);
-        diffuseColor.rgb = diffuseColor.rgb * 1.2 + 0.012; // black trousers on a black street
-        vec3 ccLit = mix(uLit, diffuseColor.rgb * 1.5, uOwn);
-        diffuseColor.rgb = mix(diffuseColor.rgb, ccLit * 0.6, ccMask.g);
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.012, 0.008, 0.01), uChar);`
-      )
-      .replace(
-        '#include <emissivemap_fragment>',
-        `#include <emissivemap_fragment>
-        totalEmissiveRadiance += ccLit * ccMask.g * ccMask.g * 0.8 * uGlow * (1.0 - uChar) + vec3(1.0, 0.5, 0.26) * uFlash;`
-      );
+    r3PaintShader(
+      sh,
+      'uniform sampler2D uMask; uniform vec3 uCoat; uniform float uCoatK; uniform float uCoatL; uniform vec3 uLit; uniform float uOwn; uniform float uGlow; uniform float uFlash; uniform float uChar;'
+    );
   };
   const mesh = new T.Mesh(M.geo, mt);
   mesh.frustumCulled = false; // the box of a skinned mesh is wherever its bones are

@@ -1,6 +1,6 @@
 # 3D fighters
 
-In the 3D view every person is a painted model: the four runners, everyone they fight, the bosses, and the Den's regulars. They were made from concept art with TRELLIS.2 on a home PC and shrunk by a script in this repo. What they hold, what they ride and drive, and the machines and beasts they fight are made the same way (see [below](#weapons-machines-and-beasts)). Fire spirits, ICE, the VTOL and enemy aircraft are still built from code in `r3beasts.js`.
+In the 3D view every person is a painted model: the four runners, everyone they fight, the bosses, and the Den's regulars. They were made from concept art with TRELLIS.2 on a home PC and shrunk by a script in this repo. What they hold, what they ride and drive, the machines and beasts they fight, and the people and clutter on the pavement are made the same way (see [below](#weapons-machines-and-beasts)). Fire spirits, ICE, the VTOL and enemy aircraft are still built from code in `r3beasts.js`.
 
 ## How one is drawn
 
@@ -30,6 +30,9 @@ The result is `models/<name>.ccm`, about 130 KB (3,000 triangles; `tris` asks fo
 - **Ssareth the dragon** has 13 bones: neck, head and jaw, a tail, two-part wings and four legs. `r3Turn()` turns each about its own joint on top of the part it hangs from. Her wings beat in the air and fold on the ground, and `R3_EXTRA` adds the fire in her throat.
 - **The bike, the car and the van** have two axles that turn with `walk`. A bike is dyed in its rider's accent, and traffic in `e.col`. In the car job the runner stands up through the roof hatch. The van's light bar is drawn by code so it can flash red and blue.
 - **The drone, the turret and the forklift:** the drone's fan blur is code; the turret's eyes show whose side it's on, and it hangs its gun when it dies; the forklift's forks slide up while it lines up, and its driver is the painted docker, sat down by `r3Driver()`.
+- **The loot chest and the vending machine** stand in the fight. The chest is lit in its tier's colour, and its lid falls back on a glow drawn by code.
+- **Drawn in numbers** (`src/js/render/r3herd.js`): the four onlookers, parked cars and vans, dumpsters, kiosks, hydrants, and the crates, drums and cans you throw. `r3Put()` asks for one more copy this frame, and every kind in view is a single draw call however many there are. A copy can be dyed, so four onlookers make a mixed crowd.
+- **An onlooker** has five bones, in this order: body, two arms, two legs. The shader swings them (`aPose`: stride, one arm, sitting, the other arm), so they walk, run, crouch and hold up a phone. Hostages use the same models, sat on the floor until they're freed.
 - Until a model has arrived, the simple shape from `r3figs.js` or `r3beasts.js` is drawn, and is swapped the moment it does.
 
 To make one:
